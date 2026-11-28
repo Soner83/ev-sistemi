@@ -5,6 +5,7 @@
 //   GET  /tablet/api/durum    {acik, zaman, hata, kayit}
 //   POST /tablet/api/ayarla   {acik}  (yalnız 192.168.1.x / iHost)
 //   POST /tablet/service      iHost servis adresi (yalnız iHost'tan)
+//   Otomasyon: her gün 00:00 kes, 10:00 aç (İstanbul saati; PLAN aşağıda)
 // Kullanım: node build-flow.mjs → flow.json · ilk kez POST /flow, sonra PUT /flow/<TAB> · geri alma: DELETE /flow/<TAB> + iHost'tan cihazı sil
 import { writeFileSync, readFileSync, existsSync } from 'node:fs';
 const here = new URL('./', import.meta.url);
@@ -12,6 +13,8 @@ const TAB = existsSync(new URL('tab-id.txt', here)) ? readFileSync(new URL('tab-
 const PROFIL = 'huuuu';
 const AD = 'TABLET İNTERNETİ';
 const T3 = 'tablet-internet-huuuu';
+// Zamanlı otomasyon (İstanbul saati). Saat başındaki dakikada tetiklenir, modem hata verirse o saat içinde dakikada bir yeniden dener.
+const PLAN = [{ saat: 0, acik: false }, { saat: 10, acik: true }];
 const LIBS = [{ var: 'crypto', module: 'crypto' }, { var: 'fs', module: 'fs' }, { var: 'http', module: 'http' }];
 
 const COMMON = String.raw`
@@ -252,8 +255,33 @@ return msg;` });
   const fn2 = add({ type: 'function', name: 'simge', outputs: 1, x: 400, y: 600, wires: [[res2]], func: 'msg.payload = ' + JSON.stringify(svg) + ';\nreturn msg;' });
   add({ type: 'http in', name: 'GET /tablet/ikon.svg', url: '/tablet/ikon.svg', method: 'get', upload: false, swaggerDoc: '', x: 160, y: 600, wires: [[fn2]] });
 }
+// 7) Zamanlı otomasyon: 00:00 kes, 10:00 aç (İstanbul saati, konteynerin saat dilimine bakmaz)
+{
+  const fn = add({ type: 'function', name: 'saatli aç/kes', libs: LIBS, outputs: 0, x: 400, y: 740, wires: [], func: COMMON + String.raw`
+const PLAN = ${JSON.stringify(PLAN)};
+if (!fs.existsSync(KIMLIK)) return null;
+const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' })
+  .formatToParts(new Date()).map((x) => [x.type, x.value]));
+const gun = p.year + '-' + p.month + '-' + p.day, saat = Number(p.hour);
+const is = PLAN.find((x) => x.saat === saat);
+if (!is) return null;
+const d = readJson(DURUM, {}); d.otomasyon = d.otomasyon || {};
+const anahtar = String(is.saat);
+if (d.otomasyon[anahtar] === gun) return null; // bugün yapıldı
+try {
+  const acik = await durumYaz(is.acik);
+  await bildir(acik);
+  const s = readJson(DURUM, {}); s.otomasyon = s.otomasyon || {};
+  if (acik === is.acik) s.otomasyon[anahtar] = gun;
+  s.sonKomut = 'otomasyon ' + (is.acik ? 'aç' : 'kes') + ' ' + gun + ' ' + String(is.saat).padStart(2, '0') + ':00';
+  writeJson(DURUM, s);
+  node.status({ fill: acik ? 'green' : 'red', shape: 'dot', text: s.sonKomut });
+} catch (e) { hataYaz(e); node.status({ fill: 'red', shape: 'ring', text: 'otomasyon: ' + String(e.message).slice(0, 30) }); }
+return null;` });
+  add({ type: 'inject', name: 'her dakika', props: [], repeat: '60', crontab: '', once: true, onceDelay: '30', topic: '', x: 150, y: 740, wires: [[fn]] });
+}
 
-const flow = { id: TAB, label: 'Tablet İnternet', info: 'Modem (TP-Link EX520v) Ebeveyn Kontrolü profili "' + PROFIL + '" → iHost anahtarı "' + AD + '". Kaynak: tablet-internet\\\\', nodes };
+const flow = { id: TAB, label: 'Tablet İnternet', info: 'Otomasyon: her gün 00:00 kes, 10:00 aç (İstanbul saati). Modem (TP-Link EX520v) Ebeveyn Kontrolü profili "' + PROFIL + '" → iHost anahtarı "' + AD + '". Kaynak: tablet-internet\\\\', nodes };
 if (TAB === 'ti00000000000000') { delete flow.id; flow.nodes.forEach((x) => { delete x.z; }); }
 writeFileSync(new URL('flow.json', here), JSON.stringify(flow, null, 1));
 console.log('flow.json yazıldı:', nodes.length, 'düğüm, sekme', TAB);

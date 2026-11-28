@@ -1,7 +1,7 @@
 {
  "id": "26ae3d8a70ec85bd",
  "label": "Tablet İnternet",
- "info": "Modem (TP-Link EX520v) Ebeveyn Kontrolü profili \"huuuu\" → iHost anahtarı \"TABLET İNTERNETİ\". Kaynak: tablet-internet\\\\",
+ "info": "Otomasyon: her gün 00:00 kes, 10:00 aç (İstanbul saati). Modem (TP-Link EX520v) Ebeveyn Kontrolü profili \"huuuu\" → iHost anahtarı \"TABLET İNTERNETİ\". Kaynak: tablet-internet\\\\",
  "nodes": [
   {
    "type": "function",
@@ -469,6 +469,50 @@
     ]
    ],
    "id": "ti26ae0000000026",
+   "z": "26ae3d8a70ec85bd"
+  },
+  {
+   "type": "function",
+   "name": "saatli aç/kes",
+   "libs": [
+    {
+     "var": "crypto",
+     "module": "crypto"
+    },
+    {
+     "var": "fs",
+     "module": "fs"
+    },
+    {
+     "var": "http",
+     "module": "http"
+    }
+   ],
+   "outputs": 0,
+   "x": 400,
+   "y": 740,
+   "wires": [],
+   "func": "\nconst DIR = '/data/tablet-internet';\nconst KIMLIK = DIR + '/kimlik.json';\nconst DURUM = DIR + '/durum.json';\nconst PROFIL = \"huuuu\";\nconst AD = \"TABLET İNTERNETİ\";\nconst T3 = \"tablet-internet-huuuu\";\nconst SERVICE_ADDR = 'http://192.168.1.112:1880/tablet/service';\nfunction readJson(f, d) { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { return d; } }\nfunction writeJson(f, o) { fs.mkdirSync(DIR, { recursive: true }); fs.writeFileSync(f, JSON.stringify(o, null, 1), { mode: 0o600 }); }\nfunction istek(o, govde) {\n  return new Promise((ok, red) => {\n    const r = http.request(o, (res) => { let b = ''; res.setEncoding('utf8'); res.on('data', (c) => b += c); res.on('end', () => ok({ status: res.statusCode, headers: res.headers, body: b })); });\n    r.setTimeout(15000, () => r.destroy(new Error('zaman aşımı')));\n    r.on('error', red); if (govde != null) r.write(govde); r.end();\n  });\n}\n// ---- TP-Link EX520v (cgi_gdpr: RSA-512 dolgusuz imza + AES-128-CBC) ----\nfunction modPow(b, e, m) { let r = 1n; b %= m; while (e > 0n) { if (e & 1n) r = r * b % m; b = b * b % m; e >>= 1n; } return r; }\nfunction rakam(n) { const b = crypto.randomBytes(n); let s = ''; for (const x of b) s += String(x % 10); return s; }\nclass Modem {\n  constructor() { this.cerez = ''; this.token = '0'; }\n  async http(yol, govde, tokenli) {\n    const h = { Referer: 'http://192.168.1.1/' };\n    if (this.cerez) h.Cookie = this.cerez;\n    if (tokenli) h.TokenID = this.token;\n    if (govde != null) { h['Content-Type'] = 'text/plain'; h['Content-Length'] = Buffer.byteLength(govde); }\n    const r = await istek({ hostname: '192.168.1.1', port: 80, path: yol, method: govde == null ? 'GET' : 'POST', headers: h }, govde);\n    const sc = r.headers['set-cookie']; if (sc) this.cerez = sc.map((c) => c.split(';')[0]).join('; ');\n    return r.body;\n  }\n  rsa(s) {\n    const b = Buffer.from(s, 'utf8'); let out = '';\n    for (let p = 0; p < b.length; p += 64) {\n      const blok = Buffer.alloc(64); b.copy(blok, 0, p, Math.min(p + 64, b.length));\n      out += modPow(BigInt('0x' + blok.toString('hex')), this.e, this.n).toString(16).padStart(128, '0');\n    }\n    return out;\n  }\n  aes(sifrele, veri) {\n    const c = (sifrele ? crypto.createCipheriv : crypto.createDecipheriv)('aes-128-cbc', Buffer.from(this.key, 'utf8'), Buffer.from(this.iv, 'utf8'));\n    return Buffer.concat([c.update(veri), c.final()]);\n  }\n  async gonder(json, giris) {\n    const veri = this.aes(true, Buffer.from(json, 'utf8')).toString('base64');\n    const imza = (giris ? 'key=' + this.key + '&iv=' + this.iv + '&' : '') + 'h=' + this.hash + '&s=' + (this.seq + veri.length);\n    const c = (await this.http('/cgi_gdpr?9', 'sign=' + this.rsa(imza) + '\\r\\ndata=' + veri + '\\r\\n', !giris)).trim();\n    if (!c) return '';\n    try { return this.aes(false, Buffer.from(c, 'base64')).toString('utf8'); } catch (e) { return c; }\n  }\n  async giris(k) {\n    const p = await this.http('/cgi/getGDPRParm', '', false);\n    this.n = BigInt('0x' + /nn=\"([0-9a-fA-F]+)\"/.exec(p)[1]);\n    this.e = BigInt('0x' + /ee=\"([0-9a-fA-F]+)\"/.exec(p)[1]);\n    this.seq = Number(/seq=\"(\\d+)\"/.exec(p)[1]);\n    this.key = rakam(16); this.iv = rakam(16);\n    this.hash = crypto.createHash('md5').update(k.kullanici + k.sifre, 'utf8').digest('hex');\n    const b64 = (s) => Buffer.from(s, 'utf8').toString('base64');\n    const c = await this.gonder(JSON.stringify({ data: { UserName: b64(k.kullanici), Passwd: b64(k.sifre), Action: '1', stack: '0,0,0,0,0,0', pstack: '0,0,0,0,0,0' }, operation: 'cgi', oid: '/cgi/login' }) + '\\r\\n', true);\n    if (/71233/.test(c)) { const e = new Error('Modem: kullanıcı adı veya şifre yanlış'); e.yanlis = true; throw e; }\n    if (!/\\$\\.ret\\s*=\\s*0\\s*;/.test(c) && !/\"success\"\\s*:\\s*true/.test(c)) throw new Error('Modem girişi olmadı: ' + c.slice(0, 80));\n    const ana = await this.http('/', null, false);\n    const m = /token\\s*=\\s*\"([^\"]+)\"/.exec(ana); if (!m) throw new Error('Modem anahtarı bulunamadı');\n    this.token = m[1];\n  }\n  async cikis() { try { await this.gonder(JSON.stringify({ data: { stack: '0,0,0,0,0,0', pstack: '0,0,0,0,0,0' }, operation: 'cgi', oid: '/cgi/logout' }) + '\\r\\n', false); } catch (e) {} }\n  async islem(operation, oid, data) {\n    const c = await this.gonder(JSON.stringify({ data: Object.assign({ stack: '0,0,0,0,0,0', pstack: '0,0,0,0,0,0' }, data || {}), operation, oid }) + '\\r\\n', false);\n    let j; try { j = JSON.parse(c); } catch (e) { throw new Error('Modem yanıtı okunamadı: ' + c.slice(0, 80)); }\n    if (!j.success && j.errorcode !== 0) throw new Error('Modem hata ' + j.errorcode);\n    return j.data;\n  }\n  async profil() {\n    const l = await this.islem('gl', 'DEV2_PC_PROFILE');\n    const p = (Array.isArray(l) ? l : []).find((x) => x.name === PROFIL);\n    if (!p) throw new Error('Modemde \"' + PROFIL + '\" profili yok');\n    return p;\n  }\n}\n// Tek seferde bir modem işlemi (aynı anda iki giriş modemi şaşırtır)\nasync function modemIle(fn) {\n  const k = readJson(KIMLIK, null);\n  if (!k) throw new Error('Modem kullanıcı adı/şifresi girilmedi (/tablet/ayar)');\n  while (flow.get('mesgul') && Date.now() - flow.get('mesgul') < 60000) await new Promise((r) => setTimeout(r, 300));\n  flow.set('mesgul', Date.now());\n  const m = new Modem();\n  try { await m.giris(k); return await fn(m); }\n  finally { await m.cikis(); flow.set('mesgul', 0); }\n}\nasync function durumOku() { return modemIle(async (m) => (await m.profil()).status === '1'); }\nasync function durumYaz(acik) {\n  return modemIle(async (m) => {\n    const p = await m.profil();\n    await m.islem('so', 'DEV2_PC_PROFILE', { status: acik ? '1' : '0', stack: p.stack });\n    return (await m.profil()).status === '1';\n  });\n}\n// ---- iHost ----\nasync function ihost(event) {\n  const tok = fs.readFileSync('/data/ev-paneli-token.txt', 'utf8').trim();\n  const body = JSON.stringify({ event });\n  const r = await istek({ hostname: '192.168.1.112', port: 80, path: '/open-api/v2/rest/thirdparty/event', method: 'POST',\n    headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) } }, body);\n  let j; try { j = JSON.parse(r.body); } catch (e) { j = { ham: r.body.slice(0, 200) }; }\n  return { status: r.status, json: j };\n}\nconst durumState = (acik) => ({ power: { powerState: acik ? 'on' : 'off' } });\nasync function kaydet(acik) {\n  const ep = { third_serial_number: T3, name: AD, display_category: 'switch', capabilities: [{ capability: 'power', permission: '1100' }],\n    state: durumState(acik), manufacturer: 'TP-Link', model: 'EX520v ebeveyn kontrolü', firmware_version: '1.0.0', service_address: SERVICE_ADDR, tags: { kaynak: 'tablet-internet' } };\n  const r = await ihost({ header: { name: 'DiscoveryRequest', message_id: crypto.randomUUID(), version: '2' }, payload: { endpoints: [ep] } });\n  const sn = r.json && r.json.payload && r.json.payload.endpoints && r.json.payload.endpoints[0] && r.json.payload.endpoints[0].serial_number;\n  if (!sn) throw new Error('iHost kayıt başarısız: ' + JSON.stringify(r.json).slice(0, 200));\n  return { serial_number: sn, third_serial_number: T3 };\n}\nasync function bildir(acik) {\n  const d = readJson(DURUM, {});\n  if (!d.kayit) { d.kayit = await kaydet(acik); }\n  else {\n    const r = await ihost({ header: { name: 'DeviceStatesChangeReport', message_id: crypto.randomUUID(), version: '2' }, endpoint: d.kayit, payload: { state: durumState(acik) } });\n    if (r.status !== 200 || (r.json && r.json.header && r.json.header.name === 'ErrorResponse')) {\n      // cihaz iHost'tan silinmiş olabilir → yeniden kaydet\n      d.kayit = await kaydet(acik);\n    }\n  }\n  d.acik = acik; d.zaman = new Date().toISOString(); d.hata = null; writeJson(DURUM, d);\n}\nconst yerelMi = (msg, sadeceIhost) => {\n  const ip = String((msg.req && (msg.req.ip || (msg.req.socket && msg.req.socket.remoteAddress))) || '').replace(/^::ffff:/, '');\n  return sadeceIhost ? /^(127\\.0\\.0\\.1|192\\.168\\.1\\.112|::1)$/.test(ip) : /^(127\\.0\\.0\\.1|::1|192\\.168\\.1\\.\\d+)$/.test(ip);\n};\nconst hataYaz = (e) => { const d = readJson(DURUM, {}); d.hata = String(e.message || e).slice(0, 150); d.hataZaman = new Date().toISOString(); writeJson(DURUM, d); };\n\nconst PLAN = [{\"saat\":0,\"acik\":false},{\"saat\":10,\"acik\":true}];\nif (!fs.existsSync(KIMLIK)) return null;\nconst p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' })\n  .formatToParts(new Date()).map((x) => [x.type, x.value]));\nconst gun = p.year + '-' + p.month + '-' + p.day, saat = Number(p.hour);\nconst is = PLAN.find((x) => x.saat === saat);\nif (!is) return null;\nconst d = readJson(DURUM, {}); d.otomasyon = d.otomasyon || {};\nconst anahtar = String(is.saat);\nif (d.otomasyon[anahtar] === gun) return null; // bugün yapıldı\ntry {\n  const acik = await durumYaz(is.acik);\n  await bildir(acik);\n  const s = readJson(DURUM, {}); s.otomasyon = s.otomasyon || {};\n  if (acik === is.acik) s.otomasyon[anahtar] = gun;\n  s.sonKomut = 'otomasyon ' + (is.acik ? 'aç' : 'kes') + ' ' + gun + ' ' + String(is.saat).padStart(2, '0') + ':00';\n  writeJson(DURUM, s);\n  node.status({ fill: acik ? 'green' : 'red', shape: 'dot', text: s.sonKomut });\n} catch (e) { hataYaz(e); node.status({ fill: 'red', shape: 'ring', text: 'otomasyon: ' + String(e.message).slice(0, 30) }); }\nreturn null;",
+   "id": "ti26ae0000000027",
+   "z": "26ae3d8a70ec85bd"
+  },
+  {
+   "type": "inject",
+   "name": "her dakika",
+   "props": [],
+   "repeat": "60",
+   "crontab": "",
+   "once": true,
+   "onceDelay": "30",
+   "topic": "",
+   "x": 150,
+   "y": 740,
+   "wires": [
+    [
+     "ti26ae0000000027"
+    ]
+   ],
+   "id": "ti26ae0000000028",
    "z": "26ae3d8a70ec85bd"
   }
  ]
