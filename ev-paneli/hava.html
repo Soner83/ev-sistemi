@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hava Durumu</title>
+<style>
+/* CAST kutusu (~432×276, Custom text 6×4) için ayrıntılı hava durumu. Veri: Open-Meteo (anahtarsız), konum ~10 km yuvarlatılmış. */
+:root{--bg:linear-gradient(180deg,#627b8f,#688599);--card:rgba(255,255,255,.12);--line:rgba(255,255,255,.16);--fg:#ffffff;--muted:#d3dde7;--dim:#a9b8c6;--amber:#ffb547;--cool:#7cc4ff;--rain:#5aa9ff;--font:"Segoe UI",Roboto,system-ui,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:var(--font);overflow:hidden;-webkit-user-select:none;user-select:none}
+.w{height:100%;display:grid;grid-template-rows:auto auto 1fr;gap:6px;padding:8px 10px}
+.top{display:flex;align-items:center;gap:10px}
+.top svg{width:46px;height:46px;flex:none}
+.t{font-size:40px;font-weight:300;line-height:1;letter-spacing:-.02em}
+.d{font-size:13px;font-weight:600}
+.f{font-size:11px;color:var(--muted);margin-top:2px}
+.hl{margin-left:auto;text-align:right;font-size:11px;color:var(--muted);line-height:1.5}
+.hl b{color:var(--fg);font-weight:600}
+.chips{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.c{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:4px 6px;min-width:0}
+.c .l{font-size:9px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c .v{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c .v small{font-size:10px;color:var(--muted);font-weight:400}
+.hours{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;min-height:0}
+.h{display:flex;flex-direction:column;align-items:center;justify-content:space-between;background:var(--card);border-radius:9px;padding:4px 0;font-size:11px;min-width:0}
+.h .hh{color:var(--muted);font-size:10px}
+.h svg{width:20px;height:20px}
+.h .ht{font-weight:600}
+.h .pp{font-size:9px;color:var(--rain);font-weight:600}
+.h .pp.z{color:var(--dim)}
+.h.now{outline:1px solid var(--amber)}
+.err{display:grid;place-items:center;height:100%;color:var(--muted);font-size:12px;text-align:center;padding:10px}
+/* Küçük kare kutu (iHost Cast özel kartı ~134×136) */
+.sm{display:none}
+@media (max-width:260px){
+  .w>*:not(.sm){display:none!important}
+  .w{display:block;padding:6px 8px}
+  .sm{display:flex;flex-direction:column;height:100%;justify-content:space-between}
+  .sm .r1{display:flex;align-items:center;gap:4px}
+  .sm .r1 svg{width:34px;height:34px;flex:none}
+  .sm .tt{font-size:30px;font-weight:300;line-height:1}
+  .sm .ds{font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sm .ln{font-size:10.5px;color:var(--muted);display:flex;justify-content:space-between;gap:4px;white-space:nowrap}
+  .sm .ln b{color:var(--fg);font-weight:600}
+  .sm .ln .rn{color:var(--rain)}
+}
+/* Daha yüksek kutularda 4 günlük tahmin de görünsün */
+.days{display:none}
+@media (min-height:330px){.w{grid-template-rows:auto auto 1fr auto}.days{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}.dy{background:var(--card);border-radius:9px;padding:4px;text-align:center;font-size:11px}.dy b{display:block;font-size:13px}.dy span{color:var(--muted)}}
+/* Kare kutu (iHost Cast 4×4 ≈ 292×296): derece saat kartındaki saat kadar büyük, saatlik şerit küçük, altta 4 gün */
+@media (min-width:261px) and (max-width:400px) and (min-height:230px){
+  .w{grid-template-rows:auto 1fr 1fr 1fr;gap:5px}
+  .top{gap:6px}
+  .top svg{width:34px;height:34px}
+  .t{font-size:clamp(46px,20vw,60px);font-weight:300;letter-spacing:-.03em}
+  .chips,.hours,.days{min-height:0}
+  .c{display:flex;flex-direction:column;justify-content:center}
+  .h{padding:3px 0;font-size:11px;justify-content:space-evenly}
+  .h .hh{font-size:9.5px}
+  .h svg{width:16px;height:16px}
+  .h .pp{display:none}
+  .days{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+  .dy{background:var(--card);border-radius:9px;padding:3px;text-align:center;font-size:10.5px;display:flex;flex-direction:column;justify-content:center}
+  .dy b{display:block;font-size:13px}.dy span{color:var(--muted)}
+}
+/* iHost Cast anahtar kutusu gibi: rgba(255,255,255,.3) + zemin rengi, 12px köşe, ince beyaz çerçeve */
+html{background:transparent}body{border-radius:12px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+</style>
+<link rel="stylesheet" href="/tema/kart.css">
+</head>
+<body>
+<div class="w" id="w"><div class="err">Hava durumu yükleniyor…</div></div>
+<script>
+'use strict';
+const LAT=40.9, LON=29.3;
+const WMO=c=>c===0?['Açık','sun']:c<=2?['Parçalı bulutlu','part']:c===3?['Kapalı','cloud']:c<=48?['Sisli','fog']:c<=57?['Çisenti','rain']:c<=67?['Yağmurlu','rain']:c<=77?['Karlı','snow']:c<=82?['Sağanak','rain']:c<=86?['Kar sağanağı','snow']:['Gök gürültülü fırtına','storm'];
+const ICON={
+  sun:'<circle cx="24" cy="24" r="9" fill="#ffb547"/><g stroke="#ffb547" stroke-width="3" stroke-linecap="round"><path d="M24 5v5M24 38v5M5 24h5M38 24h5M10.6 10.6l3.5 3.5M33.9 33.9l3.5 3.5M10.6 37.4l3.5-3.5M33.9 14.1l3.5-3.5"/></g>',
+  moon:'<path d="M32 30a13 13 0 0 1-14-18 14 14 0 1 0 18 17 13 13 0 0 1-4 1z" fill="#c9d3df"/>',
+  part:'<circle cx="18" cy="18" r="8" fill="#ffb547"/><path d="M14 38h22a8 8 0 0 0 0-16 11 11 0 0 0-21 3 6.5 6.5 0 0 0-1 13z" fill="#c9d3df"/>',
+  partn:'<path d="M24 16a9 9 0 0 1-10-12 10 10 0 1 0 12 12 9 9 0 0 1-2 0z" fill="#c9d3df" opacity=".7"/><path d="M14 38h22a8 8 0 0 0 0-16 11 11 0 0 0-21 3 6.5 6.5 0 0 0-1 13z" fill="#c9d3df"/>',
+  cloud:'<path d="M12 36h24a9 9 0 0 0 0-18 12 12 0 0 0-23 3 7.5 7.5 0 0 0-1 15z" fill="#c9d3df"/>',
+  fog:'<path d="M12 28h24a8 8 0 0 0 0-16 11 11 0 0 0-21 3 6.5 6.5 0 0 0-3 13z" fill="#c9d3df"/><g stroke="#8a95a5" stroke-width="3" stroke-linecap="round"><path d="M10 34h28M14 40h20"/></g>',
+  rain:'<path d="M12 30h24a8 8 0 0 0 0-16 11 11 0 0 0-21 3 6.5 6.5 0 0 0-3 13z" fill="#c9d3df"/><g stroke="#5aa9ff" stroke-width="3" stroke-linecap="round"><path d="M16 35l-2 5M24 35l-2 5M32 35l-2 5"/></g>',
+  snow:'<path d="M12 30h24a8 8 0 0 0 0-16 11 11 0 0 0-21 3 6.5 6.5 0 0 0-3 13z" fill="#c9d3df"/><g fill="#eef1f5"><circle cx="16" cy="38" r="2"/><circle cx="24" cy="40" r="2"/><circle cx="32" cy="38" r="2"/></g>',
+  storm:'<path d="M12 28h24a8 8 0 0 0 0-16 11 11 0 0 0-21 3 6.5 6.5 0 0 0-3 13z" fill="#8a95a5"/><path d="M25 30l-6 9h5l-3 8 8-11h-5l3-6z" fill="#ffb547"/>',
+};
+const svg=(k,night)=>`<svg viewBox="0 0 48 48" aria-hidden="true">${ICON[night&&k==='sun'?'moon':night&&k==='part'?'partn':k]}</svg>`;
+const DIRS=['K','KD','D','GD','G','GB','B','KB'];
+const dir=d=>DIRS[Math.round(d/45)%8];
+const hm=s=>s.slice(11,16);
+const uvTxt=u=>u<3?'Düşük':u<6?'Orta':u<8?'Yüksek':'Çok yüksek';
+function aqTxt(a){return a==null?'–':a<=20?'İyi':a<=40?'Makul':a<=60?'Orta':a<=80?'Kötü':'Çok kötü';}
+
+async function load(){
+  try{
+    const u=`https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&timezone=Europe%2FIstanbul&forecast_days=5`+
+      '&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation,is_day,pressure_msl'+
+      '&hourly=temperature_2m,weather_code,precipitation_probability,is_day'+
+      '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset,uv_index_max';
+    const j=await (await fetch(u)).json();
+    let aq=null;
+    try{const a=await (await fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${LAT}&longitude=${LON}&current=european_aqi&timezone=Europe%2FIstanbul`)).json();aq=a.current.european_aqi;}catch(e){}
+    const c=j.current, d=j.daily, h=j.hourly;
+    const [desc,ic]=WMO(c.weather_code);
+    // Saatlik: şimdiki saatten itibaren 8 saat
+    const nowKey=c.time.slice(0,13);
+    let start=h.time.findIndex(t=>t.slice(0,13)===nowKey); if(start<0)start=0;
+    const hours=[];
+    for(let i=start;i<start+8&&i<h.time.length;i++){
+      const p=h.precipitation_probability[i];
+      hours.push(`<div class="h${i===start?' now':''}"><span class="hh">${i===start?'Şimdi':hm(h.time[i])}</span>${svg(WMO(h.weather_code[i])[1],!h.is_day[i])}<span class="ht">${Math.round(h.temperature_2m[i])}°</span><span class="pp${p<10?' z':''}">%${p??0}</span></div>`);
+    }
+    const days=d.time.slice(1,5).map((t,k)=>{const i=k+1;return `<div class="dy">${new Date(t+'T12:00').toLocaleDateString('tr-TR',{weekday:'short'})}<b>${Math.round(d.temperature_2m_max[i])}° <span>${Math.round(d.temperature_2m_min[i])}°</span></b><span>%${d.precipitation_probability_max[i]??0} yağış</span></div>`}).join('');
+    document.getElementById('w').innerHTML=`
+      <div class="top">${svg(ic,!c.is_day)}
+        <div><div class="t">${Math.round(c.temperature_2m)}°</div></div>
+        <div><div class="d">${desc}</div><div class="f">Hissedilen ${Math.round(c.apparent_temperature)}°</div></div>
+        <div class="hl">Bugün <b>${Math.round(d.temperature_2m_max[0])}°</b> / ${Math.round(d.temperature_2m_min[0])}°<br>Yağış ihtimali <b>%${d.precipitation_probability_max[0]??0}</b></div>
+      </div>
+      <div class="chips">
+        <div class="c"><div class="l">Rüzgâr</div><div class="v">${Math.round(c.wind_speed_10m)} <small>km/s ${dir(c.wind_direction_10m)}</small></div></div>
+        <div class="c"><div class="l">Nem · Basınç</div><div class="v">%${c.relative_humidity_2m} <small>${Math.round(c.pressure_msl)}</small></div></div>
+        <div class="c"><div class="l">UV · Hava</div><div class="v">${Math.round(d.uv_index_max[0])} <small>${aqTxt(aq)}</small></div></div>
+        <div class="c"><div class="l">Güneş ↑ ↓</div><div class="v">${hm(d.sunrise[0])} <small>${hm(d.sunset[0])}</small></div></div>
+      </div>
+      <div class="hours">${hours.join('')}</div>
+      <div class="days">${days}</div>
+      <div class="sm">
+        <div class="r1">${svg(ic,!c.is_day)}<span class="tt">${Math.round(c.temperature_2m)}°</span></div>
+        <div class="ds">${desc}</div>
+        <div class="ln"><span>Hissedilen</span><b>${Math.round(c.apparent_temperature)}°</b></div>
+        <div class="ln"><span>↑${Math.round(d.temperature_2m_max[0])}° ↓${Math.round(d.temperature_2m_min[0])}°</span><span class="rn">☂ %${d.precipitation_probability_max[0]??0}</span></div>
+        <div class="ln"><span>${Math.round(c.wind_speed_10m)} km/s ${dir(c.wind_direction_10m)}</span><span>%${c.relative_humidity_2m}</span></div>
+      </div>`;
+  }catch(e){
+    document.getElementById('w').innerHTML='<div class="err">Hava durumu alınamadı. İnternet bağlantısı gelince yenilenecek.</div>';
+  }
+}
+load(); setInterval(load,15*60*1000);
+</script>
+</body>
+</html>

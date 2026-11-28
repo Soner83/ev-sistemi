@@ -1,0 +1,44 @@
+# ===== GIZLI BILGILER (asla depoya girmez) =====
+**/gizli/
+*.keystore
+*.jks
+*.dat
+tablet-internet/gunluk.txt
+tv-kumanda-pc/son-tv.txt
+internet-izleme/kesinti-kaydi.txt
+xiaomi-kopru/*sonuc.txt
+.claude/settings.local.json
+
+# Ayri depoda duruyor (Soner83/soner-smart-home)
+soner-smart-home/
+
+# ===== YEDEKLER =====
+yedek-*/
+**/yedek/
+**/*yedek*/
+*.yedek*
+*-onceki-*.apk
+
+# ===== DERLEME CIKTILARI =====
+*.apk
+*.idsig
+*.dex
+*.class
+*.jar
+*.flat
+*.exe
+**/build/
+**/out/
+**/obj/
+**/bin/
+**/cikti/
+soner-smart-home-android/yayin/flow.json
+
+# ===== EKRAN GORUNTULERI (kamera goruntusu iceriyor) =====
+tv-stick/tcl/soner-smart-tv/test/
+
+# ===== DIGER =====
+*.zip
+*.gz
+Thumbs.db
+desktop.ini

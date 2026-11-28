@@ -1,0 +1,141 @@
+{
+ "id": "f2fb92d63f9422f0",
+ "label": "Kapı Kamerası",
+ "info": "iHost Cast için sürekli açık kapı kamerası. Kaynak: kapi-kamera\\\\",
+ "nodes": [
+  {
+   "id": "kkin1",
+   "z": "f2fb92d63f9422f0",
+   "type": "http in",
+   "name": "GET /kapi",
+   "url": "/kapi",
+   "method": "get",
+   "x": 140,
+   "y": 60,
+   "wires": [
+    [
+     "kktpl"
+    ]
+   ]
+  },
+  {
+   "id": "kktpl",
+   "z": "f2fb92d63f9422f0",
+   "type": "template",
+   "name": "kapi.html",
+   "field": "payload",
+   "fieldType": "msg",
+   "format": "html",
+   "syntax": "plain",
+   "template": "<!doctype html>\n<html lang=\"tr\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>Kapı Kamerası</title>\n<style>\n  html,body{margin:0;height:100%;background:#000;overflow:hidden}\n  video{width:100%;height:100%;object-fit:cover;display:block;background:#000}\n  #d{position:absolute;left:6px;bottom:4px;font:11px sans-serif;color:#fff8;pointer-events:none}\n</style>\n</head>\n<body>\n<video id=\"v\" muted autoplay playsinline disablepictureinpicture></video>\n<div id=\"d\">Kapı</div>\n<script src=\"https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js\"></script>\n<script>\n// Sürekli açık kapı kamerası: durursa kendini yeniden başlatır.\nvar v = document.getElementById('v'), d = document.getElementById('d');\nvar URL_ = '/kapi/api/stream.m3u8?src=kapi&mp4';\nvar hls = null, sonZaman = -1, takili = 0;\n\nfunction baslat() {\n  if (hls) { try { hls.destroy(); } catch (e) {} hls = null; }\n  v.removeAttribute('src'); v.load();\n  var u = URL_ + '&_=' + Date.now();\n  if (window.Hls && Hls.isSupported()) {\n    hls = new Hls({ liveSyncDurationCount: 2, maxBufferLength: 10, lowLatencyMode: false });\n    hls.on(Hls.Events.ERROR, function (e, x) { if (x.fatal) setTimeout(baslat, 3000); });\n    hls.loadSource(u); hls.attachMedia(v);\n  } else {\n    v.src = u;\n  }\n  oynat();\n  sonZaman = -1; takili = 0;\n}\nfunction oynat() { v.muted = true; var p = v.play(); if (p && p.catch) p.catch(function () {}); }\n\n// Bekçi: 5 sn'de bir bak; görüntü 15 sn ilerlemezse yeniden başlat.\nsetInterval(function () {\n  if (document.hidden) return;\n  if (v.paused) oynat();\n  if (v.currentTime === sonZaman) { if (++takili >= 3) baslat(); }\n  else { takili = 0; sonZaman = v.currentTime; }\n  // canlıdan çok geride kaldıysa ileri sar\n  if (v.buffered.length) { var son = v.buffered.end(v.buffered.length - 1); if (son - v.currentTime > 8) v.currentTime = son - 1; }\n}, 5000);\n\ndocument.addEventListener('visibilitychange', function () { if (!document.hidden) baslat(); });\nwindow.addEventListener('pageshow', function () { oynat(); });\nv.addEventListener('pause', function () { setTimeout(oynat, 500); });\nbaslat();\n</script>\n</body>\n</html>\n",
+   "output": "str",
+   "x": 330,
+   "y": 60,
+   "wires": [
+    [
+     "kkhdr"
+    ]
+   ]
+  },
+  {
+   "id": "kkhdr",
+   "z": "f2fb92d63f9422f0",
+   "type": "change",
+   "name": "html başlık",
+   "rules": [
+    {
+     "t": "set",
+     "p": "headers",
+     "pt": "msg",
+     "to": "{\"content-type\":\"text/html; charset=utf-8\",\"cache-control\":\"no-store\"}",
+     "tot": "json"
+    }
+   ],
+   "x": 510,
+   "y": 60,
+   "wires": [
+    [
+     "kkout"
+    ]
+   ]
+  },
+  {
+   "id": "kkin2",
+   "z": "f2fb92d63f9422f0",
+   "type": "http in",
+   "name": "GET /kapi/api/*",
+   "url": "/kapi/api/*",
+   "method": "get",
+   "x": 150,
+   "y": 140,
+   "wires": [
+    [
+     "kkfn1"
+    ]
+   ]
+  },
+  {
+   "id": "kkfn1",
+   "z": "f2fb92d63f9422f0",
+   "type": "function",
+   "name": "izin + adres",
+   "func": "\nconst yol = (msg.req.params && msg.req.params[0]) || '';\nconst q = msg.req.url.includes('?') ? msg.req.url.slice(msg.req.url.indexOf('?') + 1) : '';\nconst ok = /^stream\\.m3u8$/.test(yol) ? /(^|&)src=kapi(&|$)/.test(q)\n         : /^hls\\/[a-z0-9_.]+$/i.test(yol);\nif (!ok) { msg.statusCode = 403; msg.payload = 'yasak'; return [null, msg]; }\nmsg.url = 'http://127.0.0.1:1984/api/' + yol + (q ? '?' + q : '');\ndelete msg.headers; delete msg.payload;\nreturn [msg, null];",
+   "outputs": 2,
+   "x": 350,
+   "y": 140,
+   "wires": [
+    [
+     "kkreq"
+    ],
+    [
+     "kkout"
+    ]
+   ]
+  },
+  {
+   "id": "kkreq",
+   "z": "f2fb92d63f9422f0",
+   "type": "http request",
+   "name": "go2rtc (yerel)",
+   "method": "GET",
+   "ret": "bin",
+   "paytoqs": "ignore",
+   "url": "",
+   "tls": "",
+   "persist": false,
+   "x": 550,
+   "y": 120,
+   "wires": [
+    [
+     "kkfn2"
+    ]
+   ]
+  },
+  {
+   "id": "kkfn2",
+   "z": "f2fb92d63f9422f0",
+   "type": "function",
+   "name": "yanıt başlığı",
+   "func": "\nconst ct = (msg.headers && msg.headers['content-type']) || 'application/octet-stream';\nmsg.headers = { 'content-type': ct, 'cache-control': 'no-store' };\nreturn msg;",
+   "outputs": 1,
+   "x": 740,
+   "y": 120,
+   "wires": [
+    [
+     "kkout"
+    ]
+   ]
+  },
+  {
+   "id": "kkout",
+   "z": "f2fb92d63f9422f0",
+   "type": "http response",
+   "name": "",
+   "statusCode": "",
+   "headers": {},
+   "x": 920,
+   "y": 100,
+   "wires": []
+  }
+ ]
+}

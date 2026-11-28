@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Saat ve Takvim</title>
+<style>
+/* Saat + ay takvimi. İki düzen: geniş kutu (CAST ~432×276) ve küçük kare (iHost Cast ~134×136). Veri yok, tamamen yerel saat. */
+:root{--bg:linear-gradient(180deg,#627b8f,#688599);--card:rgba(255,255,255,.12);--line:rgba(255,255,255,.16);--fg:#ffffff;--muted:#d3dde7;--dim:#a9b8c6;--amber:#ffb547;--cool:#7cc4ff;--font:"Segoe UI",Roboto,system-ui,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:var(--font);overflow:hidden;-webkit-user-select:none;user-select:none}
+.big,.sm{display:none;height:100%}
+.big{grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:10px;padding:10px 12px;align-items:center}
+.sm{flex-direction:column;justify-content:space-between;padding:7px 9px}
+@media (min-width:261px){.big{display:grid}}
+@media (max-width:260px){.sm{display:flex}}
+
+/* Geniş düzen */
+.clock{font-size:clamp(40px,13vw,64px);font-weight:300;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.clock .s{font-size:.38em;color:var(--dim);margin-left:3px;letter-spacing:0}
+.dow{margin-top:8px;font-size:15px;font-weight:600;color:var(--amber);text-transform:capitalize}
+.full{font-size:12.5px;color:var(--muted);margin-top:1px}
+.meta{margin-top:10px;display:flex;gap:6px;flex-wrap:wrap}
+.pill{font-size:10.5px;padding:3px 8px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.pill b{color:var(--fg);font-weight:600}
+.cal{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 8px}
+.cal .hd{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:3px}
+.cal .mo{font-size:13px;font-weight:700;text-transform:capitalize}
+.cal .yr{font-size:11px;color:var(--muted)}
+.cal .g{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;gap:1px 0}
+.cal .w{font-size:9px;color:var(--dim);letter-spacing:.04em;padding-bottom:2px}
+.cal .d{font-size:11.5px;line-height:21px;border-radius:7px;color:var(--fg);font-variant-numeric:tabular-nums}
+.cal .d.o{color:var(--dim);opacity:.45}
+.cal .d.we{color:var(--cool)}
+.cal .d.o.we{color:var(--dim)}
+.cal .d.t{background:var(--amber);color:#1a1408;font-weight:800;box-shadow:0 0 12px rgba(255,181,71,.45)}
+
+/* Küçük düzen */
+.sm .tm{font-size:34px;font-weight:300;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sm .tm .s{font-size:12px;color:var(--dim);margin-left:2px;letter-spacing:0}
+.sm .day{display:flex;align-items:center;gap:8px}
+.sm .num{font-size:36px;font-weight:700;line-height:1;color:var(--amber);font-variant-numeric:tabular-nums}
+.sm .tx{min-width:0}
+.sm .tx b{display:block;font-size:12px;text-transform:capitalize;white-space:nowrap}
+.sm .tx span{font-size:10.5px;color:var(--muted);text-transform:capitalize;white-space:nowrap}
+.sm .wk{font-size:10px;color:var(--muted);display:flex;justify-content:space-between}
+/* Kare kutu (iHost Cast 4×4 ≈ 292×296): saat üstte büyük, takvim altta tam genişlikte, rakamlar büyük */
+@media (min-width:261px) and (max-width:400px) and (min-height:230px){
+  .big{grid-template-columns:1fr;grid-template-rows:auto 1fr;gap:6px;align-items:stretch;padding:8px 10px 10px}
+  .big>div:first-child{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline}
+  .clock{flex-basis:100%;text-align:center;font-size:clamp(46px,20vw,60px)}
+  .dow,.full{margin:0;font-size:15px}
+  .dow::after{content:","}
+  .full{margin-left:5px}
+  .meta{display:none}
+  .cal{display:flex;flex-direction:column;padding:6px 8px;min-height:0}
+  .cal .hd{margin-bottom:2px}
+  .cal .mo{font-size:15px}.cal .yr{font-size:13px}
+  .cal .g{flex:1;align-content:space-evenly}
+  .cal .w{font-size:11.5px;font-weight:600}
+  .cal .d{font-size:15.5px;line-height:22px;border-radius:8px}
+}
+/* iHost Cast anahtar kutusu gibi: rgba(255,255,255,.3) + zemin rengi, 12px köşe, ince beyaz çerçeve */
+html{background:transparent}body{border-radius:12px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+</style>
+<link rel="stylesheet" href="/tema/kart.css">
+</head>
+<body>
+<div class="big" id="big">
+  <div>
+    <div class="clock" id="c1">--:--</div>
+    <div class="dow" id="dw"></div>
+    <div class="full" id="fl"></div>
+    <div class="meta"><span class="pill" id="p1"></span><span class="pill" id="p2"></span></div>
+  </div>
+  <div class="cal" id="cal"></div>
+</div>
+<div class="sm" id="sm">
+  <div class="tm" id="c2">--:--</div>
+  <div class="day"><div class="num" id="n2"></div><div class="tx"><b id="w2"></b><span id="m2"></span></div></div>
+  <div class="wk"><span id="k2"></span><span id="y2"></span></div>
+</div>
+<script>
+'use strict';
+const L='tr-TR', p2=n=>String(n).padStart(2,'0');
+const DAYS=['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'];
+function isoWeek(d){const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const n=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-n);const y0=new Date(Date.UTC(t.getUTCFullYear(),0,1));return Math.ceil(((t-y0)/864e5+1)/7);}
+function dayOfYear(d){return Math.floor((d-new Date(d.getFullYear(),0,0))/864e5);}
+function buildCal(now){
+  const y=now.getFullYear(), m=now.getMonth();
+  const first=new Date(y,m,1), start=(first.getDay()+6)%7; // Pazartesi başlangıç
+  const dim=new Date(y,m+1,0).getDate(), prev=new Date(y,m,0).getDate();
+  let cells='';
+  for(const d of DAYS) cells+=`<div class="w">${d}</div>`;
+  const total=Math.ceil((start+dim)/7)*7;
+  for(let i=0;i<total;i++){
+    let n,cls='d';
+    if(i<start){n=prev-start+i+1;cls+=' o';}
+    else if(i>=start+dim){n=i-start-dim+1;cls+=' o';}
+    else{n=i-start+1;if(n===now.getDate())cls+=' t';}
+    if(i%7>=5)cls+=' we';
+    cells+=`<div class="${cls}">${n}</div>`;
+  }
+  return `<div class="hd"><span class="mo">${now.toLocaleDateString(L,{month:'long'})}</span><span class="yr">${y}</span></div><div class="g">${cells}</div>`;
+}
+let lastDay='';
+function tick(){
+  const now=new Date(), hm=p2(now.getHours())+':'+p2(now.getMinutes()), s=p2(now.getSeconds());
+  document.getElementById('c1').innerHTML=`${hm}<span class="s">:${s}</span>`;
+  document.getElementById('c2').innerHTML=`${hm}<span class="s">:${s}</span>`;
+  const key=now.toDateString();
+  if(key!==lastDay){
+    lastDay=key;
+    const wd=now.toLocaleDateString(L,{weekday:'long'}), mo=now.toLocaleDateString(L,{month:'long'});
+    document.getElementById('dw').textContent=wd;
+    document.getElementById('fl').textContent=now.toLocaleDateString(L,{day:'numeric',month:'long',year:'numeric'});
+    document.getElementById('p1').innerHTML=`Hafta <b>${isoWeek(now)}</b>`;
+    document.getElementById('p2').innerHTML=`Yılın <b>${dayOfYear(now)}.</b> günü`;
+    document.getElementById('cal').innerHTML=buildCal(now);
+    document.getElementById('n2').textContent=now.getDate();
+    document.getElementById('w2').textContent=wd;
+    document.getElementById('m2').textContent=mo+' '+now.getFullYear();
+    document.getElementById('k2').textContent='Hafta '+isoWeek(now);
+    document.getElementById('y2').textContent=dayOfYear(now)+'. gün';
+  }
+}
+tick(); setInterval(tick,1000);
+</script>
+</body>
+</html>

@@ -1,0 +1,49 @@
+{
+  "surum": 1,
+  "birim": "m",
+  "katlar": [
+    {
+      "id": "alt", "ad": "Alt Kat", "yukseklik": 0, "tavan": 2.7,
+      "odalar": [
+        { "id": "salon", "ad": "Oturma Odası", "tip": "salon", "x": 0, "z": 0, "en": 5, "boy": 4.5,
+          "kapilar": [ { "duvar": "guney", "konum": 3.6, "en": 0.9 } ],
+          "pencereler": [ { "duvar": "kuzey", "konum": 1.5, "en": 2.0, "alt": 0.6, "yukseklik": 1.6 } ],
+          "mobilya": [ { "tip": "kanepe", "x": 1.2, "z": 3.6, "aci": 0 }, { "tip": "tv", "x": 2.5, "z": 0.3, "aci": 0 } ] },
+        { "id": "yemek", "ad": "Yemek Odası", "tip": "yemek", "x": 5, "z": 0, "en": 4, "boy": 4.5,
+          "kapilar": [ { "duvar": "bati", "konum": 3.2, "en": 1.0 } ],
+          "pencereler": [ { "duvar": "kuzey", "konum": 1.2, "en": 1.6, "alt": 0.9, "yukseklik": 1.3 } ],
+          "mobilya": [ { "tip": "masa", "x": 7, "z": 2.2, "aci": 0 } ] },
+        { "id": "mutfak", "ad": "Mutfak", "tip": "mutfak", "x": 5, "z": 4.5, "en": 4, "boy": 3,
+          "kapilar": [ { "duvar": "kuzey", "konum": 0.5, "en": 0.9 } ],
+          "pencereler": [ { "duvar": "dogu", "konum": 1.0, "en": 1.2, "alt": 1.0, "yukseklik": 1.1 } ],
+          "mobilya": [ { "tip": "tezgah", "x": 7, "z": 7.1, "aci": 0 }, { "tip": "buzdolabi", "x": 8.6, "z": 5, "aci": 90 } ] },
+        { "id": "antre", "ad": "Antre", "tip": "antre", "x": 0, "z": 4.5, "en": 2.5, "boy": 3,
+          "kapilar": [ { "duvar": "guney", "konum": 0.8, "en": 1.0 } ], "pencereler": [], "mobilya": [] },
+        { "id": "merdiven", "ad": "Merdiven", "tip": "merdiven", "x": 2.5, "z": 4.5, "en": 2.5, "boy": 3,
+          "kapilar": [], "pencereler": [], "mobilya": [] }
+      ]
+    },
+    {
+      "id": "ust", "ad": "Üst Kat", "yukseklik": 2.9, "tavan": 2.6,
+      "odalar": [
+        { "id": "yatak", "ad": "Yatak Odası", "tip": "yatak", "x": 0, "z": 0, "en": 4.5, "boy": 4,
+          "kapilar": [ { "duvar": "guney", "konum": 3.4, "en": 0.9 } ],
+          "pencereler": [ { "duvar": "kuzey", "konum": 1.4, "en": 1.6, "alt": 0.9, "yukseklik": 1.3 } ],
+          "mobilya": [ { "tip": "yatak", "x": 2.2, "z": 1.5, "aci": 0 }, { "tip": "dolap", "x": 0.4, "z": 3.2, "aci": 90 } ] },
+        { "id": "cocuk", "ad": "Çocuk Odası", "tip": "cocuk", "x": 4.5, "z": 0, "en": 4.5, "boy": 4,
+          "kapilar": [ { "duvar": "guney", "konum": 0.6, "en": 0.9 } ],
+          "pencereler": [ { "duvar": "kuzey", "konum": 1.4, "en": 1.4, "alt": 0.9, "yukseklik": 1.3 } ],
+          "mobilya": [ { "tip": "yatak", "x": 7.6, "z": 1.3, "aci": 0 }, { "tip": "masa", "x": 5.5, "z": 3.2, "aci": 0 } ] },
+        { "id": "koridor", "ad": "Üst Kat Koridor", "tip": "koridor", "x": 0, "z": 4, "en": 6, "boy": 1.6,
+          "kapilar": [], "pencereler": [], "mobilya": [] },
+        { "id": "banyo", "ad": "Banyo", "tip": "banyo", "x": 6, "z": 4, "en": 3, "boy": 2.5,
+          "kapilar": [ { "duvar": "bati", "konum": 0.4, "en": 0.8 } ],
+          "pencereler": [ { "duvar": "dogu", "konum": 1.0, "en": 0.6, "alt": 1.5, "yukseklik": 0.6 } ],
+          "mobilya": [ { "tip": "klozet", "x": 8.5, "z": 6, "aci": 0 }, { "tip": "dus", "x": 6.6, "z": 5.9, "aci": 0 } ] },
+        { "id": "balkon", "ad": "Balkon", "tip": "balkon", "x": 0, "z": -1.5, "en": 4.5, "boy": 1.5,
+          "kapilar": [ { "duvar": "guney", "konum": 1.0, "en": 0.9 } ], "pencereler": [], "mobilya": [] }
+      ]
+    }
+  ],
+  "cihazlar": []
+}

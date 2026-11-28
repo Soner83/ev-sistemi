@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kapı Kamerası</title>
+<style>
+  html,body{margin:0;height:100%;background:#000;overflow:hidden}
+  video{width:100%;height:100%;object-fit:cover;display:block;background:#000}
+  #d{position:absolute;left:6px;bottom:4px;font:11px sans-serif;color:#fff8;pointer-events:none}
+</style>
+</head>
+<body>
+<video id="v" muted autoplay playsinline disablepictureinpicture></video>
+<div id="d">Kapı</div>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
+<script>
+// Sürekli açık kapı kamerası: durursa kendini yeniden başlatır.
+var v = document.getElementById('v'), d = document.getElementById('d');
+var URL_ = '/kapi/api/stream.m3u8?src=kapi&mp4';
+var hls = null, sonZaman = -1, takili = 0;
+
+function baslat() {
+  if (hls) { try { hls.destroy(); } catch (e) {} hls = null; }
+  v.removeAttribute('src'); v.load();
+  var u = URL_ + '&_=' + Date.now();
+  if (window.Hls && Hls.isSupported()) {
+    hls = new Hls({ liveSyncDurationCount: 2, maxBufferLength: 10, lowLatencyMode: false });
+    hls.on(Hls.Events.ERROR, function (e, x) { if (x.fatal) setTimeout(baslat, 3000); });
+    hls.loadSource(u); hls.attachMedia(v);
+  } else {
+    v.src = u;
+  }
+  oynat();
+  sonZaman = -1; takili = 0;
+}
+function oynat() { v.muted = true; var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+
+// Bekçi: 5 sn'de bir bak; görüntü 15 sn ilerlemezse yeniden başlat.
+setInterval(function () {
+  if (document.hidden) return;
+  if (v.paused) oynat();
+  if (v.currentTime === sonZaman) { if (++takili >= 3) baslat(); }
+  else { takili = 0; sonZaman = v.currentTime; }
+  // canlıdan çok geride kaldıysa ileri sar
+  if (v.buffered.length) { var son = v.buffered.end(v.buffered.length - 1); if (son - v.currentTime > 8) v.currentTime = son - 1; }
+}, 5000);
+
+document.addEventListener('visibilitychange', function () { if (!document.hidden) baslat(); });
+window.addEventListener('pageshow', function () { oynat(); });
+v.addEventListener('pause', function () { setTimeout(oynat, 500); });
+baslat();
+</script>
+</body>
+</html>

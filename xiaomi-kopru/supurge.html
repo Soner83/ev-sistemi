@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Süpürge</title>
+<style>
+/* iHost Cast kartı (4×4 ≈ 292×296, 2×2 ≈ 134×136). Renk Kombi kartıyla aynı. Veri: Xiaomi Köprüsü /xiaomi/api/supurge */
+/* Zemin = Mutfak anahtar kutusunun rengi (saat/hava kartlarıyla aynı) */
+:root{--bg:linear-gradient(180deg,#627b8f,#688599);--card:rgba(255,255,255,.12);--line:rgba(255,255,255,.22);--fg:#fff;--muted:#fff;--amber:#ffb547;--green:#7dffb0;--red:#ff8a80;--font:"Segoe UI",Roboto,system-ui,sans-serif}
+*{box-sizing:border-box}
+html{background:transparent}
+html,body{margin:0;height:100%;color:var(--fg);font-family:var(--font);overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);border-radius:12px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25);text-shadow:0 1px 2px rgba(0,0,0,.35)}
+.mod button.sec,.pil{text-shadow:none}
+.w{height:100%;display:flex;flex-direction:column;justify-content:space-between;padding:10px 12px;gap:6px}
+.top{display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:700;letter-spacing:.3px;white-space:nowrap}
+.pil{display:flex;align-items:center;gap:4px;font-size:15px;font-weight:600}
+.pil i{position:relative;display:inline-block;width:24px;height:12px;border:2px solid #fff;border-radius:3px}
+.pil i::after{content:"";position:absolute;right:-5px;top:2px;width:3px;height:4px;background:#fff;border-radius:0 1px 1px 0}
+.pil i b{position:absolute;left:1px;top:1px;bottom:1px;background:#fff;border-radius:1px;width:0}
+/* Pil dolgusu: şarj istasyonundayken (şarj oluyor / dolu) yeşil, değilken beyaz; iki katta aynı. Gölgesiz */
+.pil,.pil *{text-shadow:none;box-shadow:none;filter:none}
+.pil.sarj i b{background:#3ddc84}
+.orta{display:flex;align-items:center;gap:10px}
+.robot{flex:none;width:66px;height:66px;position:relative}
+.robot svg{width:100%;height:100%}
+.robot .halka{position:absolute;inset:-3px;border-radius:50%;border:3px solid transparent;border-top-color:var(--amber);border-right-color:var(--amber);opacity:0}
+.calis .robot .halka{opacity:1;animation:don 1.4s linear infinite}
+@keyframes don{to{transform:rotate(360deg)}}
+.bilgi{min-width:0}
+.bilgi b{display:block;font-size:21px;font-weight:600;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.calis .bilgi b{color:var(--amber)}
+.bilgi small{display:block;font-size:13px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tuslar{display:flex;justify-content:space-around;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:7px 6px}
+.t{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11.5px;font-weight:600;background:none;border:0;color:#fff;padding:0;cursor:pointer;touch-action:manipulation;font-family:inherit}
+.t span{width:48px;height:48px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center}
+.t svg{width:52%;height:52%;fill:currentColor}
+.t:active span{background:rgba(255,255,255,.35)}
+.t.ana span{width:58px;height:58px}
+.t.ana.acik span,.t.turuncu span{background:var(--amber);border-color:var(--amber);color:#3a2600}
+.t:disabled{opacity:.6}
+.mod{display:flex;gap:4px}
+.mod button{flex:1;height:28px;border-radius:8px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.12);color:#fff;font:600 12px var(--font);padding:0;cursor:pointer;touch-action:manipulation}
+.mod button.sec{background:#fff;color:#2c4a60;border-color:#fff}
+.mod button:disabled{opacity:.4}
+.alt{display:flex;justify-content:space-between;font-size:12.5px;font-weight:600;color:var(--muted);white-space:nowrap}
+.alt .hata{color:var(--red);font-weight:700;overflow:hidden;text-overflow:ellipsis}
+.t[hidden]{display:none}
+/* Harita kartı (?harita=1): ayrı iHost kartı, tüm alanı kaplar */
+#harita{position:fixed;inset:0;background:var(--bg);border-radius:12px;display:flex;flex-direction:column;padding:8px 10px 6px}
+#harita[hidden],#w[hidden]{display:none}
+.hust{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;white-space:nowrap}
+.hust span{flex:1;text-align:right;font-size:12px;font-weight:600}
+.hyer{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:4px 2px}
+#hc{max-width:100%;max-height:100%}
+.hlej{display:flex;justify-content:center;gap:12px;font-size:13.5px;font-weight:600;white-space:nowrap}
+.hlej i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:3px;vertical-align:-1px;border:1px solid #fff}
+/* 2×2: başlık + robot + durum + tek ana tuş */
+@media (max-width:200px),(max-height:200px){
+  .w{padding:6px 7px;gap:3px}
+  .top{font-size:10.5px}.top .ad{overflow:hidden;text-overflow:ellipsis}.pil{font-size:10.5px}.pil i{width:16px;height:9px;border-width:1.5px}.pil i::after{right:-4px;top:1.5px;width:2px;height:3px}
+  .orta{gap:5px}.robot{width:34px;height:34px}.bilgi b{font-size:12.5px}.bilgi small{font-size:9.5px}
+  .tuslar{padding:3px;border-radius:9px}.t{font-size:0;gap:0}.t span{width:30px;height:30px}.t.ana span{width:34px;height:34px}
+  .mod,.alt{display:none}
+}
+</style>
+<link rel="stylesheet" href="/tema/kart.css">
+</head>
+<body>
+<div class="w" id="w">
+  <div class="top"><span class="ad" id="ad">🧹 SÜPÜRGE</span><span class="pil" id="pil"><i><b id="pilb"></b></i><span id="pilt">--%</span></span></div>
+  <div class="orta">
+    <div class="robot"><div class="halka"></div>
+      <svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="28" fill="rgba(255,255,255,.92)"/><circle cx="32" cy="32" r="28" fill="none" stroke="#2c4a60" stroke-opacity=".25" stroke-width="2"/>
+      <circle cx="32" cy="20" r="7" fill="#2c4a60"/><circle cx="32" cy="20" r="3" fill="#9fc3da"/><path d="M14 40a20 20 0 0 0 36 0" fill="none" stroke="#2c4a60" stroke-opacity=".35" stroke-width="3" stroke-linecap="round"/></svg>
+    </div>
+    <div class="bilgi"><b id="durum">Bağlanıyor…</b><small id="ek"></small></div>
+  </div>
+  <div class="tuslar">
+    <button class="t ana" id="ana" disabled><span id="anai"></span><em id="anat" style="font-style:normal">Süpür</em></button>
+    <button class="t" id="sarj" disabled><span><svg viewBox="0 0 24 24"><path d="M12 3 2 11.5h3V21h5.5v-6h3v6H19v-9.5h3z"/></svg></span>Şarja dön</button>
+    <button class="t" id="bul" disabled><span><svg viewBox="0 0 24 24"><path d="M12 22a2.5 2.5 0 0 0 2.5-2.5h-5A2.5 2.5 0 0 0 12 22zm7-6V11a7 7 0 0 0-5.5-6.8V3.5a1.5 1.5 0 0 0-3 0v.7A7 7 0 0 0 5 11v5l-2 2v1h18v-1z"/></svg></span>Bul</button>
+  </div>
+  <div class="mod" id="mod"></div>
+  <div class="alt" id="alt"><span id="sarf"></span><span id="not"></span></div>
+</div>
+<div id="harita" hidden><div class="hust"><b id="had">🗺 HARİTA</b><span id="hbil">yükleniyor…</span></div><div class="hyer"><canvas id="hc"></canvas></div>
+<div class="hlej"><span><i style="background:#1d4ed8"></i>Süpürge</span><span><i style="background:#2a9d8f"></i>Şarj</span><span id="hlyol"><i style="background:#ffffff"></i>Gittiği yol</span></div></div>
+<script>
+const $ = (i) => document.getElementById(i);
+// Cast adresin sonuna kendi ekini koyabiliyor (ör. ?d=ust?autoPlay=0), bu yüzden düz arama
+const D = /[?&]d=alt/i.test(location.href) ? 'alt' : 'ust';
+const HARITA = /[?&]harita=1/i.test(location.href);
+document.documentElement.classList.add('k-' + D);
+document.getElementById('ad').textContent = '🧹 ' + (D === 'alt' ? 'ALT KAT SÜPÜRGE' : 'ÜST KAT SÜPÜRGE');
+let sarjBekle = 0, bulBitis = 0; // Şarja dön: eve varana dek turuncu; Bul: ses bitene dek turuncu
+const PLAY = '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
+const PAUSE = '<svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>';
+let son = null, bekle = null, kilit = false, modlar = { 1: 'Sessiz', 2: 'Normal', 3: 'Güçlü', 4: 'Maks' };
+
+function modCiz(sec, aktif) {
+  const m = $('mod');
+  if (!m.children.length) for (const k of Object.keys(modlar)) {
+    const b = document.createElement('button'); b.textContent = modlar[k]; b.dataset.m = k;
+    b.onclick = () => komut('mod', Number(k)); m.appendChild(b);
+  }
+  for (const b of m.children) { b.classList.toggle('sec', Number(b.dataset.m) === sec); b.disabled = !aktif; }
+}
+
+function ciz(s) {
+  if (!s) return;
+  son = s;
+  let calis = s.calisiyor, dur = s.duraklatildi, durumYazi = s.durum;
+  if (bekle) { // komuttan sonra robot yeni durumu bildirene kadar (en çok 25 sn) beklenen durumu göster
+    if (Date.now() > bekle.son || calis === bekle.calis) bekle = null;
+    else { calis = bekle.calis; dur = bekle.dur; durumYazi = bekle.yazi; }
+  }
+  $('ad').textContent = '🧹 ' + s.baslik;
+  const p = s.pil;
+  $('pilt').textContent = p == null ? '--%' : p + '%';
+  $('pilb').style.width = p == null ? '0' : Math.max(2, p * 0.2) + 'px';
+  $('pil').classList.toggle('sarj', !!s.sarjda);
+  $('w').classList.toggle('calis', !!calis);
+  $('durum').textContent = durumYazi;
+  const ek = [];
+  if (s.sureDk != null && (calis || dur || s.sureDk > 0)) ek.push((calis || dur ? 'Süre ' : 'Son temizlik ') + s.sureDk + ' dk');
+  if (s.ilerleme != null && (calis || dur)) ek.push('%' + s.ilerleme);
+  if (!ek.length && s.sarjda) ek.push('İstasyonda');
+  $('ek').textContent = ek.join(' · ');
+  const ana = $('ana');
+  ana.classList.toggle('acik', !!calis);
+  $('anai').innerHTML = calis ? PAUSE : PLAY;
+  $('anat').textContent = calis ? 'Duraklat' : dur ? 'Devam' : 'Süpür';
+  ana.dataset.k = calis ? 'duraklat' : dur ? 'devam' : 'baslat';
+  ana.disabled = $('sarj').disabled = $('bul').disabled = kilit;
+  // Şarja dön: robot dönüyorken ya da basıldıktan sonra istasyona varana dek (en çok 5 dk) turuncu
+  if (sarjBekle && (s.sarjda || calis || Date.now() > sarjBekle)) sarjBekle = 0;
+  $('sarj').classList.toggle('turuncu', !!s.donuyor || !!sarjBekle);
+  $('bul').classList.toggle('turuncu', Date.now() < bulBitis);
+  modCiz(s.mod, !kilit);
+  const sarf = [];
+  if (s.filtre != null) sarf.push('Filtre %' + s.filtre);
+  if (s.firca != null) sarf.push('Fırça %' + s.firca);
+  $('sarf').textContent = sarf.join(' · ');
+  const n = $('not');
+  if (s.hata) { n.textContent = '⚠ ' + s.hata; n.className = 'hata'; } else if (!n.dataset.gecici) { n.textContent = ''; n.className = ''; }
+}
+
+function notYaz(t, sure) {
+  const n = $('not'); n.textContent = t; n.className = ''; n.dataset.gecici = '1';
+  clearTimeout(notYaz.z); notYaz.z = setTimeout(() => { delete n.dataset.gecici; if (son) ciz(son); }, sure || 2500);
+}
+
+async function oku() {
+  if (kilit) return;
+  try {
+    const d = await (await fetch('/xiaomi/api/supurge', { cache: 'no-store' })).json();
+    if (d.modlar) modlar = d.modlar;
+    const s = d.supurge && d.supurge[D];
+    if (s) ciz(s); else $('durum').textContent = d.hata || 'Veri bekleniyor';
+  } catch { $('durum').textContent = 'Bağlantı yok'; }
+}
+
+const BEKLE = { baslat: { calis: true, dur: false, yazi: 'Başlıyor…' }, devam: { calis: true, dur: false, yazi: 'Devam ediyor…' },
+  duraklat: { calis: false, dur: true, yazi: 'Duraklatılıyor…' }, sarj: { calis: false, dur: false, yazi: 'Şarja dönüyor…' } };
+
+async function komut(k, deger) {
+  if (kilit) return;
+  kilit = true;
+  if (son) ciz(son);
+  if (k === 'mod' && son) { son.mod = deger; modCiz(deger, false); }
+  if (k === 'sarj') sarjBekle = Date.now() + 300000;
+  if (k === 'bul') { bulBitis = Date.now() + 8000; setTimeout(() => son && ciz(son), 8100); }
+  if (BEKLE[k]) { bekle = Object.assign({ son: Date.now() + 25000 }, BEKLE[k]); if (son) { kilit = false; ciz(son); kilit = true; } }
+  else if (son) { kilit = false; ciz(son); kilit = true; }
+  try {
+    const r = await fetch('/xiaomi/api/supurge', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ d: D, komut: k, deger }) });
+    const j = await r.json();
+    if (!r.ok || !j.ok) throw new Error(j.hata || 'hata');
+    notYaz(k === 'bul' ? 'Ses veriyor 🔔' : k === 'mod' ? modlar[deger] + ' seçildi' : 'Gönderildi');
+  } catch (e) { bekle = null; sarjBekle = k === 'sarj' ? 0 : sarjBekle; bulBitis = k === 'bul' ? 0 : bulBitis; notYaz('Olmadı: ' + e.message, 4000); }
+  finally { kilit = false; if (son) ciz(son); }
+}
+
+// ---- Harita kartı (?harita=1&d=ust|alt). Odalar renkli, duvar beyaz, yol turuncu, süpürge mavi nokta, şarj istasyonu yeşil.
+const ODA = { ust: { 3: 'Oturma Odası', 4: 'Yemek Odası', 5: 'Hol', 6: 'Mutfak' }, alt: { 1: 'Yatak Odası', 2: 'Çocuk Odası', 3: 'Koridor' } };
+const RENK = ['#8ecae6', '#f4a261', '#90be6d', '#e9c46a', '#cdb4db', '#f28482', '#84a59d', '#a8dadc', '#ffb4a2', '#b5e48c', '#bde0fe', '#ffd6a5'];
+async function haritaCiz() {
+  try {
+    const j = await (await fetch('/xiaomi/api/supurge/harita?d=' + D, { cache: 'no-store' })).json();
+    if (!j.ok) { $('hbil').textContent = j.hata || 'harita yok'; return; }
+    const px = Uint8Array.from(atob(j.px), (c) => c.charCodeAt(0));
+    // Boş kenarları kırp
+    let x0 = j.w, y0 = j.h, x1 = 0, y1 = 0;
+    for (let y = 0; y < j.h; y++) for (let x = 0; x < j.w; x++) if (px[y * j.w + x]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    if (x1 < x0) { $('hbil').textContent = 'harita boş'; return; }
+    x0 = Math.max(0, x0 - 2); y0 = Math.max(0, y0 - 2); x1 = Math.min(j.w - 1, x1 + 2); y1 = Math.min(j.h - 1, y1 + 2);
+    const W = x1 - x0 + 1, H = y1 - y0 + 1;
+    const K = Math.max(2, Math.min(8, Math.floor(1600 / Math.max(W, H)))); // keskin görünsün diye büyük çiz, CSS sığdırır
+    const cv = $('hc'); cv.width = W * K; cv.height = H * K;
+    const g = cv.getContext('2d');
+    const ey = (y) => (y1 - y); // y ekseni yukarı doğru: ekranda ters çevir
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      const v = px[y * j.w + x]; if (!v) continue;
+      g.fillStyle = v === 255 ? '#ffffff' : RENK[v % RENK.length];
+      g.fillRect((x - x0) * K, ey(y) * K, K, K);
+    }
+    const P = (p) => [(p[0] - x0 + 0.5) * K, (ey(p[1]) + 0.5) * K];
+    // Oda adları: her odanın sol alt köşesine (yazının sığdığı en alttaki yer)
+    const s = cv.width / Math.max(1, cv.clientWidth || cv.width); // ekran pikseli → tuval birimi
+    const fs = Math.round(12 * s), pad = Math.round(5 * s);
+    g.font = '700 ' + fs + 'px system-ui,sans-serif'; g.textBaseline = 'bottom';
+    for (const [no, ad] of Object.entries(ODA[D])) {
+      const v = Number(no), tw = Math.ceil((g.measureText(ad).width + pad) / K), th = Math.ceil((fs + pad) / K);
+      const icinde = (x, y) => x >= 0 && y >= 0 && x < j.w && y < j.h && px[y * j.w + x] === v;
+      let yer = null;
+      for (let y = y0; y <= y1 && !yer; y++) for (let x = x0; x <= x1 && !yer; x++) {
+        if (!icinde(x, y)) continue;
+        // süpürge/şarj simgesinin üstüne yazma
+        if ([j.robot, j.sarj].some((p) => p && p[0] >= x - 5 && p[0] <= x + tw + 6 && p[1] >= y - 5 && p[1] <= y + th + 6)) continue;
+        let tamam = true;
+        for (let dy = 1; dy <= th + 1 && tamam; dy++) for (let dx = 1; dx <= tw + 1; dx++) if (!icinde(x + dx, y + dy)) { tamam = false; break; }
+        if (tamam) yer = [x + 1, y + 1];
+      }
+      if (!yer) continue;
+      const tx = (yer[0] - x0) * K + pad / 2, ty = (ey(yer[1]) + 1) * K - pad / 2;
+      g.lineWidth = Math.max(2, 3 * s); g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineJoin = 'round'; g.strokeText(ad, tx, ty);
+      g.fillStyle = '#1f2d3a'; g.fillText(ad, tx, ty);
+    }
+    if (j.yol && j.yol.length > 1) {
+      g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = Math.max(2, K / 2); g.lineJoin = 'round'; g.beginPath();
+      j.yol.forEach((p, i) => { const [a, b] = P(p); i ? g.lineTo(a, b) : g.moveTo(a, b); }); g.stroke();
+    }
+    const nokta = (p, renk, r) => { if (!p) return; const [a, b] = P(p); g.beginPath(); g.arc(a, b, r, 0, 7); g.fillStyle = renk; g.fill(); g.lineWidth = Math.max(2, K / 2); g.strokeStyle = '#fff'; g.stroke(); };
+    const yuvada = j.sarj && j.robot && j.sarj[0] === j.robot[0] && j.sarj[1] === j.robot[1];
+    nokta(j.sarj, '#2a9d8f', K * (yuvada ? 3.8 : 2.4)); // şarjdayken süpürge üstte, istasyon yeşil halka olarak görünür
+    nokta(j.robot, '#1d4ed8', K * 2.8);
+    $('hlyol').hidden = !(j.yol && j.yol.length > 1);
+    const dk = Math.round((Date.now() - j.zaman) / 60000);
+    $('hbil').textContent = (j.uyari ? '⚠ ' : '') + (dk < 1 ? 'şimdi' : dk + ' dk önce');
+  } catch (e) { $('hbil').textContent = 'harita alınamadı'; }
+}
+
+if (HARITA) {
+  $('w').hidden = true; $('harita').hidden = false;
+  $('had').textContent = '🗺 ' + (D === 'alt' ? 'ALT KAT HARİTA' : 'ÜST KAT HARİTA');
+  haritaCiz(); setInterval(haritaCiz, 15000);
+} else {
+  $('ana').onclick = () => komut($('ana').dataset.k || 'baslat');
+  $('sarj').onclick = () => komut('sarj');
+  $('bul').onclick = () => komut('bul');
+  oku(); setInterval(oku, 2500);
+}
+</script>
+</body>
+</html>

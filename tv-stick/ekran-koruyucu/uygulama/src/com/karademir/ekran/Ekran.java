@@ -1,0 +1,93 @@
+package com.karademir.ekran;
+
+import android.content.Context;
+import android.graphics.Color;
+import android.net.wifi.WifiInfo;
+import android.net.wifi.WifiManager;
+import android.os.Handler;
+import android.service.dreams.DreamService;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+
+/**
+ * Ekran koruyucu: iHost'taki Node-RED sayfasini tam ekran gosterir.
+ * Sayfaya ulasilamazsa sade bir saat gosterir ve 60 sn'de bir yeniden dener.
+ * Sayfaya "TV.wifi()" ile Wi-Fi sinyal seviyesini (0-4, kapali/bagli degilse -1) verir.
+ */
+public class Ekran extends DreamService {
+    private static final String ADRES = "http://192.168.1.112:1880/tv/ekran";
+    private static final String YEDEK =
+        "<html><body style='margin:0;background:#06102a;color:#fff;font-family:sans-serif;"
+        + "display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh'>"
+        + "<div id=s style='font-size:14vw;font-weight:200'></div>"
+        + "<div style='font-size:2vw;opacity:.6'>Hos geldiniz, SONER KARADEMIR</div>"
+        + "<script>function f(){var d=new Date();document.getElementById('s').textContent="
+        + "('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)}f();setInterval(f,1000)</script>"
+        + "</body></html>";
+
+    private WebView web;
+    private final Handler zamanlayici = new Handler();
+    private boolean hataVar = false;
+
+    private final Runnable yenidenDene = new Runnable() {
+        @Override public void run() {
+            if (web != null) { hataVar = false; web.loadUrl(ADRES); }
+        }
+    };
+
+    /** Sayfanin JavaScript'ine acilan kucuk arayuz. */
+    public class TvArayuz {
+        @JavascriptInterface
+        public int wifi() {
+            try {
+                WifiManager wm = (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
+                if (wm == null || !wm.isWifiEnabled()) return -1;
+                WifiInfo bilgi = wm.getConnectionInfo();
+                if (bilgi == null || bilgi.getNetworkId() == -1) return -1;
+                return WifiManager.calculateSignalLevel(bilgi.getRssi(), 5);
+            } catch (Exception e) {
+                return -1;
+            }
+        }
+    }
+
+    @Override
+    public void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        setInteractive(false);
+        setFullscreen(true);
+        setScreenBright(true);
+
+        web = new WebView(this);
+        web.setBackgroundColor(Color.rgb(6, 16, 42));
+        WebSettings ayar = web.getSettings();
+        ayar.setJavaScriptEnabled(true);
+        ayar.setDomStorageEnabled(true);
+        ayar.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
+        web.addJavascriptInterface(new TvArayuz(), "TV");
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onReceivedError(WebView v, WebResourceRequest istek, WebResourceError hata) {
+                if (istek.isForMainFrame() && !hataVar) {
+                    hataVar = true;
+                    v.loadDataWithBaseURL(null, YEDEK, "text/html", "utf-8", null);
+                    zamanlayici.removeCallbacks(yenidenDene);
+                    zamanlayici.postDelayed(yenidenDene, 60000);
+                }
+            }
+        });
+        setContentView(web);
+        web.loadUrl(ADRES);
+    }
+
+    @Override
+    public void onDetachedFromWindow() {
+        zamanlayici.removeCallbacks(yenidenDene);
+        if (web != null) { web.destroy(); web = null; }
+        super.onDetachedFromWindow();
+    }
+}

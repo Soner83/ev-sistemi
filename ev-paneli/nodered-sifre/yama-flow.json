@@ -1,0 +1,143 @@
+{
+ "id": "nryama00tab00001",
+ "label": "GEÇİCİ Ayar Yaması",
+ "disabled": false,
+ "info": "Geçici. Şifre eklendikten sonra silinecek.",
+ "nodes": [
+  {
+   "type": "http response",
+   "name": "json",
+   "statusCode": "",
+   "headers": {
+    "content-type": "application/json"
+   },
+   "x": 600,
+   "y": 60,
+   "wires": [],
+   "id": "nry0000000000001",
+   "z": "nryama00tab00001"
+  },
+  {
+   "type": "function",
+   "name": "get settings",
+   "func": "const ip = String((msg.req && msg.req.ip) || '');\nif (!/^(::ffff:)?192\\.168\\.1\\.\\d{1,3}$/.test(ip)) { msg.statusCode = 403; msg.payload = { ok: false }; return msg; }\nconst F = '/data/settings.js';\nlet s = ''; try { s = fs.readFileSync(F, 'utf8'); } catch (e) { msg.payload = { var: false, hata: e.message }; return msg; }\nconst lines = s.split('\\n');\nmsg.payload = {\n  var: true, boyut: s.length,\n  moduleExports: /module\\.exports\\s*=\\s*\\{/.test(s),\n  adminAuthAktif: /^\\s*adminAuth\\s*:/m.test(s),\n  httpNodeAuthAktif: /^\\s*httpNodeAuth\\s*:/m.test(s),\n  adminAuthSatirlari: lines.map((l, i) => [i + 1, l]).filter(([i, l]) => /adminAuth|httpNodeAuth|credentialSecret/.test(l)).map(([i, l]) => i + ': ' + l.trim().slice(0, 60)),\n  yedekler: fs.readdirSync('/data').filter((f) => f.startsWith('settings.js.yedek'))\n};\nreturn msg;",
+   "outputs": 1,
+   "libs": [
+    {
+     "var": "fs",
+     "module": "fs"
+    },
+    {
+     "var": "vm",
+     "module": "vm"
+    },
+    {
+     "var": "path",
+     "module": "path"
+    },
+    {
+     "var": "os",
+     "module": "os"
+    },
+    {
+     "var": "crypto",
+     "module": "crypto"
+    }
+   ],
+   "x": 400,
+   "y": 60,
+   "wires": [
+    [
+     "nry0000000000001"
+    ]
+   ],
+   "id": "nry0000000000002",
+   "z": "nryama00tab00001"
+  },
+  {
+   "type": "http in",
+   "name": "GET /yama/nr-ayar",
+   "url": "/yama/nr-ayar",
+   "method": "get",
+   "upload": false,
+   "swaggerDoc": "",
+   "x": 170,
+   "y": 60,
+   "wires": [
+    [
+     "nry0000000000002"
+    ]
+   ],
+   "id": "nry0000000000003",
+   "z": "nryama00tab00001"
+  },
+  {
+   "type": "http response",
+   "name": "json",
+   "statusCode": "",
+   "headers": {
+    "content-type": "application/json"
+   },
+   "x": 600,
+   "y": 140,
+   "wires": [],
+   "id": "nry0000000000004",
+   "z": "nryama00tab00001"
+  },
+  {
+   "type": "function",
+   "name": "post settings",
+   "func": "const ip = String((msg.req && msg.req.ip) || '');\nif (!/^(::ffff:)?192\\.168\\.1\\.\\d{1,3}$/.test(ip)) { msg.statusCode = 403; msg.payload = { ok: false }; return msg; }\nconst F = '/data/settings.js';\nconst b = msg.payload || {};\nif (!/^[a-zA-Z0-9_.-]{3,32}$/.test(b.user || '') || !/^[0-9a-f]{32}$/.test(b.salt || '') || !/^[0-9a-f]{128}$/.test(b.hash || '') || !/^[0-9a-f]{64}$/.test(b.tokenHash || '')) { msg.statusCode = 400; msg.payload = { ok: false, hata: 'gecersiz veri' }; return msg; }\nconst s = fs.readFileSync(F, 'utf8');\nif (/^\\s*adminAuth\\s*:/m.test(s)) { msg.statusCode = 409; msg.payload = { ok: false, hata: 'adminAuth zaten var' }; return msg; }\nif (!/module\\.exports\\s*=\\s*\\{/.test(s)) { msg.statusCode = 500; msg.payload = { ok: false, hata: 'module.exports bulunamadi' }; return msg; }\nconst U = JSON.stringify(b.user);\nconst block = [\n  '    // Ev Paneli yamasi (' + new Date().toISOString() + '): editor sifresi (scrypt) + otomasyon token (x-otomasyon-token)',\n  '    adminAuth: {',\n  '        type: \"credentials\",',\n  '        users: function (username) { return Promise.resolve(username === ' + U + ' ? { username: ' + U + ', permissions: \"*\" } : null); },',\n  '        authenticate: function (username, password) {',\n  '            const c = require(\"crypto\");',\n  '            if (username !== ' + U + ' || typeof password !== \"string\") return Promise.resolve(null);',\n  '            const h = c.scryptSync(password, Buffer.from(\"' + b.salt + '\", \"hex\"), 64);',\n  '            return Promise.resolve(c.timingSafeEqual(h, Buffer.from(\"' + b.hash + '\", \"hex\")) ? { username: ' + U + ', permissions: \"*\" } : null);',\n  '        },',\n  '        tokens: function (token) {',\n  '            const h = require(\"crypto\").createHash(\"sha256\").update(String(token || \"\")).digest(\"hex\");',\n  '            return Promise.resolve(h === \"' + b.tokenHash + '\" ? { username: \"otomasyon\", permissions: \"*\" } : null);',\n  '        },',\n  '        tokenHeader: \"x-otomasyon-token\"',\n  '    },',\n].join('\\n');\nconst out = s.replace(/module\\.exports\\s*=\\s*\\{/, (m) => m + '\\n' + block);\n// Deneme: dosyayı ayrı bir ortamda çalıştır, adminAuth doğru kurulmuş mu?\ntry {\n  const mod = { exports: {} };\n  vm.runInNewContext(out, { module: mod, exports: mod.exports, require: (m) => ({ path, os, fs, crypto }[String(m).replace(/^node:/, '')] || {}), process: { env: {} }, console, __dirname: '/data', __filename: F, Buffer });\n  const a = mod.exports.adminAuth;\n  if (!a || typeof a.authenticate !== 'function' || typeof a.tokens !== 'function') throw new Error('adminAuth yapisi hatali');\n} catch (e) { msg.statusCode = 500; msg.payload = { ok: false, hata: 'deneme basarisiz: ' + e.message }; return msg; }\nconst ts = new Date().toISOString().replace(/[:.]/g, '-');\nfs.copyFileSync(F, F + '.yedek-' + ts);\nfs.writeFileSync(F, out);\nmsg.payload = { ok: true, yedek: 'settings.js.yedek-' + ts, yeniBoyut: out.length };\nreturn msg;",
+   "outputs": 1,
+   "libs": [
+    {
+     "var": "fs",
+     "module": "fs"
+    },
+    {
+     "var": "vm",
+     "module": "vm"
+    },
+    {
+     "var": "path",
+     "module": "path"
+    },
+    {
+     "var": "os",
+     "module": "os"
+    },
+    {
+     "var": "crypto",
+     "module": "crypto"
+    }
+   ],
+   "x": 400,
+   "y": 140,
+   "wires": [
+    [
+     "nry0000000000004"
+    ]
+   ],
+   "id": "nry0000000000005",
+   "z": "nryama00tab00001"
+  },
+  {
+   "type": "http in",
+   "name": "POST /yama/nr-ayar",
+   "url": "/yama/nr-ayar",
+   "method": "post",
+   "upload": false,
+   "swaggerDoc": "",
+   "x": 170,
+   "y": 140,
+   "wires": [
+    [
+     "nry0000000000005"
+    ]
+   ],
+   "id": "nry0000000000006",
+   "z": "nryama00tab00001"
+  }
+ ],
+ "configs": []
+}

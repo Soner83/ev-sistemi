@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tablet İnternet · Ayar</title>
+<style>
+body{margin:0;font-family:system-ui,Segoe UI,sans-serif;background:#19202b;color:#eee;display:flex;justify-content:center;padding:30px 14px}
+.k{max-width:380px;width:100%;background:#252e3c;border-radius:14px;padding:22px}
+h1{font-size:20px;margin:0 0 6px}p{color:#aab;font-size:14px;margin:0 0 16px}
+label{display:block;font-size:14px;margin:12px 0 4px}input{width:100%;box-sizing:border-box;padding:10px;border-radius:8px;border:1px solid #556;background:#111821;color:#fff;font-size:16px}
+button{margin-top:18px;width:100%;padding:12px;border:0;border-radius:8px;background:#2fa86a;color:#fff;font-size:16px;font-weight:600;cursor:pointer}
+button:disabled{opacity:.5}#s{margin-top:14px;font-size:14px;min-height:20px}.ok{color:#5fe39b}.no{color:#ff7b7b}
+</style></head><body><div class="k">
+<h1>📵 Tablet İnternet</h1>
+<p id="d">Modem (192.168.1.1) kullanıcı adı ve şifresi. Sadece iHost içinde saklanır.</p>
+<label>Kullanıcı adı</label><input id="u" autocomplete="username">
+<label>Şifre</label><input id="p" type="password" autocomplete="current-password">
+<button id="b">Kaydet ve dene</button>
+<div id="s"></div>
+</div>
+<script>
+const s = document.getElementById('s');
+fetch('/tablet/api/durum').then(r => r.json()).then(j => {
+  if (j.sifreVar) document.getElementById('d').textContent = 'Şifre kayıtlı. Durum: ' + (j.acik === true ? 'internet AÇIK' : j.acik === false ? 'internet KESİK' : 'bilinmiyor') + (j.hata ? ' · son hata: ' + j.hata : '') + '. Değiştirmek için yeniden girin.';
+}).catch(() => {});
+document.getElementById('b').onclick = async () => {
+  const b = document.getElementById('b'); b.disabled = true; s.className = ''; s.textContent = 'Modemde deneniyor…';
+  try {
+    const r = await fetch('/tablet/api/kimlik', { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ kullanici: document.getElementById('u').value, sifre: document.getElementById('p').value }) });
+    const j = await r.json();
+    if (j.ok) { s.className = 'ok'; s.textContent = 'Kaydedildi. Tabletlerde internet şu an ' + (j.acik ? 'AÇIK' : 'KESİK') + '.' + (j.ihostHata ? ' (iHost: ' + j.ihostHata + ')' : ' iHost\'ta "TABLET İNTERNETİ" anahtarı hazır.'); document.getElementById('p').value = ''; }
+    else { s.className = 'no'; s.textContent = j.hata || 'Olmadı'; }
+  } catch (e) { s.className = 'no'; s.textContent = 'Bağlantı hatası'; }
+  b.disabled = false;
+};
+</script></body></html>

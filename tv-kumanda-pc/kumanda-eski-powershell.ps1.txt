@@ -1,0 +1,348 @@
+﻿# TV KUMANDA (PC) — evdeki Android TV'leri ADB ile kumanda eder.
+# Acilista ag taranir (5555 portu acik cihazlar), TV adlari TV'nin kendisinden okunur (IP degisse de bulur).
+# Tuslar: oklar, Enter=Tamam, Backspace/Esc=Geri, H=Ana sayfa, +/-=ses, M=sessiz, P=oynat/duraklat.
+# Komutlar TV'de acik tutulan "monkey --port" dinleyicisine gider (hizli).
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+Add-Type -ReferencedAssemblies System.Windows.Forms, System.Drawing -TypeDefinition @'
+// Tuslari odaktan bagimsiz, pencere duzeyinde yakalar (yazi kutusu odaktayken hariç; liste acikken hariç)
+public class KumandaFormu : System.Windows.Forms.Form {
+    public event System.Windows.Forms.KeyEventHandler Kisayol;
+    protected override bool ProcessCmdKey(ref System.Windows.Forms.Message msg, System.Windows.Forms.Keys keyData) {
+        var aktif = ActiveControl;
+        bool listeAcik = (aktif is System.Windows.Forms.ComboBox) && ((System.Windows.Forms.ComboBox)aktif).DroppedDown;
+        if (!(aktif is System.Windows.Forms.TextBox) && !listeAcik && Kisayol != null) {
+            var e = new System.Windows.Forms.KeyEventArgs(keyData);
+            Kisayol(this, e);
+            if (e.Handled) return true;
+        }
+        return base.ProcessCmdKey(ref msg, keyData);
+    }
+}
+public class OdaksizDugme : System.Windows.Forms.Button {
+    public OdaksizDugme() { SetStyle(System.Windows.Forms.ControlStyles.Selectable, false); }
+}
+// TV MODU: pencere asagidayken de klavyeyi yakalar (Windows dusuk seviye klavye kancasi).
+// Ctrl+Alt+K (ya da Scroll Lock) modu acar/kapatir. Mod acikken yalniz listedeki tuslar TV'ye gider
+// ve bilgisayara ulasmaz; Ctrl/Alt/Win basiliyken hicbir tus yakalanmaz (Alt+Tab vb. calisir).
+public static class TvModu {
+    delegate System.IntPtr Kanca(int n, System.IntPtr w, System.IntPtr l);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern System.IntPtr SetWindowsHookEx(int id, Kanca f, System.IntPtr mod, uint thread);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool UnhookWindowsHookEx(System.IntPtr h);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern System.IntPtr CallNextHookEx(System.IntPtr h, int n, System.IntPtr w, System.IntPtr l);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern short GetAsyncKeyState(int vk);
+    [System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern System.IntPtr GetModuleHandle(string ad);
+    static Kanca kanca; static System.IntPtr tutamak = System.IntPtr.Zero;
+    static System.Windows.Forms.Control hedef;
+    public static bool Acik;
+    public static event System.Action<int> Tus;
+    public static event System.Action Degisti;
+    static readonly int[] Liste = { 0x25,0x26,0x27,0x28, 0x0D, 0x1B, 0x08, 0x48, 0x4D, 0x50, 0x21, 0x22, 0x6B, 0x6D, 0xBB, 0xBD };
+    static bool Basili(int vk) { return (GetAsyncKeyState(vk) & 0x8000) != 0; }
+    public static void Kur(System.Windows.Forms.Control c) {
+        hedef = c; kanca = Geri;
+        tutamak = SetWindowsHookEx(13, kanca, GetModuleHandle(System.Diagnostics.Process.GetCurrentProcess().MainModule.ModuleName), 0);
+    }
+    public static void Kaldir() { if (tutamak != System.IntPtr.Zero) { UnhookWindowsHookEx(tutamak); tutamak = System.IntPtr.Zero; } }
+    public static void Ayarla(bool a) { Acik = a; if (Degisti != null) hedef.BeginInvoke(Degisti); }
+    static System.IntPtr Geri(int n, System.IntPtr w, System.IntPtr l) {
+        if (n >= 0 && (w == (System.IntPtr)0x100 || w == (System.IntPtr)0x104)) {
+            int vk = System.Runtime.InteropServices.Marshal.ReadInt32(l);
+            {
+                bool ctrl = Basili(0x11), alt = Basili(0x12), win = Basili(0x5B) || Basili(0x5C);
+                if ((vk == 0x4B && ctrl && alt) || (vk == 0x91 && !ctrl && !alt)) { Ayarla(!Acik); return (System.IntPtr)1; }
+                if (Acik && !ctrl && !alt && !win && System.Array.IndexOf(Liste, vk) >= 0) {
+                    if (Tus != null) hedef.BeginInvoke(Tus, vk);
+                    return (System.IntPtr)1;
+                }
+            }
+        }
+        return CallNextHookEx(tutamak, n, w, l);
+    }
+}
+'@
+try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch {}
+
+$ADB = "$env:USERPROFILE\android-adb\platform-tools\adb.exe"
+$script:tvler = @()      # @{ad; adres}
+$script:kabuk = $null    # TV'deki dinleyiciyi tasiyan adb sureci
+$script:kabukAdres = $null
+
+# ------------------------------------------------------------------ adb
+function Get-Tvler {
+    $gorevler = @{}
+    foreach ($i in 2..254) {
+        $c = New-Object Net.Sockets.TcpClient
+        $gorevler["192.168.1.$i"] = @($c, $c.ConnectAsync("192.168.1.$i", 5555))
+    }
+    $bitis = (Get-Date).AddSeconds(3)
+    while ((Get-Date) -lt $bitis) { [Windows.Forms.Application]::DoEvents(); Start-Sleep -Milliseconds 100 }
+    $acik = @($gorevler.GetEnumerator() | Where-Object { $_.Value[1].Status -eq 'RanToCompletion' } | ForEach-Object { $_.Key })
+    foreach ($g in $gorevler.Values) { try { $g[0].Close() } catch {} }
+    $sonuc = @()
+    foreach ($ip in ($acik | Sort-Object { [int]($_ -split '\.')[3] })) {
+        $a = "${ip}:5555"
+        & $ADB connect $a | Out-Null
+        $ad = (& $ADB -s $a shell settings get global device_name 2>$null | Select-Object -First 1)
+        if (-not $ad -or $ad -eq 'null') { $ad = (& $ADB -s $a shell getprop ro.product.model 2>$null | Select-Object -First 1) }
+        if (-not $ad) { continue }   # yetki yok / yanit yok
+        $ad = ($ad -replace '[\uD800-\uDFFF]', '').Trim()   # emoji (kutu gibi gorunur) atilir
+        $sonuc += @{ ad = "$ad  ($ip)"; adres = $a }
+    }
+    return $sonuc
+}
+
+# Tuslar TV'de surekli acik bir "monkey --port" dinleyicisine gider (tus basina ~10 ms).
+# ("input keyevent" her basista ~1 sn suruyordu ve sira birikiyordu.)
+# Dinleyici yalniz bu program acikken calisir; program kapaninca adb oturumuyla birlikte kapanir.
+$YEREL_PORT = 28080
+$TUS_ADI = @{ 26='POWER'; 3='HOME'; 4='BACK'; 19='DPAD_UP'; 20='DPAD_DOWN'; 21='DPAD_LEFT'; 22='DPAD_RIGHT';
+              23='DPAD_CENTER'; 24='VOLUME_UP'; 25='VOLUME_DOWN'; 164='VOLUME_MUTE'; 85='MEDIA_PLAY_PAUSE'; 82='MENU'; 62='SPACE' }
+$script:soket = $null; $script:yaz = $null; $script:oku = $null
+
+function Close-Kabuk {
+    try { if ($script:yaz) { $script:yaz.WriteLine('quit') } } catch {}
+    try { if ($script:soket) { $script:soket.Close() } } catch {}
+    if ($script:kabuk) { try { if (-not $script:kabuk.HasExited) { $script:kabuk.Kill() } } catch {} }
+    if ($script:kabukAdres) { & $ADB -s $script:kabukAdres forward --remove "tcp:$YEREL_PORT" 2>$null | Out-Null }
+    $script:kabuk = $null; $script:soket = $null; $script:yaz = $null; $script:oku = $null; $script:kabukAdres = $null
+}
+
+function Open-Kabuk([string]$adres) {
+    Close-Kabuk
+    & $ADB connect $adres | Out-Null
+    & $ADB -s $adres shell "pkill -f com.android.commands.monkey" 2>$null | Out-Null
+    $bi = New-Object Diagnostics.ProcessStartInfo
+    $bi.FileName = $ADB
+    $bi.Arguments = "-s $adres shell monkey --port 1080"
+    $bi.UseShellExecute = $false
+    $bi.CreateNoWindow = $true
+    $bi.RedirectStandardOutput = $true
+    $bi.RedirectStandardError = $true
+    $p = [Diagnostics.Process]::Start($bi)
+    $p.BeginOutputReadLine(); $p.BeginErrorReadLine()
+    $script:kabuk = $p; $script:kabukAdres = $adres
+    & $ADB -s $adres forward "tcp:$YEREL_PORT" tcp:1080 | Out-Null
+    $bitis = (Get-Date).AddSeconds(10)
+    while ((Get-Date) -lt $bitis) {
+        try {
+            $c = New-Object Net.Sockets.TcpClient('127.0.0.1', $YEREL_PORT)
+            $st = $c.GetStream(); $st.ReadTimeout = 3000
+            $w = New-Object IO.StreamWriter($st); $w.AutoFlush = $true
+            $r = New-Object IO.StreamReader($st)
+            $w.WriteLine('press KEYCODE_UNKNOWN')        # yoklama (TV'de hicbir sey yapmaz)
+            if ($null -ne $r.ReadLine()) { $script:soket = $c; $script:yaz = $w; $script:oku = $r; return }
+            $c.Close()
+        } catch {}
+        [Windows.Forms.Application]::DoEvents(); Start-Sleep -Milliseconds 300
+    }
+    throw 'dinleyici baslamadi'
+}
+
+function Connect-Secili {
+    $tv = $script:tvler | Where-Object { $_.ad -eq $secici.SelectedItem } | Select-Object -First 1
+    if (-not $tv) { Set-Durum 'TV seçilmedi' $true; return $null }
+    if (-not $script:soket -or $script:kabukAdres -ne $tv.adres -or ($script:kabuk -and $script:kabuk.HasExited)) {
+        Set-Durum "Bağlanıyor: $($tv.ad)…" $false; $form.Refresh()
+        try { Open-Kabuk $tv.adres } catch { Close-Kabuk; Set-Durum 'Bağlanamadı — TV kapalı ya da ADB kapalı olabilir' $true; return $null }
+    }
+    if ($durum.Text -ne "Bağlı: $($tv.ad)") { Set-Durum "Bağlı: $($tv.ad)" $false }
+    return $tv
+}
+
+function Send-Komut([string]$komut) {
+    for ($deneme = 0; $deneme -lt 2; $deneme++) {
+        if (-not (Connect-Secili)) { return }
+        try {
+            # Yanit beklenmez (TV tusu isleyene kadar beklememek icin); gelmis yanitlar bosaltilir
+            $st = $script:soket.GetStream()
+            $tampon = New-Object byte[] 4096
+            while ($st.DataAvailable) { [void]$st.Read($tampon, 0, $tampon.Length) }
+            if ($script:soket.Client.Poll(0, [Net.Sockets.SelectMode]::SelectRead) -and $script:soket.Available -eq 0) { throw 'baglanti kapanmis' }
+            $script:yaz.WriteLine($komut)
+            return
+        }
+        catch { Close-Kabuk }
+    }
+    Set-Durum 'Gönderilemedi — TV kapalı ya da ADB kapalı olabilir' $true
+}
+
+function Send-Tus([int]$kod) { Send-Komut "press KEYCODE_$($TUS_ADI[$kod])" }
+
+# ------------------------------------------------------------------ arayuz
+$ZEMIN = [Drawing.Color]::FromArgb(24, 28, 48)
+$DUGME = [Drawing.Color]::FromArgb(52, 60, 96)
+$VURGU = [Drawing.Color]::FromArgb(122, 70, 210)
+$YAZI  = [Drawing.Color]::White
+
+$form = New-Object KumandaFormu
+$form.Text = 'TV Kumanda'
+$form.ClientSize = New-Object Drawing.Size(340, 596)
+$form.BackColor = $ZEMIN
+$form.ForeColor = $YAZI
+$form.FormBorderStyle = 'FixedSingle'
+$form.MaximizeBox = $false
+$form.StartPosition = 'CenterScreen'
+$form.KeyPreview = $true
+$form.Font = New-Object Drawing.Font('Segoe UI', 10)
+
+$secici = New-Object Windows.Forms.ComboBox
+$secici.DropDownStyle = 'DropDownList'
+$secici.SetBounds(16, 16, 230, 28)
+$form.Controls.Add($secici)
+
+function New-Dugme([string]$metin, [int]$x, [int]$y, [int]$en, [int]$boy, [scriptblock]$is, $renk = $DUGME, [float]$punto = 11) {
+    $d = New-Object OdaksizDugme
+    $d.Text = $metin
+    $d.SetBounds($x, $y, $en, $boy)
+    $d.FlatStyle = 'Flat'
+    $d.FlatAppearance.BorderSize = 0
+    $d.BackColor = $renk
+    $d.ForeColor = $YAZI
+    $d.Font = New-Object Drawing.Font('Segoe UI', $punto)
+    $d.Cursor = 'Hand'
+    $d.Add_Click($is)
+    $form.Controls.Add($d)
+    return $d
+}
+
+$yenile = New-Dugme 'Bul' 254 15 70 30 { Update-Liste } $DUGME 9.5
+
+$durum = New-Object Windows.Forms.Label
+$durum.SetBounds(16, 50, 310, 20)
+$durum.ForeColor = [Drawing.Color]::FromArgb(170, 180, 210)
+$durum.Font = New-Object Drawing.Font('Segoe UI', 8.5)
+$form.Controls.Add($durum)
+function Set-Durum([string]$m, [bool]$hata) {
+    $durum.Text = $m
+    $durum.ForeColor = if ($hata) { [Drawing.Color]::FromArgb(255, 140, 140) } else { [Drawing.Color]::FromArgb(170, 180, 210) }
+}
+
+# Ust sira: guc, ana sayfa, geri
+New-Dugme 'Güç'   16  80 96 40 { Send-Tus 26 } ([Drawing.Color]::FromArgb(150, 50, 70)) | Out-Null
+New-Dugme 'Ana Sayfa'   122 80 96 40 { Send-Tus 3 }  | Out-Null
+New-Dugme 'Geri'  228 80 96 40 { Send-Tus 4 }  | Out-Null
+
+# Yon tuslari
+New-Dugme '▲' 130 140 80 60 { Send-Tus 19 } $DUGME 16 | Out-Null
+New-Dugme '◀' 40  205 80 60 { Send-Tus 21 } $DUGME 16 | Out-Null
+New-Dugme 'TAMAM' 130 205 80 60 { Send-Tus 23 } $VURGU 11 | Out-Null
+New-Dugme '▶' 220 205 80 60 { Send-Tus 22 } $DUGME 16 | Out-Null
+New-Dugme '▼' 130 270 80 60 { Send-Tus 20 } $DUGME 16 | Out-Null
+
+# Ses ve oynatma
+New-Dugme 'Ses −' 16  350 96 40 { Send-Tus 25 } | Out-Null
+New-Dugme 'Sessiz' 122 350 96 40 { Send-Tus 164 } $DUGME 10 | Out-Null
+New-Dugme 'Ses +' 228 350 96 40 { Send-Tus 24 } | Out-Null
+New-Dugme 'Oynat / Duraklat' 16 400 202 40 { Send-Tus 85 } $DUGME 10 | Out-Null
+New-Dugme 'Menü' 228 400 96 40 { Send-Tus 82 } $DUGME 10 | Out-Null
+
+# Yazi gonderme
+$etiket = New-Object Windows.Forms.Label
+$etiket.Text = 'Yazı gönder (arama kutusuna; Türkçe harf çalışmaz):'
+$etiket.SetBounds(16, 455, 310, 20)
+$etiket.Font = New-Object Drawing.Font('Segoe UI', 8.5)
+$etiket.ForeColor = [Drawing.Color]::FromArgb(170, 180, 210)
+$form.Controls.Add($etiket)
+$kutu = New-Object Windows.Forms.TextBox
+$kutu.SetBounds(16, 478, 230, 28)
+$form.Controls.Add($kutu)
+function Send-Yazi {
+    $m = $kutu.Text
+    if (-not $m) { return }
+    $kelimeler = $m -split ' '
+    for ($i = 0; $i -lt $kelimeler.Count; $i++) {
+        if ($i -gt 0) { Send-Tus 62 }
+        if ($kelimeler[$i]) { Send-Komut "type $($kelimeler[$i])" }
+    }
+    $kutu.Text = ''
+    $form.ActiveControl = $null
+}
+New-Dugme 'Gönder' 254 477 70 30 { Send-Yazi } $VURGU 9.5 | Out-Null
+$kutu.Add_KeyDown({ if ($_.KeyCode -eq 'Enter') { $_.SuppressKeyPress = $true; Send-Yazi } })
+
+# TV modu dugmesi
+$script:modDugme = New-Dugme 'TV modu: KAPALI   (Ctrl+Alt+K)' 16 522 308 36 { [TvModu]::Ayarla(-not [TvModu]::Acik) } $DUGME 10
+
+$ipucu = New-Object Windows.Forms.Label
+$ipucu.Text = 'Klavye: oklar, Enter=Tamam, Esc=Geri, H=Ana, +/− ses, M, P'
+$ipucu.SetBounds(16, 568, 315, 20)
+$ipucu.Font = New-Object Drawing.Font('Segoe UI', 8)
+$ipucu.ForeColor = [Drawing.Color]::FromArgb(130, 140, 175)
+$form.Controls.Add($ipucu)
+
+# Klavye kisayollari (pencerenin her yerinde; yalniz yazi kutusuna yazarken calismaz)
+$script:HARITA = @{ 'Up'=19; 'Down'=20; 'Left'=21; 'Right'=22; 'Enter'=23; 'Return'=23; 'Back'=4; 'Escape'=4; 'H'=3;
+                    'Add'=24; 'Subtract'=25; 'PageUp'=24; 'PageDown'=25; 'M'=164; 'P'=85 }
+$form.Add_Kisayol({
+    param($s, $e)
+    if (($e.Modifiers -band [Windows.Forms.Keys]'Control, Alt') -ne 0) { return }   # Ctrl/Alt kombinasyonlarina karisma
+    $k = [string]$e.KeyCode
+    if ($script:HARITA.ContainsKey($k)) { $e.Handled = $true; Send-Tus $script:HARITA[$k] }
+})
+# Klavyenin ana bolumundeki + ve - (Turkce klavyede + Shift ile yazilir): karakter olarak yakala
+$form.KeyPreview = $true
+$form.Add_KeyPress({
+    if ($form.ActiveControl -is [Windows.Forms.TextBox]) { return }
+    if ($_.KeyChar -eq '+') { $_.Handled = $true; Send-Tus 24 }
+    elseif ($_.KeyChar -eq '-') { $_.Handled = $true; Send-Tus 25 }
+})
+$secici.Add_SelectedIndexChanged({
+    Close-Kabuk
+    $form.ActiveControl = $null
+    if ($secici.SelectedItem) { [void](Connect-Secili) }
+})
+$secici.Add_DropDownClosed({ $form.ActiveControl = $null })
+
+function Update-Liste {
+    Set-Durum 'TV''ler aranıyor…' $false
+    $form.Refresh()
+    $onceki = $secici.SelectedItem
+    $script:tvler = @(Get-Tvler)
+    $secici.Items.Clear()
+    foreach ($t in $script:tvler) { [void]$secici.Items.Add($t.ad) }
+    if ($secici.Items.Count -eq 0) { Set-Durum 'TV bulunamadı — TV açık ve ADB açık mı?' $true; return }
+    $i = if ($onceki) { $secici.Items.IndexOf($onceki) } else { -1 }
+    $secici.SelectedIndex = [Math]::Max(0, $i)
+    Set-Durum "$($secici.Items.Count) TV bulundu" $false
+    $form.ActiveControl = $null
+}
+
+# ---- TV modu: pencere asagidayken de klavye
+$VK_TUS = @{ 0x25=21; 0x26=19; 0x27=22; 0x28=20; 0x0D=23; 0x1B=4; 0x08=4; 0x48=3; 0x4D=164; 0x50=85;
+             0x21=24; 0x22=25; 0x6B=24; 0x6D=25; 0xBB=24; 0xBD=25 }
+$script:sonTus = Get-Date
+$simge = New-Object Windows.Forms.NotifyIcon
+$simge.Icon = [Drawing.SystemIcons]::Application
+$simge.Text = 'TV Kumanda'
+$simge.Visible = $true
+$simge.Add_MouseClick({ $form.WindowState = 'Normal'; $form.Activate() })
+[TvModu]::add_Tus([Action[int]]{
+    param($vk)
+    $script:sonTus = Get-Date
+    if ($VK_TUS.ContainsKey($vk)) { Send-Tus $VK_TUS[$vk] }
+})
+[TvModu]::add_Degisti([Action]{
+    $script:sonTus = Get-Date
+    if ([TvModu]::Acik) {
+        $script:modDugme.Text = 'TV modu: AÇIK — tuşlar TV''ye gidiyor'
+        $script:modDugme.BackColor = [Drawing.Color]::FromArgb(200, 110, 30)
+        $form.Text = 'TV Kumanda — TV MODU AÇIK'
+        $simge.Text = 'TV Kumanda — TV modu AÇIK'
+        $simge.ShowBalloonTip(2500, 'TV modu AÇIK', 'Oklar, Enter, Esc… TV''ye gidiyor. Kapatmak için Ctrl+Alt+K.', 'Info')
+    } else {
+        $script:modDugme.Text = 'TV modu: KAPALI   (Ctrl+Alt+K)'
+        $script:modDugme.BackColor = $DUGME
+        $form.Text = 'TV Kumanda'
+        $simge.Text = 'TV Kumanda'
+        $simge.ShowBalloonTip(2000, 'TV modu KAPALI', 'Klavye yeniden bilgisayarda.', 'Info')
+    }
+})
+# 10 dk tusa basilmazsa TV modu kendiliginden kapanir
+$bekci = New-Object Windows.Forms.Timer
+$bekci.Interval = 30000
+$bekci.Add_Tick({ if ([TvModu]::Acik -and ((Get-Date) - $script:sonTus).TotalMinutes -ge 10) { [TvModu]::Ayarla($false) } })
+$bekci.Start()
+
+$form.Add_Shown({ [TvModu]::Kur($form); Update-Liste })
+$form.Add_FormClosed({ [TvModu]::Kaldir(); $simge.Visible = $false; $simge.Dispose(); Close-Kabuk })
+[void]$form.ShowDialog()

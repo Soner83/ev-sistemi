@@ -1,0 +1,680 @@
+{
+ "id": "e487c6f806414576",
+ "label": "Google Anons",
+ "info": "Nest hoparlörlere Türkçe sesli mesaj (yerel Cast). Kaynak: google-anons\\\\",
+ "nodes": [
+  {
+   "type": "http response",
+   "name": "json",
+   "statusCode": "",
+   "headers": {},
+   "x": 680,
+   "y": 60,
+   "wires": [],
+   "id": "gae4870000000001",
+   "z": "e487c6f806414576"
+  },
+  {
+   "type": "function",
+   "name": "anons gönder",
+   "libs": [
+    {
+     "var": "tls",
+     "module": "tls"
+    },
+    {
+     "var": "http",
+     "module": "http"
+    },
+    {
+     "var": "https",
+     "module": "https"
+    },
+    {
+     "var": "crypto",
+     "module": "crypto"
+    },
+    {
+     "var": "fs",
+     "module": "fs"
+    }
+   ],
+   "outputs": 1,
+   "timeout": 0,
+   "x": 400,
+   "y": 60,
+   "wires": [
+    [
+     "gae4870000000001"
+    ]
+   ],
+   "func": "\nconst BILINEN = { alt: '192.168.1.119', ust: '192.168.1.149' };\nfunction eureka(ip, ms) {\n  return new Promise((ok) => {\n    const r = http.get({ hostname: ip, port: 8008, path: '/setup/eureka_info?params=name', timeout: ms || 2500 }, (res) => {\n      let b = ''; res.setEncoding('utf8'); res.on('data', (c) => b += c);\n      res.on('end', () => { try { ok(JSON.parse(b)); } catch (e) { ok(null); } });\n    });\n    r.on('timeout', () => r.destroy()); r.on('error', () => ok(null));\n  });\n}\n// Google hoparlörü mü, hangi kat? (TV'ler hariç)\nfunction tanı(ad) {\n  ad = String(ad || '');\n  if (/\\btv\\b|tv\\.|televizyon/i.test(ad)) return null;\n  if (!/google|speaker|asistan|nest|mini|hoparl/i.test(ad)) return null;\n  return /alt/i.test(ad) ? 'alt' : 'ust';\n}\nasync function hoparlorler(tara) {\n  let h = flow.get('hoparlor') || {};\n  if (!tara) {\n    const ipler = Object.assign({}, BILINEN, h);\n    const s = {};\n    for (const k of ['ust', 'alt']) { const e = await eureka(ipler[k]); if (e && tanı(e.name) === k) s[k] = ipler[k]; }\n    if (s.ust && s.alt) { flow.set('hoparlor', s); return s; }\n  }\n  const bulunan = {}; const ipler = [];\n  for (let i = 2; i < 255; i++) ipler.push('192.168.1.' + i);\n  for (let p = 0; p < ipler.length; p += 40) {\n    await Promise.all(ipler.slice(p, p + 40).map(async (ip) => { const e = await eureka(ip, 1500); const k = e && tanı(e.name); if (k && !bulunan[k]) bulunan[k] = ip; }));\n  }\n  flow.set('hoparlor', bulunan); flow.set('taramaZamani', new Date().toISOString());\n  return bulunan;\n}\n// ---- Cast (castv2): Default Media Receiver ile ses adresi çal ----\nfunction varint(n) { const b = []; while (n > 127) { b.push((n & 127) | 128); n >>>= 7; } b.push(n); return Buffer.from(b); }\nfunction str(tag, s) { const v = Buffer.from(s, 'utf8'); return Buffer.concat([Buffer.from([tag]), varint(v.length), v]); }\nfunction paket(src, dst, ns, obj) {\n  const g = Buffer.concat([Buffer.from([0x08, 0x00]), str(0x12, src), str(0x1a, dst), str(0x22, ns), Buffer.from([0x28, 0x00]), str(0x32, JSON.stringify(obj))]);\n  const l = Buffer.alloc(4); l.writeUInt32BE(g.length); return Buffer.concat([l, g]);\n}\nfunction coz(buf) {\n  let i = 0; const o = {};\n  const rv = () => { let r = 0, s = 0, b; do { b = buf[i++]; r |= (b & 127) << s; s += 7; } while (b & 128 && i < buf.length); return r >>> 0; };\n  while (i < buf.length) { const key = rv(), f = key >> 3, t = key & 7; if (t === 0) o[f] = rv(); else if (t === 2) { const l = rv(); o[f] = buf.slice(i, i + l); i += l; } else break; }\n  let data = null; try { data = o[6] ? JSON.parse(o[6].toString()) : null; } catch (e) {}\n  return { src: o[2] && o[2].toString(), ns: o[4] && o[4].toString(), data };\n}\nconst NS = { con: 'urn:x-cast:com.google.cast.tp.connection', hb: 'urn:x-cast:com.google.cast.tp.heartbeat', rcv: 'urn:x-cast:com.google.cast.receiver', media: 'urn:x-cast:com.google.cast.media' };\nfunction cal(ip, url) {\n  return new Promise((ok) => {\n    const S = 'sender-anons'; let rest = Buffer.alloc(0), yuklendi = false, calindi = false, bitti = false;\n    const son = (sonuc) => { if (bitti) return; bitti = true; clearTimeout(zt); try { sock.destroy(); } catch (e) {} ok(sonuc); };\n    const zt = setTimeout(() => son({ ok: calindi, hata: calindi ? null : 'zaman aşımı' }), 30000);\n    const sock = tls.connect({ host: ip, port: 8009, rejectUnauthorized: false }, () => {\n      sock.write(paket(S, 'receiver-0', NS.con, { type: 'CONNECT' }));\n      sock.write(paket(S, 'receiver-0', NS.rcv, { type: 'LAUNCH', appId: 'CC1AD845', requestId: 1 }));\n    });\n    sock.on('error', (e) => son({ ok: false, hata: 'bağlantı: ' + e.message }));\n    sock.on('data', (d) => {\n      rest = Buffer.concat([rest, d]);\n      while (rest.length >= 4) {\n        const l = rest.readUInt32BE(0); if (rest.length < 4 + l) break;\n        const m = coz(rest.slice(4, 4 + l)); rest = rest.slice(4 + l);\n        const t = m.data && m.data.type;\n        if (m.ns === NS.hb && t === 'PING') sock.write(paket(S, m.src, NS.hb, { type: 'PONG' }));\n        if (t === 'RECEIVER_STATUS' && !yuklendi) {\n          const app = ((m.data.status && m.data.status.applications) || []).find((a) => a.appId === 'CC1AD845');\n          if (app && app.transportId) {\n            yuklendi = true;\n            sock.write(paket(S, app.transportId, NS.con, { type: 'CONNECT' }));\n            sock.write(paket(S, app.transportId, NS.media, { type: 'LOAD', requestId: 2, autoplay: true, media: { contentId: url, contentType: 'audio/mpeg', streamType: 'BUFFERED', metadata: { metadataType: 0, title: 'Anons' } } }));\n          }\n        }\n        if (t === 'MEDIA_STATUS') {\n          const st = (m.data.status || [])[0];\n          if (st && st.playerState === 'PLAYING') calindi = true;\n          if (st && st.playerState === 'IDLE' && st.idleReason) son({ ok: st.idleReason === 'FINISHED', hata: st.idleReason === 'FINISHED' ? null : st.idleReason });\n        }\n        if (t === 'LOAD_FAILED' || t === 'LAUNCH_ERROR' || t === 'INVALID_REQUEST') son({ ok: false, hata: t });\n      }\n    });\n  });\n}\nconst yerelMi = (msg) => /^(127\\.0\\.0\\.1|::1|192\\.168\\.1\\.\\d+)$/.test(String((msg.req && (msg.req.ip || (msg.req.socket && msg.req.socket.remoteAddress))) || '').replace(/^::ffff:/, ''));\nmsg.headers = { 'content-type': 'application/json', 'cache-control': 'no-store' };\n\nif (!yerelMi(msg)) { msg.statusCode = 403; msg.payload = { ok: false, hata: 'izin yok' }; return msg; }\nconst b = msg.payload || {};\nconst metin = String(b.metin || '').replace(/\\s+/g, ' ').trim().slice(0, 180);\nconst hedef = ['ust', 'alt'].includes(b.hedef) ? b.hedef : 'hepsi';\nif (!metin) { msg.statusCode = 400; msg.payload = { ok: false, hata: 'mesaj boş' }; return msg; }\nif (flow.get('mesgul') && Date.now() - flow.get('mesgul') < 40000) { msg.statusCode = 429; msg.payload = { ok: false, hata: 'önceki anons sürüyor' }; return msg; }\nflow.set('mesgul', Date.now());\ntry {\n  const url = 'https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=tr&q=' + encodeURIComponent(metin);\n  let h = await hoparlorler(false);\n  let hedefler = hedef === 'hepsi' ? ['ust', 'alt'] : [hedef];\n  if (hedefler.some((k) => !h[k])) h = await hoparlorler(true);\n  const sonuc = await Promise.all(hedefler.map(async (k) => h[k] ? Object.assign({ kat: k, ip: h[k] }, await cal(h[k], url)) : { kat: k, ok: false, hata: 'hoparlör bulunamadı' }));\n  msg.payload = { ok: sonuc.every((s) => s.ok), sonuc };\n  const g = flow.get('gunluk') || []; g.unshift({ zaman: new Date().toISOString(), metin, hedef, sonuc: sonuc.map((s) => s.kat + ':' + (s.ok ? 'ok' : s.hata)).join(' ') }); flow.set('gunluk', g.slice(0, 20));\n  node.status({ fill: msg.payload.ok ? 'green' : 'red', shape: 'dot', text: new Date().toLocaleTimeString('tr-TR') + ' ' + metin.slice(0, 25) });\n} catch (e) { msg.statusCode = 502; msg.payload = { ok: false, hata: String(e.message || e) }; }\nfinally { flow.set('mesgul', 0); }\nreturn msg;",
+   "id": "gae4870000000002",
+   "z": "e487c6f806414576"
+  },
+  {
+   "type": "http in",
+   "name": "POST /anons/api/gonder",
+   "url": "/anons/api/gonder",
+   "method": "post",
+   "upload": false,
+   "swaggerDoc": "",
+   "x": 160,
+   "y": 60,
+   "wires": [
+    [
+     "gae4870000000002"
+    ]
+   ],
+   "id": "gae4870000000003",
+   "z": "e487c6f806414576"
+  },
+  {
+   "type": "http response",
+   "name": "json",
+   "statusCode": "",
+   "headers": {},
+   "x": 680,
+   "y": 140,
+   "wires": [],
+   "id": "gae4870000000004",
+   "z": "e487c6f806414576"
+  },
+  {
+   "type": "function",
+   "name": "hoparlörler",
+   "libs": [
+    {
+     "var": "tls",
+     "module": "tls"
+    },
+    {
+     "var": "http",
+     "module": "http"
+    },
+    {
+     "var": "https",
+     "module": "https"
+    },
+    {
+     "var": "crypto",
+     "module": "crypto"
+    },
+    {
+     "var": "fs",
+     "module": "fs"
+    }
+   ],
+   "outputs": 1,
+   "timeout": 0,
+   "x": 400,
+   "y": 140,
+   "wires": [
+    [
+     "gae4870000000004"
+    ]
+   ],
+   "func": "\nconst BILINEN = { alt: '192.168.1.119', ust: '192.168.1.149' };\nfunction eureka(ip, ms) {\n  return new Promise((ok) => {\n    const r = http.get({ hostname: ip, port: 8008, path: '/setup/eureka_info?params=name', timeout: ms || 2500 }, (res) => {\n      let b = ''; res.setEncoding('utf8'); res.on('data', (c) => b += c);\n      res.on('end', () => { try { ok(JSON.parse(b)); } catch (e) { ok(null); } });\n    });\n    r.on('timeout', () => r.destroy()); r.on('error', () => ok(null));\n  });\n}\n// Google hoparlörü mü, hangi kat? (TV'ler hariç)\nfunction tanı(ad) {\n  ad = String(ad || '');\n  if (/\\btv\\b|tv\\.|televizyon/i.test(ad)) return null;\n  if (!/google|speaker|asistan|nest|mini|hoparl/i.test(ad)) return null;\n  return /alt/i.test(ad) ? 'alt' : 'ust';\n}\nasync function hoparlorler(tara) {\n  let h = flow.get('hoparlor') || {};\n  if (!tara) {\n    const ipler = Object.assign({}, BILINEN, h);\n    const s = {};\n    for (const k of ['ust', 'alt']) { const e = await eureka(ipler[k]); if (e && tanı(e.name) === k) s[k] = ipler[k]; }\n    if (s.ust && s.alt) { flow.set('hoparlor', s); return s; }\n  }\n  const bulunan = {}; const ipler = [];\n  for (let i = 2; i < 255; i++) ipler.push('192.168.1.' + i);\n  for (let p = 0; p < ipler.length; p += 40) {\n    await Promise.all(ipler.slice(p, p + 40).map(async (ip) => { const e = await eureka(ip, 1500); const k = e && tanı(e.name); if (k && !bulunan[k]) bulunan[k] = ip; }));\n  }\n  flow.set('hoparlor', bulunan); flow.set('taramaZamani', new Date().toISOString());\n  return bulunan;\n}\n// ---- Cast (castv2): Default Media Receiver ile ses adresi çal ----\nfunction varint(n) { const b = []; while (n > 127) { b.push((n & 127) | 128); n >>>= 7; } b.push(n); return Buffer.from(b); }\nfunction str(tag, s) { const v = Buffer.from(s, 'utf8'); return Buffer.concat([Buffer.from([tag]), varint(v.length), v]); }\nfunction paket(src, dst, ns, obj) {\n  const g = Buffer.concat([Buffer.from([0x08, 0x00]), str(0x12, src), str(0x1a, dst), str(0x22, ns), Buffer.from([0x28, 0x00]), str(0x32, JSON.stringify(obj))]);\n  const l = Buffer.alloc(4); l.writeUInt32BE(g.length); return Buffer.concat([l, g]);\n}\nfunction coz(buf) {\n  let i = 0; const o = {};\n  const rv = () => { let r = 0, s = 0, b; do { b = buf[i++]; r |= (b & 127) << s; s += 7; } while (b & 128 && i < buf.length); return r >>> 0; };\n  while (i < buf.length) { const key = rv(), f = key >> 3, t = key & 7; if (t === 0) o[f] = rv(); else if (t === 2) { const l = rv(); o[f] = buf.slice(i, i + l); i += l; } else break; }\n  let data = null; try { data = o[6] ? JSON.parse(o[6].toString()) : null; } catch (e) {}\n  return { src: o[2] && o[2].toString(), ns: o[4] && o[4].toString(), data };\n}\nconst NS = { con: 'urn:x-cast:com.google.cast.tp.connection', hb: 'urn:x-cast:com.google.cast.tp.heartbeat', rcv: 'urn:x-cast:com.google.cast.receiver', media: 'urn:x-cast:com.google.cast.media' };\nfunction cal(ip, url) {\n  return new Promise((ok) => {\n    const S = 'sender-anons'; let rest = Buffer.alloc(0), yuklendi = false, calindi = false, bitti = false;\n    const son = (sonuc) => { if (bitti) return; bitti = true; clearTimeout(zt); try { sock.destroy(); } catch (e) {} ok(sonuc); };\n    const zt = setTimeout(() => son({ ok: calindi, hata: calindi ? null : 'zaman aşımı' }), 30000);\n    const sock = tls.connect({ host: ip, port: 8009, rejectUnauthorized: false }, () => {\n      sock.write(paket(S, 'receiver-0', NS.con, { type: 'CONNECT' }));\n      sock.write(paket(S, 'receiver-0', NS.rcv, { type: 'LAUNCH', appId: 'CC1AD845', requestId: 1 }));\n    });\n    sock.on('error', (e) => son({ ok: false, hata: 'bağlantı: ' + e.message }));\n    sock.on('data', (d) => {\n      rest = Buffer.concat([rest, d]);\n      while (rest.length >= 4) {\n        const l = rest.readUInt32BE(0); if (rest.length < 4 + l) break;\n        const m = coz(rest.slice(4, 4 + l)); rest = rest.slice(4 + l);\n        const t = m.data && m.data.type;\n        if (m.ns === NS.hb && t === 'PING') sock.write(paket(S, m.src, NS.hb, { type: 'PONG' }));\n        if (t === 'RECEIVER_STATUS' && !yuklendi) {\n          const app = ((m.data.status && m.data.status.applications) || []).find((a) => a.appId === 'CC1AD845');\n          if (app && app.transportId) {\n            yuklendi = true;\n            sock.write(paket(S, app.transportId, NS.con, { type: 'CONNECT' }));\n            sock.write(paket(S, app.transportId, NS.media, { type: 'LOAD', requestId: 2, autoplay: true, media: { contentId: url, contentType: 'audio/mpeg', streamType: 'BUFFERED', metadata: { metadataType: 0, title: 'Anons' } } }));\n          }\n        }\n        if (t === 'MEDIA_STATUS') {\n          const st = (m.data.status || [])[0];\n          if (st && st.playerState === 'PLAYING') calindi = true;\n          if (st && st.playerState === 'IDLE' && st.idleReason) son({ ok: st.idleReason === 'FINISHED', hata: st.idleReason === 'FINISHED' ? null : st.idleReason });\n        }\n        if (t === 'LOAD_FAILED' || t === 'LAUNCH_ERROR' || t === 'INVALID_REQUEST') son({ ok: false, hata: t });\n      }\n    });\n  });\n}\nconst yerelMi = (msg) => /^(127\\.0\\.0\\.1|::1|192\\.168\\.1\\.\\d+)$/.test(String((msg.req && (msg.req.ip || (msg.req.socket && msg.req.socket.remoteAddress))) || '').replace(/^::ffff:/, ''));\nmsg.headers = { 'content-type': 'application/json', 'cache-control': 'no-store' };\n\nconst tara = msg.req && msg.req.query && msg.req.query.tara === '1';\nmsg.payload = { hoparlor: await hoparlorler(tara), taramaZamani: flow.get('taramaZamani') || null, gunluk: flow.get('gunluk') || [] };\nreturn msg;",
+   "id": "gae4870000000005",
+   "z": "e487c6f806414576"
+  },
+  {
+   "type": "http in",
+   "name": "GET /anons/api/hoparlorler",
+   "url": "/anons/api/hoparlorler",
+   "method": "get",
+   "upload": false,
+   "swaggerDoc": "",
+   "x": 160,
+   "y": 140,
+   "wires": [
+    [
+     "gae4870000000005"
+    ]
+   ],
+   "id": "gae4870000000006",
+   "z": "e487c6f806414576"
+  },
+  {
+   "type": "http response",
+   "name": "html",
+   "statusCode": "200",
+   "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "cache-control": "no-store"
+   },
+   "x": 680,
+   "y": 220,
+   "wires": [],
+   "id": "gae4870000000007",
+   "z": "e487c6f806414576"
+  },
+  {
+   "type": "function",
+   "name": "kart sayfası",
+   "outputs": 1,
+   "x": 400,
+   "y": 220,
+   "wires": [
+    [
+     "gae4870000000007"
+    ]
+   ],
+   "func": "msg.payload = \"<!doctype html>\\n<html lang=\\\"tr\\\"><head><meta charset=\\\"utf-8\\\"><meta name=\\\"viewport\\\" content=\\\"width=device-width,initial-scale=1,viewport-fit=cover\\\">\\n<title>Anons</title>\\n<link rel=\\\"apple-touch-icon\\\" href=\\\"/anons/ikon.png\\\"><link rel=\\\"icon\\\" href=\\\"/anons/ikon.png\\\">\\n<meta name=\\\"apple-mobile-web-app-title\\\" content=\\\"Anons\\\"><meta name=\\\"apple-mobile-web-app-capable\\\" content=\\\"yes\\\"><meta name=\\\"mobile-web-app-capable\\\" content=\\\"yes\\\">\\n<meta name=\\\"apple-mobile-web-app-status-bar-style\\\" content=\\\"black-translucent\\\"><meta name=\\\"theme-color\\\" content=\\\"#3a2a4a\\\">\\n<style>\\n:root{--bg:rgba(255,255,255,.3);--fg:#fff;--soluk:rgba(255,255,255,.85);--satir:rgba(255,255,255,.14);--satirOn:rgba(255,255,255,.26);--turuncu:#ff8a1f;--yesil:#2fd98c;--kirmizi:#ff4d4d;--font:\\\"Segoe UI\\\",Roboto,system-ui,sans-serif}\\n*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}\\nhtml{background:transparent}\\nbody{margin:0;height:100vh;overflow:hidden;background:var(--bg);border-radius:14px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28);color:var(--fg);font-family:var(--font);display:flex;flex-direction:column;gap:8px;padding:12px 14px}\\n@media (display-mode:browser){}\\n.bas{display:flex;align-items:center;gap:10px}\\n.ikon{width:40px;height:40px;border-radius:50%;background:var(--turuncu);display:flex;align-items:center;justify-content:center;flex:none;box-shadow:0 0 14px rgba(255,138,31,.45)}\\n.ikon svg{width:22px;height:22px}\\n.baslik{font-size:17px;font-weight:700;letter-spacing:.3px}\\n.durum{font-size:13px;color:var(--soluk);flex:1;min-width:0;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\\n.ses{display:flex;align-items:center;gap:4px;flex:none}\\n.ses button{font:inherit;color:#fff;border:0;border-radius:9px;background:var(--satir);width:34px;height:32px;display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;transition:transform .08s}\\n.ses button svg{width:20px;height:20px;fill:#fff}\\n.ses span{font-size:13px;min-width:30px;text-align:center;color:var(--soluk)}\\nbutton.bas-an{transform:scale(.92);filter:brightness(1.2)}\\n.tel .ses button{width:46px;height:42px;border-radius:12px}.tel .ses span{font-size:16px;min-width:40px}\\n.hedef{display:flex;gap:6px}\\n.hedef button,.hazir button{font:inherit;color:#fff;border:0;border-radius:10px;background:var(--satir);padding:8px 10px;font-size:14px;cursor:pointer}\\n.hedef button{flex:1;font-weight:600}\\n.hedef button.sec{background:var(--turuncu)}\\n.hazir{display:grid;grid-template-columns:1fr 1fr;gap:6px;overflow:hidden;flex:1;align-content:start}\\n.hazir button{padding:7px 6px;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\\n.hazir button:active,.hedef button:active{background:var(--satirOn)}\\n.yaz{display:flex;gap:6px;margin-top:auto}\\n.yaz input{flex:1;min-width:0;font:inherit;font-size:15px;color:#fff;background:rgba(0,0,0,.18);border:1px solid rgba(255,255,255,.3);border-radius:10px;padding:9px 10px;outline:none}\\n.yaz input::placeholder{color:rgba(255,255,255,.7)}\\n.yaz button{font:inherit;font-weight:700;font-size:15px;color:#fff;border:0;border-radius:10px;background:var(--turuncu);padding:0 16px;cursor:pointer}\\n.yaz button.mesgul,.hazir button.mesgul{filter:brightness(.85)}\\n.ok{color:var(--yesil)}.hata{color:#ffd0d0}\\n/* telefon kısayolu (/anons): tam ekran, büyük düğmeler */\\nhtml.tel{background:linear-gradient(160deg,#3a2a4a 0%,#5b3f6e 35%,#2f5d82 100%) fixed;min-height:100%}\\n.tel body{height:auto;min-height:100vh;min-height:100dvh;border-radius:0;box-shadow:none;background:transparent;padding:calc(18px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom));gap:16px;overflow:auto}\\n.tel .ikon{width:52px;height:52px}.tel .ikon svg{width:28px;height:28px}\\n.tel .baslik{font-size:24px}.tel .durum{font-size:16px}\\n.tel .hedef button{padding:16px 8px;font-size:18px;border-radius:14px}\\n.tel .hazir{flex:none;gap:10px}\\n.tel .hazir button{padding:20px 8px;font-size:18px;border-radius:14px}\\n.tel .yaz{margin-top:8px}\\n.tel .yaz input{font-size:18px;padding:16px 14px;border-radius:14px}\\n.tel .yaz button{font-size:18px;padding:0 22px;border-radius:14px}\\n/* küçük kart (6×2): hazır mesajlar tek satır, hedef gizli */\\n@media (max-height:200px){body{padding:8px 10px;gap:6px}.hedef{display:none}.ikon{width:30px;height:30px}.ikon svg{width:16px;height:16px}.baslik{font-size:15px}.hazir{grid-template-columns:repeat(3,1fr)}.hazir button:nth-child(n+4){display:none}.hazir button{padding:5px 6px;font-size:13px}.yaz input{padding:6px 8px}}\\n</style></head>\\n<body>\\n<div class=\\\"bas\\\">\\n  <div class=\\\"ikon\\\"><svg viewBox=\\\"0 0 24 24\\\" fill=\\\"none\\\" stroke=\\\"#fff\\\" stroke-width=\\\"2\\\" stroke-linecap=\\\"round\\\" stroke-linejoin=\\\"round\\\"><path d=\\\"M3 10v4h4l5 4V6L7 10H3z\\\" fill=\\\"#fff\\\"/><path d=\\\"M16 9a4 4 0 0 1 0 6\\\"/><path d=\\\"M19 6a8 8 0 0 1 0 12\\\"/></svg></div>\\n  <div class=\\\"baslik\\\">ANONS ET</div>\\n  <div class=\\\"durum\\\" id=\\\"durum\\\"></div>\\n  <div class=\\\"ses\\\"><button type=\\\"button\\\" data-s=\\\"ses-\\\" title=\\\"Sesi kıs\\\"><svg viewBox=\\\"0 0 24 24\\\"><path d=\\\"M3 9v6h4l5 4V5L7 9H3zM15 11h6v2h-6z\\\"/></svg></button><span id=\\\"sesD\\\"></span><button type=\\\"button\\\" data-s=\\\"ses+\\\" title=\\\"Sesi aç\\\"><svg viewBox=\\\"0 0 24 24\\\"><path d=\\\"M3 9v6h4l5 4V5L7 9H3zM17 8h2v3h3v2h-3v3h-2v-3h-3v-2h3z\\\"/></svg></button></div>\\n</div>\\n<div class=\\\"hedef\\\" id=\\\"hedef\\\">\\n  <button data-h=\\\"hepsi\\\" class=\\\"sec\\\">Hepsi</button><button data-h=\\\"ust\\\">Üst Kat</button><button data-h=\\\"alt\\\">Alt Kat</button>\\n</div>\\n<div class=\\\"hazir\\\" id=\\\"hazir\\\"></div>\\n<form class=\\\"yaz\\\" id=\\\"form\\\"><input id=\\\"metin\\\" maxlength=\\\"180\\\" placeholder=\\\"Mesaj yazın…\\\" autocomplete=\\\"off\\\"><button id=\\\"gonder\\\" type=\\\"submit\\\">Gönder</button></form>\\n<script>\\nconst HAZIR = ['Yemek hazır', 'Sofraya buyurun', 'Kapıya bakın', 'Yukarı gelin', 'Uyku vakti', 'Çıkıyoruz'];\\nlet hedef = 'hepsi', mesgul = false;\\nconst $ = (id) => document.getElementById(id);\\nconst durum = (t, c) => { const d = $('durum'); d.textContent = t; d.className = 'durum ' + (c || ''); };\\n// Ses: seçili yere göre (Hepsi = iki hoparlör). Müzik kartıyla aynı adres.\\nlet ses = {}, sesKilit = 0;\\nconst sesYaz = () => { const v = ses[hedef]; $('sesD').textContent = v != null ? '%' + v : ''; };\\nasync function sesOku() {\\n  const h = hedef;\\n  try { const j = await (await fetch('/muzik/api/durum?h=' + h, { cache: 'no-store' })).json(); if (Date.now() > sesKilit && h === hedef && j.durum) { ses[h] = j.durum.ses; sesYaz(); } } catch (e) {}\\n}\\nconst dokun = (b) => { b.classList.add('bas-an'); setTimeout(() => b.classList.remove('bas-an'), 160); };\\ndocument.querySelectorAll('[data-s]').forEach((b) => b.onclick = async () => {\\n  dokun(b); const k = b.dataset.s, h = hedef;\\n  if (ses[h] != null) { ses[h] = Math.max(0, Math.min(100, ses[h] + (k === 'ses+' ? 5 : -5))); sesYaz(); }\\n  sesKilit = Date.now() + 6000;\\n  try { const j = await (await fetch('/muzik/api/komut', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ hedef: h, komut: k }) })).json();\\n    if (j.ok && j.ses != null && h === hedef) { ses[h] = j.ses; sesYaz(); } else if (!j.ok) durum('✕ ' + (j.hata || 'ses'), 'hata');\\n  } catch (e) { durum('✕ bağlantı yok', 'hata'); }\\n});\\ndocument.querySelectorAll('#hedef button').forEach((b) => b.onclick = () => {\\n  dokun(b); hedef = b.dataset.h; document.querySelectorAll('#hedef button').forEach((x) => x.classList.toggle('sec', x === b));\\n  sesKilit = 0; sesYaz(); sesOku();\\n});\\nsesOku(); setInterval(() => { if (!document.hidden) sesOku(); }, 10000);\\nconst hz = $('hazir');\\nHAZIR.forEach((m) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = m; b.onclick = () => gonder(m); hz.appendChild(b); });\\nasync function gonder(metin) {\\n  metin = String(metin || '').trim();\\n  if (!metin || mesgul) return;\\n  mesgul = true; document.querySelectorAll('.hazir button,.yaz button').forEach((b) => b.classList.add('mesgul'));\\n  durum('Gönderiliyor…');\\n  try {\\n    const r = await fetch('/anons/api/gonder', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ metin, hedef }) });\\n    const j = await r.json();\\n    const tamam = (j.sonuc || []).filter((s) => s.ok).length, hepsi = (j.sonuc || []).length;\\n    if (j.ok) { durum('✓ ' + (hepsi > 1 ? tamam + '/' + hepsi + ' hoparlör' : 'Gönderildi'), 'ok'); $('metin').value = ''; }\\n    else durum('✕ ' + (j.hata || (tamam + '/' + hepsi + ' hoparlör')), 'hata');\\n  } catch (e) { durum('✕ bağlantı yok', 'hata'); }\\n  mesgul = false; document.querySelectorAll('.hazir button,.yaz button').forEach((b) => b.classList.remove('mesgul'));\\n  setTimeout(() => { if (!mesgul) durum(''); }, 8000);\\n}\\n$('form').onsubmit = (e) => { e.preventDefault(); $('metin').blur(); gonder($('metin').value); };\\n</script>\\n</body></html>\\n\";\nreturn msg;",
+   "id": "gae4870000000008",
+   "z": "e487c6f806414576"
+  },
+  {
+   "type": "http in",
+   "name": "GET /anons/kart",
+   "url": "/anons/kart",
+   "method": "get",
+   "upload": false,
+   "swaggerDoc": "",
+   "x": 160,
+   "y": 220,
+   "wires": [
+    [
+     "gae4870000000008"
+    ]
+   ],
+   "id": "gae4870000000009",
+   "z": "e487c6f806414576"
+  },
+  {
+   "type": "function",
+   "name": "telefon sayfası",
+   "outputs": 1,
+   "x": 400,
+   "y": 260,
+   "wires": [
+    [
+     "gae4870000000007"
+    ]
+   ],
+   "func": "msg.payload = \"<!doctype html>\\n<html lang=\\\"tr\\\" class=\\\"tel\\\"><head><meta charset=\\\"utf-8\\\"><meta name=\\\"viewport\\\" content=\\\"width=device-width,initial-scale=1,viewport-fit=cover\\\">\\n<title>Anons</title>\\n<link rel=\\\"apple-touch-icon\\\" href=\\\"/anons/ikon.png\\\"><link rel=\\\"icon\\\" href=\\\"/anons/ikon.png\\\">\\n<meta name=\\\"apple-mobile-web-app-title\\\" content=\\\"Anons\\\"><meta name=\\\"apple-mobile-web-app-capable\\\" content=\\\"yes\\\"><meta name=\\\"mobile-web-app-capable\\\" content=\\\"yes\\\">\\n<meta name=\\\"apple-mobile-web-app-status-bar-style\\\" content=\\\"black-translucent\\\"><meta name=\\\"theme-color\\\" content=\\\"#3a2a4a\\\">\\n<style>\\n:root{--bg:rgba(255,255,255,.3);--fg:#fff;--soluk:rgba(255,255,255,.85);--satir:rgba(255,255,255,.14);--satirOn:rgba(255,255,255,.26);--turuncu:#ff8a1f;--yesil:#2fd98c;--kirmizi:#ff4d4d;--font:\\\"Segoe UI\\\",Roboto,system-ui,sans-serif}\\n*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}\\nhtml{background:transparent}\\nbody{margin:0;height:100vh;overflow:hidden;background:var(--bg);border-radius:14px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28);color:var(--fg);font-family:var(--font);display:flex;flex-direction:column;gap:8px;padding:12px 14px}\\n@media (display-mode:browser){}\\n.bas{display:flex;align-items:center;gap:10px}\\n.ikon{width:40px;height:40px;border-radius:50%;background:var(--turuncu);display:flex;align-items:center;justify-content:center;flex:none;box-shadow:0 0 14px rgba(255,138,31,.45)}\\n.ikon svg{width:22px;height:22px}\\n.baslik{font-size:17px;font-weight:700;letter-spacing:.3px}\\n.durum{font-size:13px;color:var(--soluk);flex:1;min-width:0;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\\n.ses{display:flex;align-items:center;gap:4px;flex:none}\\n.ses button{font:inherit;color:#fff;border:0;border-radius:9px;background:var(--satir);width:34px;height:32px;display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;transition:transform .08s}\\n.ses button svg{width:20px;height:20px;fill:#fff}\\n.ses span{font-size:13px;min-width:30px;text-align:center;color:var(--soluk)}\\nbutton.bas-an{transform:scale(.92);filter:brightness(1.2)}\\n.tel .ses button{width:46px;height:42px;border-radius:12px}.tel .ses span{font-size:16px;min-width:40px}\\n.hedef{display:flex;gap:6px}\\n.hedef button,.hazir button{font:inherit;color:#fff;border:0;border-radius:10px;background:var(--satir);padding:8px 10px;font-size:14px;cursor:pointer}\\n.hedef button{flex:1;font-weight:600}\\n.hedef button.sec{background:var(--turuncu)}\\n.hazir{display:grid;grid-template-columns:1fr 1fr;gap:6px;overflow:hidden;flex:1;align-content:start}\\n.hazir button{padding:7px 6px;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\\n.hazir button:active,.hedef button:active{background:var(--satirOn)}\\n.yaz{display:flex;gap:6px;margin-top:auto}\\n.yaz input{flex:1;min-width:0;font:inherit;font-size:15px;color:#fff;background:rgba(0,0,0,.18);border:1px solid rgba(255,255,255,.3);border-radius:10px;padding:9px 10px;outline:none}\\n.yaz input::placeholder{color:rgba(255,255,255,.7)}\\n.yaz button{font:inherit;font-weight:700;font-size:15px;color:#fff;border:0;border-radius:10px;background:var(--turuncu);padding:0 16px;cursor:pointer}\\n.yaz button.mesgul,.hazir button.mesgul{filter:brightness(.85)}\\n.ok{color:var(--yesil)}.hata{color:#ffd0d0}\\n/* telefon kısayolu (/anons): tam ekran, büyük düğmeler */\\nhtml.tel{background:linear-gradient(160deg,#3a2a4a 0%,#5b3f6e 35%,#2f5d82 100%) fixed;min-height:100%}\\n.tel body{height:auto;min-height:100vh;min-height:100dvh;border-radius:0;box-shadow:none;background:transparent;padding:calc(18px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom));gap:16px;overflow:auto}\\n.tel .ikon{width:52px;height:52px}.tel .ikon svg{width:28px;height:28px}\\n.tel .baslik{font-size:24px}.tel .durum{font-size:16px}\\n.tel .hedef button{padding:16px 8px;font-size:18px;border-radius:14px}\\n.tel .hazir{flex:none;gap:10px}\\n.tel .hazir button{padding:20px 8px;font-size:18px;border-radius:14px}\\n.tel .yaz{margin-top:8px}\\n.tel .yaz input{font-size:18px;padding:16px 14px;border-radius:14px}\\n.tel .yaz button{font-size:18px;padding:0 22px;border-radius:14px}\\n/* küçük kart (6×2): hazır mesajlar tek satır, hedef gizli */\\n@media (max-height:200px){body{padding:8px 10px;gap:6px}.hedef{display:none}.ikon{width:30px;height:30px}.ikon svg{width:16px;height:16px}.baslik{font-size:15px}.hazir{grid-template-columns:repeat(3,1fr)}.hazir button:nth-child(n+4){display:none}.hazir button{padding:5px 6px;font-size:13px}.yaz input{padding:6px 8px}}\\n</style></head>\\n<body>\\n<div class=\\\"bas\\\">\\n  <div class=\\\"ikon\\\"><svg viewBox=\\\"0 0 24 24\\\" fill=\\\"none\\\" stroke=\\\"#fff\\\" stroke-width=\\\"2\\\" stroke-linecap=\\\"round\\\" stroke-linejoin=\\\"round\\\"><path d=\\\"M3 10v4h4l5 4V6L7 10H3z\\\" fill=\\\"#fff\\\"/><path d=\\\"M16 9a4 4 0 0 1 0 6\\\"/><path d=\\\"M19 6a8 8 0 0 1 0 12\\\"/></svg></div>\\n  <div class=\\\"baslik\\\">ANONS ET</div>\\n  <div class=\\\"durum\\\" id=\\\"durum\\\"></div>\\n  <div class=\\\"ses\\\"><button type=\\\"button\\\" data-s=\\\"ses-\\\" title=\\\"Sesi kıs\\\"><svg viewBox=\\\"0 0 24 24\\\"><path d=\\\"M3 9v6h4l5 4V5L7 9H3zM15 11h6v2h-6z\\\"/></svg></button><span id=\\\"sesD\\\"></span><button type=\\\"button\\\" data-s=\\\"ses+\\\" title=\\\"Sesi aç\\\"><svg viewBox=\\\"0 0 24 24\\\"><path d=\\\"M3 9v6h4l5 4V5L7 9H3zM17 8h2v3h3v2h-3v3h-2v-3h-3v-2h3z\\\"/></svg></button></div>\\n</div>\\n<div class=\\\"hedef\\\" id=\\\"hedef\\\">\\n  <button data-h=\\\"hepsi\\\" class=\\\"sec\\\">Hepsi</button><button data-h=\\\"ust\\\">Üst Kat</button><button data-h=\\\"alt\\\">Alt Kat</button>\\n</div>\\n<div class=\\\"hazir\\\" id=\\\"hazir\\\"></div>\\n<form class=\\\"yaz\\\" id=\\\"form\\\"><input id=\\\"metin\\\" maxlength=\\\"180\\\" placeholder=\\\"Mesaj yazın…\\\" autocomplete=\\\"off\\\"><button id=\\\"gonder\\\" type=\\\"submit\\\">Gönder</button></form>\\n<script>\\nconst HAZIR = ['Yemek hazır', 'Sofraya buyurun', 'Kapıya bakın', 'Yukarı gelin', 'Uyku vakti', 'Çıkıyoruz'];\\nlet hedef = 'hepsi', mesgul = false;\\nconst $ = (id) => document.getElementById(id);\\nconst durum = (t, c) => { const d = $('durum'); d.textContent = t; d.className = 'durum ' + (c || ''); };\\n// Ses: seçili yere göre (Hepsi = iki hoparlör). Müzik kartıyla aynı adres.\\nlet ses = {}, sesKilit = 0;\\nconst sesYaz = () => { const v = ses[hedef]; $('sesD').textContent = v != null ? '%' + v : ''; };\\nasync function sesOku() {\\n  const h = hedef;\\n  try { const j = await (await fetch('/muzik/api/durum?h=' + h, { cache: 'no-store' })).json(); if (Date.now() > sesKilit && h === hedef && j.durum) { ses[h] = j.durum.ses; sesYaz(); } } catch (e) {}\\n}\\nconst dokun = (b) => { b.classList.add('bas-an'); setTimeout(() => b.classList.remove('bas-an'), 160); };\\ndocument.querySelectorAll('[data-s]').forEach((b) => b.onclick = async () => {\\n  dokun(b); const k = b.dataset.s, h = hedef;\\n  if (ses[h] != null) { ses[h] = Math.max(0, Math.min(100, ses[h] + (k === 'ses+' ? 5 : -5))); sesYaz(); }\\n  sesKilit = Date.now() + 6000;\\n  try { const j = await (await fetch('/muzik/api/komut', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ hedef: h, komut: k }) })).json();\\n    if (j.ok && j.ses != null && h === hedef) { ses[h] = j.ses; sesYaz(); } else if (!j.ok) durum('✕ ' + (j.hata || 'ses'), 'hata');\\n  } catch (e) { durum('✕ bağlantı yok', 'hata'); }\\n});\\ndocument.querySelectorAll('#hedef button').forEach((b) => b.onclick = () => {\\n  dokun(b); hedef = b.dataset.h; document.querySelectorAll('#hedef button').forEach((x) => x.classList.toggle('sec', x === b));\\n  sesKilit = 0; sesYaz(); sesOku();\\n});\\nsesOku(); setInterval(() => { if (!document.hidden) sesOku(); }, 10000);\\nconst hz = $('hazir');\\nHAZIR.forEach((m) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = m; b.onclick = () => gonder(m); hz.appendChild(b); });\\nasync function gonder(metin) {\\n  metin = String(metin || '').trim();\\n  if (!metin || mesgul) return;\\n  mesgul = true; document.querySelectorAll('.hazir button,.yaz button').forEach((b) => b.classList.add('mesgul'));\\n  durum('Gönderiliyor…');\\n  try {\\n    const r = await fetch('/anons/api/gonder', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ metin, hedef }) });\\n    const j = await r.json();\\n    const tamam = (j.sonuc || []).filter((s) => s.ok).length, hepsi = (j.sonuc || []).length;\\n    if (j.ok) { durum('✓ ' + (hepsi > 1 ? tamam + '/' + hepsi + ' hoparlör' : 'Gönderildi'), 'ok'); $('metin').value = ''; }\\n    else durum('✕ ' + (j.hata || (tamam + '/' + hepsi + ' hoparlör')), 'hata');\\n  } catch (e) { durum('✕ bağlantı yok', 'hata'); }\\n  mesgul = false; document.querySelectorAll('.hazir button,.yaz button').forEach((b) => b.classList.remove('mesgul'));\\n  setTimeout(() => { if (!mesgul) durum(''); }, 8000);\\n}\\n$('form').onsubmit = (e) => { e.preventDefault(); $('metin').blur(); gonder($('metin').value); };\\n</script>\\n</body></html>\\n\";\nreturn msg;",
+   "id": "gae4870000000010",
+   "z": "e487c6f806414576"
+  },
+  {
+   "type": "http in",
+   "name": "GET /anons",
+   "url": "/anons",
+   "method": "get",
+   "upload": false,
+   "swaggerDoc": "",
+   "x": 160,
+   "y": 260,
+   "wires": [
+    [
+     "gae4870000000010"
+    ]
+   ],
+   "id": "gae4870000000011",
+   "z": "e487c6f806414576"
+  },
+  {
+   "type": "http response",
+   "name": "png",
+   "statusCode": "200",
+   "headers": {
+    "content-type": "image/png",
+    "cache-control": "max-age=86400"
+   },
+   "x": 680,
+   "y": 420,
+   "wires": [],
+   "id": "gae4870000000012",
+   "z": "e487c6f806414576"
+  },
+  {
+   "type": "function",
+   "name": "simge png",
+   "outputs": 1,
+   "x": 400,
+   "y": 420,
+   "wires": [
+    [
+     "gae4870000000012"
+    ]
+   ],
+   "func": "msg.payload = Buffer.from(\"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\", 'base64');\nreturn msg;",
+   "id": "gae4870000000013",
+   "z": "e487c6f806414576"
+  },
+  {
+   "type": "http in",
+   "name": "GET /anons/ikon.png",
+   "url": "/anons/ikon.png",
+   "method": "get",
+   "upload": false,
+   "swaggerDoc": "",
+   "x": 160,
+   "y": 420,
+   "wires": [
+    [
+     "gae4870000000013"
+    ]
+   ],
+   "id": "gae4870000000014",
+   "z": "e487c6f806414576"
+  },
+  {
+   "type": "http response",
+   "name": "json",
+   "statusCode": "",
+   "headers": {},
+   "x": 680,
+   "y": 500,
+   "wires": [],
+   "id": "gae4870000000015",
+   "z": "e487c6f806414576"
+  },
+  {
+   "type": "function",
+   "name": "müzik çal",
+   "libs": [
+    {
+     "var": "tls",
+     "module": "tls"
+    },
+    {
+     "var": "http",
+     "module": "http"
+    },
+    {
+     "var": "https",
+     "module": "https"
+    },
+    {
+     "var": "crypto",
+     "module": "crypto"
+    },
+    {
+     "var": "fs",
+     "module": "fs"
+    }
+   ],
+   "outputs": 1,
+   "timeout": 0,
+   "x": 400,
+   "y": 500,
+   "wires": [
+    [
+     "gae4870000000015"
+    ]
+   ],
+   "func": "\nconst BILINEN = { alt: '192.168.1.119', ust: '192.168.1.149' };\nfunction eureka(ip, ms) {\n  return new Promise((ok) => {\n    const r = http.get({ hostname: ip, port: 8008, path: '/setup/eureka_info?params=name', timeout: ms || 2500 }, (res) => {\n      let b = ''; res.setEncoding('utf8'); res.on('data', (c) => b += c);\n      res.on('end', () => { try { ok(JSON.parse(b)); } catch (e) { ok(null); } });\n    });\n    r.on('timeout', () => r.destroy()); r.on('error', () => ok(null));\n  });\n}\n// Google hoparlörü mü, hangi kat? (TV'ler hariç)\nfunction tanı(ad) {\n  ad = String(ad || '');\n  if (/\\btv\\b|tv\\.|televizyon/i.test(ad)) return null;\n  if (!/google|speaker|asistan|nest|mini|hoparl/i.test(ad)) return null;\n  return /alt/i.test(ad) ? 'alt' : 'ust';\n}\nasync function hoparlorler(tara) {\n  let h = flow.get('hoparlor') || {};\n  if (!tara) {\n    const ipler = Object.assign({}, BILINEN, h);\n    const s = {};\n    for (const k of ['ust', 'alt']) { const e = await eureka(ipler[k]); if (e && tanı(e.name) === k) s[k] = ipler[k]; }\n    if (s.ust && s.alt) { flow.set('hoparlor', s); return s; }\n  }\n  const bulunan = {}; const ipler = [];\n  for (let i = 2; i < 255; i++) ipler.push('192.168.1.' + i);\n  for (let p = 0; p < ipler.length; p += 40) {\n    await Promise.all(ipler.slice(p, p + 40).map(async (ip) => { const e = await eureka(ip, 1500); const k = e && tanı(e.name); if (k && !bulunan[k]) bulunan[k] = ip; }));\n  }\n  flow.set('hoparlor', bulunan); flow.set('taramaZamani', new Date().toISOString());\n  return bulunan;\n}\n// ---- Cast (castv2): Default Media Receiver ile ses adresi çal ----\nfunction varint(n) { const b = []; while (n > 127) { b.push((n & 127) | 128); n >>>= 7; } b.push(n); return Buffer.from(b); }\nfunction str(tag, s) { const v = Buffer.from(s, 'utf8'); return Buffer.concat([Buffer.from([tag]), varint(v.length), v]); }\nfunction paket(src, dst, ns, obj) {\n  const g = Buffer.concat([Buffer.from([0x08, 0x00]), str(0x12, src), str(0x1a, dst), str(0x22, ns), Buffer.from([0x28, 0x00]), str(0x32, JSON.stringify(obj))]);\n  const l = Buffer.alloc(4); l.writeUInt32BE(g.length); return Buffer.concat([l, g]);\n}\nfunction coz(buf) {\n  let i = 0; const o = {};\n  const rv = () => { let r = 0, s = 0, b; do { b = buf[i++]; r |= (b & 127) << s; s += 7; } while (b & 128 && i < buf.length); return r >>> 0; };\n  while (i < buf.length) { const key = rv(), f = key >> 3, t = key & 7; if (t === 0) o[f] = rv(); else if (t === 2) { const l = rv(); o[f] = buf.slice(i, i + l); i += l; } else break; }\n  let data = null; try { data = o[6] ? JSON.parse(o[6].toString()) : null; } catch (e) {}\n  return { src: o[2] && o[2].toString(), ns: o[4] && o[4].toString(), data };\n}\nconst NS = { con: 'urn:x-cast:com.google.cast.tp.connection', hb: 'urn:x-cast:com.google.cast.tp.heartbeat', rcv: 'urn:x-cast:com.google.cast.receiver', media: 'urn:x-cast:com.google.cast.media' };\nfunction cal(ip, url) {\n  return new Promise((ok) => {\n    const S = 'sender-anons'; let rest = Buffer.alloc(0), yuklendi = false, calindi = false, bitti = false;\n    const son = (sonuc) => { if (bitti) return; bitti = true; clearTimeout(zt); try { sock.destroy(); } catch (e) {} ok(sonuc); };\n    const zt = setTimeout(() => son({ ok: calindi, hata: calindi ? null : 'zaman aşımı' }), 30000);\n    const sock = tls.connect({ host: ip, port: 8009, rejectUnauthorized: false }, () => {\n      sock.write(paket(S, 'receiver-0', NS.con, { type: 'CONNECT' }));\n      sock.write(paket(S, 'receiver-0', NS.rcv, { type: 'LAUNCH', appId: 'CC1AD845', requestId: 1 }));\n    });\n    sock.on('error', (e) => son({ ok: false, hata: 'bağlantı: ' + e.message }));\n    sock.on('data', (d) => {\n      rest = Buffer.concat([rest, d]);\n      while (rest.length >= 4) {\n        const l = rest.readUInt32BE(0); if (rest.length < 4 + l) break;\n        const m = coz(rest.slice(4, 4 + l)); rest = rest.slice(4 + l);\n        const t = m.data && m.data.type;\n        if (m.ns === NS.hb && t === 'PING') sock.write(paket(S, m.src, NS.hb, { type: 'PONG' }));\n        if (t === 'RECEIVER_STATUS' && !yuklendi) {\n          const app = ((m.data.status && m.data.status.applications) || []).find((a) => a.appId === 'CC1AD845');\n          if (app && app.transportId) {\n            yuklendi = true;\n            sock.write(paket(S, app.transportId, NS.con, { type: 'CONNECT' }));\n            sock.write(paket(S, app.transportId, NS.media, { type: 'LOAD', requestId: 2, autoplay: true, media: { contentId: url, contentType: 'audio/mpeg', streamType: 'BUFFERED', metadata: { metadataType: 0, title: 'Anons' } } }));\n          }\n        }\n        if (t === 'MEDIA_STATUS') {\n          const st = (m.data.status || [])[0];\n          if (st && st.playerState === 'PLAYING') calindi = true;\n          if (st && st.playerState === 'IDLE' && st.idleReason) son({ ok: st.idleReason === 'FINISHED', hata: st.idleReason === 'FINISHED' ? null : st.idleReason });\n        }\n        if (t === 'LOAD_FAILED' || t === 'LAUNCH_ERROR' || t === 'INVALID_REQUEST') son({ ok: false, hata: t });\n      }\n    });\n  });\n}\nconst yerelMi = (msg) => /^(127\\.0\\.0\\.1|::1|192\\.168\\.1\\.\\d+)$/.test(String((msg.req && (msg.req.ip || (msg.req.socket && msg.req.socket.remoteAddress))) || '').replace(/^::ffff:/, ''));\nmsg.headers = { 'content-type': 'application/json', 'cache-control': 'no-store' };\n\nconst YTM = '2DB7CC49';\nconst NS2 = Object.assign({ mdx: 'urn:x-cast:com.google.youtube.mdx' }, NS);\nfunction hreq(method, url, govde, basliklar, ms) {\n  return new Promise((ok, red) => {\n    const u = new URL(url); const h = Object.assign({ 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36', 'Accept-Language': 'tr-TR,tr;q=0.9', Cookie: 'SOCS=CAI; CONSENT=YES+' }, basliklar || {});\n    if (govde != null) h['Content-Length'] = Buffer.byteLength(govde);\n    const r = https.request({ hostname: u.hostname, path: u.pathname + u.search, method, headers: h, timeout: ms || 15000 }, (res) => {\n      const p = []; res.on('data', (c) => p.push(c)); res.on('end', () => ok({ status: res.statusCode, body: Buffer.concat(p).toString('utf8') }));\n    });\n    r.on('timeout', () => r.destroy(new Error('zaman aşımı'))); r.on('error', red); if (govde != null) r.write(govde); r.end();\n  });\n}\nconst form = (o) => Object.entries(o).map(([k, v]) => encodeURIComponent(k) + '=' + encodeURIComponent(v)).join('&');\nasync function ara(q) {\n  const link = /(?:v=|youtu\\.be\\/|shorts\\/)([\\w-]{11})/.exec(q);\n  let vid = link && link[1];\n  if (!vid) { const r = await hreq('GET', 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q) + '&hl=tr&gl=TR'); const m = /\"videoId\":\"([\\w-]{11})\"/.exec(r.body); vid = m && m[1]; }\n  if (!vid) return null;\n  let baslik = q;\n  try { baslik = JSON.parse((await hreq('GET', 'https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + vid))).body).title || q; } catch (e) {}\n  return { id: vid, baslik };\n}\n// Cast bağlantısı: yaz / bekle / kapat\nfunction castBag(ip) {\n  return new Promise((ok, red) => {\n    const S = 'sender-muzik'; let rest = Buffer.alloc(0); const dinle = [];\n    const yaz = (dst, ns, o) => sock.write(paket(S, dst, ns, o));\n    const bekle = (f, ms) => new Promise((o, r) => { const x = { f, o, r }; dinle.push(x); setTimeout(() => { const i = dinle.indexOf(x); if (i >= 0) { dinle.splice(i, 1); r(new Error('hoparlör cevap vermedi')); } }, ms || 15000); });\n    const sock = tls.connect({ host: ip, port: 8009, rejectUnauthorized: false, timeout: 20000 }, () => { yaz('receiver-0', NS2.con, { type: 'CONNECT' }); ok({ yaz, bekle, kapat: () => sock.destroy() }); });\n    sock.on('error', (e) => { red(e); dinle.splice(0).forEach((x) => x.r(e)); });\n    sock.on('data', (d) => {\n      rest = Buffer.concat([rest, d]);\n      while (rest.length >= 4) {\n        const l = rest.readUInt32BE(0); if (rest.length < 4 + l) break;\n        const m = coz(rest.slice(4, 4 + l)); rest = rest.slice(4 + l);\n        if (m.ns === NS2.hb && m.data && m.data.type === 'PING') yaz(m.src, NS2.hb, { type: 'PONG' });\n        for (const x of dinle.slice()) { let e = false; try { e = x.f(m); } catch (er) {} if (e) { dinle.splice(dinle.indexOf(x), 1); x.o(m); } }\n      }\n    });\n  });\n}\nconst rs = (m) => m.data && m.data.type === 'RECEIVER_STATUS';\nasync function alici(ip) { const c = await castBag(ip); try { c.yaz('receiver-0', NS2.rcv, { type: 'GET_STATUS', requestId: 1 }); return (await c.bekle(rs, 8000)).data.status; } finally { c.kapat(); } }\nasync function screenAl(ip) {\n  const c = await castBag(ip);\n  try {\n    c.yaz('receiver-0', NS2.rcv, { type: 'LAUNCH', appId: YTM, requestId: 1 });\n    const m = await c.bekle((m) => (m.data && m.data.type === 'LAUNCH_ERROR') || (rs(m) && (m.data.status.applications || []).some((a) => a.appId === YTM && a.transportId)), 25000);\n    if (m.data.type === 'LAUNCH_ERROR') throw new Error('YouTube Music açılamadı');\n    const app = m.data.status.applications.find((a) => a.appId === YTM);\n    c.yaz(app.transportId, NS2.con, { type: 'CONNECT' });\n    c.yaz(app.transportId, NS2.mdx, { type: 'getMdxSessionStatus' });\n    const s = await c.bekle((m) => m.ns === NS2.mdx && m.data && m.data.data && m.data.data.screenId, 15000);\n    return s.data.data.screenId;\n  } finally { c.kapat(); }\n}\nasync function loungeBagla(kat, screenId) {\n  const t = JSON.parse((await hreq('POST', 'https://www.youtube.com/api/lounge/pairing/get_lounge_token_batch', form({ screen_ids: screenId }), { 'Content-Type': 'application/x-www-form-urlencoded' })).body);\n  const tok = t.screens[0].loungeToken;\n  const s = { screenId, tok, rid: Math.floor(Math.random() * 9000) + 1000, ofs: 0, id: crypto.randomUUID() };\n  const b = await hreq('POST', 'https://www.youtube.com/api/lounge/bc/bind?' + form({ RID: s.rid++, VER: 8, CVER: 1 }),\n    form({ device: 'REMOTE_CONTROL', id: s.id, name: 'Ev', 'mdx-version': 3, pairing_type: 'cast', app: 'android-music-6.42.52', theme: 'm' }),\n    { 'Content-Type': 'application/x-www-form-urlencoded', 'X-YouTube-LoungeId-Token': tok });\n  const gs = /\"S\",\"(.*?)\"\\]/.exec(b.body), sc = /\"c\",\"(.*?)\",/.exec(b.body);\n  if (!gs || !sc) throw new Error('YouTube bağlantısı kurulamadı');\n  s.sid = sc[1]; s.gs = gs[1]; flow.set('lounge_' + kat, s); return s;\n}\nasync function loungeYolla(kat, veri) {\n  for (let deneme = 0; deneme < 2; deneme++) {\n    let s = flow.get('lounge_' + kat);\n    if (!s || deneme === 1) { if (!s) throw new Error('çalan şarkı yok'); s = await loungeBagla(kat, s.screenId); }\n    const govde = Object.assign({ count: 1, ofs: s.ofs++ }, veri);\n    const r = await hreq('POST', 'https://www.youtube.com/api/lounge/bc/bind?' + form({ SID: s.sid, gsessionid: s.gs, RID: s.rid++, VER: 8, CVER: 1 }), form(govde),\n      { 'Content-Type': 'application/x-www-form-urlencoded', 'X-YouTube-LoungeId-Token': s.tok });\n    flow.set('lounge_' + kat, s);\n    if (r.status === 200) return true;\n  }\n  throw new Error('YouTube komutu gitmedi');\n}\nasync function hoparlorIp(kat) { let h = await hoparlorler(false); if (!h[kat]) h = await hoparlorler(true); if (!h[kat]) throw new Error('hoparlör bulunamadı'); return h[kat]; }\nconst katlar = (h) => (h === 'alt' ? ['alt'] : h === 'ust' ? ['ust'] : ['ust', 'alt']);\n// Tek hoparlöre şarkı başlat\nasync function katCal(k, v) {\n  const ip = await hoparlorIp(k);\n  const screenId = await screenAl(ip);\n  await loungeBagla(k, screenId);\n  await loungeYolla(k, { req0__sc: 'setPlaylist', req0_videoId: v.id, req0_currentTime: 0, req0_currentIndex: -1, req0_audioOnly: 'false', req0_params: '', req0_playerParams: '', req0_listId: '', req0_prioritizeMobileSenderPlaybackStateOnConnection: 'true' });\n  flow.set('calan_' + k, { baslik: v.baslik, id: v.id, zaman: Date.now(), duraklatildi: false });\n}\nasync function katKomut(k, komut) {\n  const ip = await hoparlorIp(k);\n  if (komut === 'ses+' || komut === 'ses-') {\n    const st = await alici(ip); const l = Math.max(0, Math.min(1, Math.round(((st.volume && st.volume.level) || 0) * 20 + (komut === 'ses+' ? 1 : -1)) / 20));\n    const c = await castBag(ip); try { c.yaz('receiver-0', NS2.rcv, { type: 'SET_VOLUME', volume: { level: l }, requestId: 5 }); await c.bekle(rs, 6000); } finally { c.kapat(); }\n    return { ses: Math.round(l * 100) };\n  }\n  if (komut === 'dur') {\n    const st = await alici(ip); const a = (st.applications || []).find((x) => !x.isIdleScreen);\n    if (a) { const c = await castBag(ip); try { c.yaz('receiver-0', NS2.rcv, { type: 'STOP', sessionId: a.sessionId, requestId: 6 }); await c.bekle(rs, 6000); } finally { c.kapat(); } }\n    flow.set('calan_' + k, null); flow.set('lounge_' + k, null); return {};\n  }\n  if (['duraklat', 'devam', 'sonraki'].includes(komut)) {\n    await loungeYolla(k, { req0__sc: komut === 'duraklat' ? 'pause' : komut === 'devam' ? 'play' : 'next' });\n    const c = flow.get('calan_' + k); if (c) { c.duraklatildi = komut === 'duraklat'; if (komut === 'sonraki') c.baslik = 'Sıradaki şarkı'; flow.set('calan_' + k, c); }\n    return {};\n  }\n  throw new Error('bilinmeyen komut');\n}\n// Birden çok hoparlörde aynı anda; en az biri olursa ok\nasync function hepsinde(ks, fn) {\n  const s = await Promise.all(ks.map((k) => fn(k).then((r) => Object.assign({ kat: k, ok: true }, r || {}), (e) => ({ kat: k, ok: false, hata: String(e.message || e).slice(0, 60) }))));\n  const iyi = s.filter((x) => x.ok);\n  return { ok: iyi.length > 0, sonuc: s, hata: iyi.length ? null : s.map((x) => x.hata).join(' / ') };\n}\n\nif (!yerelMi(msg)) { msg.statusCode = 403; msg.payload = { ok: false, hata: 'izin yok' }; return msg; }\nconst b = msg.payload || {}; const ks = katlar(b.hedef);\ntry {\n  let v = b.id && /^[\\w-]{11}$/.test(b.id) ? { id: b.id, baslik: String(b.baslik || '').slice(0, 120) } : null;\n  if (!v && b.radyo) {\n    // Tek düğme: Türkçe pop radyosu — rastgele bir arama, ilk sonuçlardan rastgele bir şarkı; YouTube Music benzerleriyle sürdürür\n    const TOHUM = ['türkçe pop hit şarkılar', 'en çok dinlenen türkçe şarkılar', 'türkçe pop 2026', 'türkçe pop yeni çıkan şarkılar', 'türkçe pop aşk şarkıları'];\n    const q = TOHUM[Math.floor(Math.random() * TOHUM.length)];\n    const r = await hreq('GET', 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q) + '&hl=tr&gl=TR');\n    const idler = [...new Set((r.body.match(/\"videoId\":\"([\\w-]{11})\"/g) || []).map((s) => s.slice(11, 22)))].slice(0, 8);\n    const son = (flow.get('son') || []).map((s) => s.id);\n    const aday = idler.filter((x) => !son.includes(x)); const sec = (aday.length ? aday : idler)[Math.floor(Math.random() * (aday.length || idler.length))];\n    if (sec) { v = { id: sec, baslik: 'YouTube Music' }; try { v.baslik = JSON.parse((await hreq('GET', 'https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + sec))).body).title || v.baslik; } catch (e) {} }\n  }\n  if (!v) { const q = String(b.ara || '').trim().slice(0, 120); if (!q) throw new Error('aranacak bir şey yazın'); v = await ara(q); }\n  if (!v) throw new Error('bulunamadı');\n  const s = await hepsinde(ks, (k) => katCal(k, v));\n  const son = (flow.get('son') || []).filter((x) => x.id !== v.id); son.unshift({ id: v.id, baslik: v.baslik }); flow.set('son', son.slice(0, 6));\n  node.status({ fill: s.ok ? 'green' : 'red', shape: 'dot', text: ks.join('+') + ': ' + v.baslik.slice(0, 30) });\n  msg.payload = Object.assign(s, { baslik: v.baslik });\n} catch (e) { msg.payload = { ok: false, hata: String(e.message || e).slice(0, 80) }; }\nreturn msg;",
+   "id": "gae4870000000016",
+   "z": "e487c6f806414576"
+  },
+  {
+   "type": "http in",
+   "name": "POST /muzik/api/cal",
+   "url": "/muzik/api/cal",
+   "method": "post",
+   "upload": false,
+   "swaggerDoc": "",
+   "x": 160,
+   "y": 500,
+   "wires": [
+    [
+     "gae4870000000016"
+    ]
+   ],
+   "id": "gae4870000000017",
+   "z": "e487c6f806414576"
+  },
+  {
+   "type": "http response",
+   "name": "json",
+   "statusCode": "",
+   "headers": {},
+   "x": 680,
+   "y": 560,
+   "wires": [],
+   "id": "gae4870000000018",
+   "z": "e487c6f806414576"
+  },
+  {
+   "type": "function",
+   "name": "müzik komutu",
+   "libs": [
+    {
+     "var": "tls",
+     "module": "tls"
+    },
+    {
+     "var": "http",
+     "module": "http"
+    },
+    {
+     "var": "https",
+     "module": "https"
+    },
+    {
+     "var": "crypto",
+     "module": "crypto"
+    },
+    {
+     "var": "fs",
+     "module": "fs"
+    }
+   ],
+   "outputs": 1,
+   "timeout": 0,
+   "x": 400,
+   "y": 560,
+   "wires": [
+    [
+     "gae4870000000018"
+    ]
+   ],
+   "func": "\nconst BILINEN = { alt: '192.168.1.119', ust: '192.168.1.149' };\nfunction eureka(ip, ms) {\n  return new Promise((ok) => {\n    const r = http.get({ hostname: ip, port: 8008, path: '/setup/eureka_info?params=name', timeout: ms || 2500 }, (res) => {\n      let b = ''; res.setEncoding('utf8'); res.on('data', (c) => b += c);\n      res.on('end', () => { try { ok(JSON.parse(b)); } catch (e) { ok(null); } });\n    });\n    r.on('timeout', () => r.destroy()); r.on('error', () => ok(null));\n  });\n}\n// Google hoparlörü mü, hangi kat? (TV'ler hariç)\nfunction tanı(ad) {\n  ad = String(ad || '');\n  if (/\\btv\\b|tv\\.|televizyon/i.test(ad)) return null;\n  if (!/google|speaker|asistan|nest|mini|hoparl/i.test(ad)) return null;\n  return /alt/i.test(ad) ? 'alt' : 'ust';\n}\nasync function hoparlorler(tara) {\n  let h = flow.get('hoparlor') || {};\n  if (!tara) {\n    const ipler = Object.assign({}, BILINEN, h);\n    const s = {};\n    for (const k of ['ust', 'alt']) { const e = await eureka(ipler[k]); if (e && tanı(e.name) === k) s[k] = ipler[k]; }\n    if (s.ust && s.alt) { flow.set('hoparlor', s); return s; }\n  }\n  const bulunan = {}; const ipler = [];\n  for (let i = 2; i < 255; i++) ipler.push('192.168.1.' + i);\n  for (let p = 0; p < ipler.length; p += 40) {\n    await Promise.all(ipler.slice(p, p + 40).map(async (ip) => { const e = await eureka(ip, 1500); const k = e && tanı(e.name); if (k && !bulunan[k]) bulunan[k] = ip; }));\n  }\n  flow.set('hoparlor', bulunan); flow.set('taramaZamani', new Date().toISOString());\n  return bulunan;\n}\n// ---- Cast (castv2): Default Media Receiver ile ses adresi çal ----\nfunction varint(n) { const b = []; while (n > 127) { b.push((n & 127) | 128); n >>>= 7; } b.push(n); return Buffer.from(b); }\nfunction str(tag, s) { const v = Buffer.from(s, 'utf8'); return Buffer.concat([Buffer.from([tag]), varint(v.length), v]); }\nfunction paket(src, dst, ns, obj) {\n  const g = Buffer.concat([Buffer.from([0x08, 0x00]), str(0x12, src), str(0x1a, dst), str(0x22, ns), Buffer.from([0x28, 0x00]), str(0x32, JSON.stringify(obj))]);\n  const l = Buffer.alloc(4); l.writeUInt32BE(g.length); return Buffer.concat([l, g]);\n}\nfunction coz(buf) {\n  let i = 0; const o = {};\n  const rv = () => { let r = 0, s = 0, b; do { b = buf[i++]; r |= (b & 127) << s; s += 7; } while (b & 128 && i < buf.length); return r >>> 0; };\n  while (i < buf.length) { const key = rv(), f = key >> 3, t = key & 7; if (t === 0) o[f] = rv(); else if (t === 2) { const l = rv(); o[f] = buf.slice(i, i + l); i += l; } else break; }\n  let data = null; try { data = o[6] ? JSON.parse(o[6].toString()) : null; } catch (e) {}\n  return { src: o[2] && o[2].toString(), ns: o[4] && o[4].toString(), data };\n}\nconst NS = { con: 'urn:x-cast:com.google.cast.tp.connection', hb: 'urn:x-cast:com.google.cast.tp.heartbeat', rcv: 'urn:x-cast:com.google.cast.receiver', media: 'urn:x-cast:com.google.cast.media' };\nfunction cal(ip, url) {\n  return new Promise((ok) => {\n    const S = 'sender-anons'; let rest = Buffer.alloc(0), yuklendi = false, calindi = false, bitti = false;\n    const son = (sonuc) => { if (bitti) return; bitti = true; clearTimeout(zt); try { sock.destroy(); } catch (e) {} ok(sonuc); };\n    const zt = setTimeout(() => son({ ok: calindi, hata: calindi ? null : 'zaman aşımı' }), 30000);\n    const sock = tls.connect({ host: ip, port: 8009, rejectUnauthorized: false }, () => {\n      sock.write(paket(S, 'receiver-0', NS.con, { type: 'CONNECT' }));\n      sock.write(paket(S, 'receiver-0', NS.rcv, { type: 'LAUNCH', appId: 'CC1AD845', requestId: 1 }));\n    });\n    sock.on('error', (e) => son({ ok: false, hata: 'bağlantı: ' + e.message }));\n    sock.on('data', (d) => {\n      rest = Buffer.concat([rest, d]);\n      while (rest.length >= 4) {\n        const l = rest.readUInt32BE(0); if (rest.length < 4 + l) break;\n        const m = coz(rest.slice(4, 4 + l)); rest = rest.slice(4 + l);\n        const t = m.data && m.data.type;\n        if (m.ns === NS.hb && t === 'PING') sock.write(paket(S, m.src, NS.hb, { type: 'PONG' }));\n        if (t === 'RECEIVER_STATUS' && !yuklendi) {\n          const app = ((m.data.status && m.data.status.applications) || []).find((a) => a.appId === 'CC1AD845');\n          if (app && app.transportId) {\n            yuklendi = true;\n            sock.write(paket(S, app.transportId, NS.con, { type: 'CONNECT' }));\n            sock.write(paket(S, app.transportId, NS.media, { type: 'LOAD', requestId: 2, autoplay: true, media: { contentId: url, contentType: 'audio/mpeg', streamType: 'BUFFERED', metadata: { metadataType: 0, title: 'Anons' } } }));\n          }\n        }\n        if (t === 'MEDIA_STATUS') {\n          const st = (m.data.status || [])[0];\n          if (st && st.playerState === 'PLAYING') calindi = true;\n          if (st && st.playerState === 'IDLE' && st.idleReason) son({ ok: st.idleReason === 'FINISHED', hata: st.idleReason === 'FINISHED' ? null : st.idleReason });\n        }\n        if (t === 'LOAD_FAILED' || t === 'LAUNCH_ERROR' || t === 'INVALID_REQUEST') son({ ok: false, hata: t });\n      }\n    });\n  });\n}\nconst yerelMi = (msg) => /^(127\\.0\\.0\\.1|::1|192\\.168\\.1\\.\\d+)$/.test(String((msg.req && (msg.req.ip || (msg.req.socket && msg.req.socket.remoteAddress))) || '').replace(/^::ffff:/, ''));\nmsg.headers = { 'content-type': 'application/json', 'cache-control': 'no-store' };\n\nconst YTM = '2DB7CC49';\nconst NS2 = Object.assign({ mdx: 'urn:x-cast:com.google.youtube.mdx' }, NS);\nfunction hreq(method, url, govde, basliklar, ms) {\n  return new Promise((ok, red) => {\n    const u = new URL(url); const h = Object.assign({ 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36', 'Accept-Language': 'tr-TR,tr;q=0.9', Cookie: 'SOCS=CAI; CONSENT=YES+' }, basliklar || {});\n    if (govde != null) h['Content-Length'] = Buffer.byteLength(govde);\n    const r = https.request({ hostname: u.hostname, path: u.pathname + u.search, method, headers: h, timeout: ms || 15000 }, (res) => {\n      const p = []; res.on('data', (c) => p.push(c)); res.on('end', () => ok({ status: res.statusCode, body: Buffer.concat(p).toString('utf8') }));\n    });\n    r.on('timeout', () => r.destroy(new Error('zaman aşımı'))); r.on('error', red); if (govde != null) r.write(govde); r.end();\n  });\n}\nconst form = (o) => Object.entries(o).map(([k, v]) => encodeURIComponent(k) + '=' + encodeURIComponent(v)).join('&');\nasync function ara(q) {\n  const link = /(?:v=|youtu\\.be\\/|shorts\\/)([\\w-]{11})/.exec(q);\n  let vid = link && link[1];\n  if (!vid) { const r = await hreq('GET', 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q) + '&hl=tr&gl=TR'); const m = /\"videoId\":\"([\\w-]{11})\"/.exec(r.body); vid = m && m[1]; }\n  if (!vid) return null;\n  let baslik = q;\n  try { baslik = JSON.parse((await hreq('GET', 'https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + vid))).body).title || q; } catch (e) {}\n  return { id: vid, baslik };\n}\n// Cast bağlantısı: yaz / bekle / kapat\nfunction castBag(ip) {\n  return new Promise((ok, red) => {\n    const S = 'sender-muzik'; let rest = Buffer.alloc(0); const dinle = [];\n    const yaz = (dst, ns, o) => sock.write(paket(S, dst, ns, o));\n    const bekle = (f, ms) => new Promise((o, r) => { const x = { f, o, r }; dinle.push(x); setTimeout(() => { const i = dinle.indexOf(x); if (i >= 0) { dinle.splice(i, 1); r(new Error('hoparlör cevap vermedi')); } }, ms || 15000); });\n    const sock = tls.connect({ host: ip, port: 8009, rejectUnauthorized: false, timeout: 20000 }, () => { yaz('receiver-0', NS2.con, { type: 'CONNECT' }); ok({ yaz, bekle, kapat: () => sock.destroy() }); });\n    sock.on('error', (e) => { red(e); dinle.splice(0).forEach((x) => x.r(e)); });\n    sock.on('data', (d) => {\n      rest = Buffer.concat([rest, d]);\n      while (rest.length >= 4) {\n        const l = rest.readUInt32BE(0); if (rest.length < 4 + l) break;\n        const m = coz(rest.slice(4, 4 + l)); rest = rest.slice(4 + l);\n        if (m.ns === NS2.hb && m.data && m.data.type === 'PING') yaz(m.src, NS2.hb, { type: 'PONG' });\n        for (const x of dinle.slice()) { let e = false; try { e = x.f(m); } catch (er) {} if (e) { dinle.splice(dinle.indexOf(x), 1); x.o(m); } }\n      }\n    });\n  });\n}\nconst rs = (m) => m.data && m.data.type === 'RECEIVER_STATUS';\nasync function alici(ip) { const c = await castBag(ip); try { c.yaz('receiver-0', NS2.rcv, { type: 'GET_STATUS', requestId: 1 }); return (await c.bekle(rs, 8000)).data.status; } finally { c.kapat(); } }\nasync function screenAl(ip) {\n  const c = await castBag(ip);\n  try {\n    c.yaz('receiver-0', NS2.rcv, { type: 'LAUNCH', appId: YTM, requestId: 1 });\n    const m = await c.bekle((m) => (m.data && m.data.type === 'LAUNCH_ERROR') || (rs(m) && (m.data.status.applications || []).some((a) => a.appId === YTM && a.transportId)), 25000);\n    if (m.data.type === 'LAUNCH_ERROR') throw new Error('YouTube Music açılamadı');\n    const app = m.data.status.applications.find((a) => a.appId === YTM);\n    c.yaz(app.transportId, NS2.con, { type: 'CONNECT' });\n    c.yaz(app.transportId, NS2.mdx, { type: 'getMdxSessionStatus' });\n    const s = await c.bekle((m) => m.ns === NS2.mdx && m.data && m.data.data && m.data.data.screenId, 15000);\n    return s.data.data.screenId;\n  } finally { c.kapat(); }\n}\nasync function loungeBagla(kat, screenId) {\n  const t = JSON.parse((await hreq('POST', 'https://www.youtube.com/api/lounge/pairing/get_lounge_token_batch', form({ screen_ids: screenId }), { 'Content-Type': 'application/x-www-form-urlencoded' })).body);\n  const tok = t.screens[0].loungeToken;\n  const s = { screenId, tok, rid: Math.floor(Math.random() * 9000) + 1000, ofs: 0, id: crypto.randomUUID() };\n  const b = await hreq('POST', 'https://www.youtube.com/api/lounge/bc/bind?' + form({ RID: s.rid++, VER: 8, CVER: 1 }),\n    form({ device: 'REMOTE_CONTROL', id: s.id, name: 'Ev', 'mdx-version': 3, pairing_type: 'cast', app: 'android-music-6.42.52', theme: 'm' }),\n    { 'Content-Type': 'application/x-www-form-urlencoded', 'X-YouTube-LoungeId-Token': tok });\n  const gs = /\"S\",\"(.*?)\"\\]/.exec(b.body), sc = /\"c\",\"(.*?)\",/.exec(b.body);\n  if (!gs || !sc) throw new Error('YouTube bağlantısı kurulamadı');\n  s.sid = sc[1]; s.gs = gs[1]; flow.set('lounge_' + kat, s); return s;\n}\nasync function loungeYolla(kat, veri) {\n  for (let deneme = 0; deneme < 2; deneme++) {\n    let s = flow.get('lounge_' + kat);\n    if (!s || deneme === 1) { if (!s) throw new Error('çalan şarkı yok'); s = await loungeBagla(kat, s.screenId); }\n    const govde = Object.assign({ count: 1, ofs: s.ofs++ }, veri);\n    const r = await hreq('POST', 'https://www.youtube.com/api/lounge/bc/bind?' + form({ SID: s.sid, gsessionid: s.gs, RID: s.rid++, VER: 8, CVER: 1 }), form(govde),\n      { 'Content-Type': 'application/x-www-form-urlencoded', 'X-YouTube-LoungeId-Token': s.tok });\n    flow.set('lounge_' + kat, s);\n    if (r.status === 200) return true;\n  }\n  throw new Error('YouTube komutu gitmedi');\n}\nasync function hoparlorIp(kat) { let h = await hoparlorler(false); if (!h[kat]) h = await hoparlorler(true); if (!h[kat]) throw new Error('hoparlör bulunamadı'); return h[kat]; }\nconst katlar = (h) => (h === 'alt' ? ['alt'] : h === 'ust' ? ['ust'] : ['ust', 'alt']);\n// Tek hoparlöre şarkı başlat\nasync function katCal(k, v) {\n  const ip = await hoparlorIp(k);\n  const screenId = await screenAl(ip);\n  await loungeBagla(k, screenId);\n  await loungeYolla(k, { req0__sc: 'setPlaylist', req0_videoId: v.id, req0_currentTime: 0, req0_currentIndex: -1, req0_audioOnly: 'false', req0_params: '', req0_playerParams: '', req0_listId: '', req0_prioritizeMobileSenderPlaybackStateOnConnection: 'true' });\n  flow.set('calan_' + k, { baslik: v.baslik, id: v.id, zaman: Date.now(), duraklatildi: false });\n}\nasync function katKomut(k, komut) {\n  const ip = await hoparlorIp(k);\n  if (komut === 'ses+' || komut === 'ses-') {\n    const st = await alici(ip); const l = Math.max(0, Math.min(1, Math.round(((st.volume && st.volume.level) || 0) * 20 + (komut === 'ses+' ? 1 : -1)) / 20));\n    const c = await castBag(ip); try { c.yaz('receiver-0', NS2.rcv, { type: 'SET_VOLUME', volume: { level: l }, requestId: 5 }); await c.bekle(rs, 6000); } finally { c.kapat(); }\n    return { ses: Math.round(l * 100) };\n  }\n  if (komut === 'dur') {\n    const st = await alici(ip); const a = (st.applications || []).find((x) => !x.isIdleScreen);\n    if (a) { const c = await castBag(ip); try { c.yaz('receiver-0', NS2.rcv, { type: 'STOP', sessionId: a.sessionId, requestId: 6 }); await c.bekle(rs, 6000); } finally { c.kapat(); } }\n    flow.set('calan_' + k, null); flow.set('lounge_' + k, null); return {};\n  }\n  if (['duraklat', 'devam', 'sonraki'].includes(komut)) {\n    await loungeYolla(k, { req0__sc: komut === 'duraklat' ? 'pause' : komut === 'devam' ? 'play' : 'next' });\n    const c = flow.get('calan_' + k); if (c) { c.duraklatildi = komut === 'duraklat'; if (komut === 'sonraki') c.baslik = 'Sıradaki şarkı'; flow.set('calan_' + k, c); }\n    return {};\n  }\n  throw new Error('bilinmeyen komut');\n}\n// Birden çok hoparlörde aynı anda; en az biri olursa ok\nasync function hepsinde(ks, fn) {\n  const s = await Promise.all(ks.map((k) => fn(k).then((r) => Object.assign({ kat: k, ok: true }, r || {}), (e) => ({ kat: k, ok: false, hata: String(e.message || e).slice(0, 60) }))));\n  const iyi = s.filter((x) => x.ok);\n  return { ok: iyi.length > 0, sonuc: s, hata: iyi.length ? null : s.map((x) => x.hata).join(' / ') };\n}\n\nif (!yerelMi(msg)) { msg.statusCode = 403; msg.payload = { ok: false, hata: 'izin yok' }; return msg; }\nconst b = msg.payload || {}; const komut = String(b.komut || '');\ntry {\n  if (!['ses+', 'ses-', 'dur', 'duraklat', 'devam', 'sonraki'].includes(komut)) { msg.statusCode = 400; msg.payload = { ok: false, hata: 'bilinmeyen komut' }; return msg; }\n  // \"hepsi\": duraklat/devam/sonraki yalnız çalan hoparlörlere\n  let ks = katlar(b.hedef);\n  if (ks.length > 1 && ['duraklat', 'devam', 'sonraki'].includes(komut)) { const c = ks.filter((k) => flow.get('lounge_' + k)); if (c.length) ks = c; }\n  const s = await hepsinde(ks, (k) => katKomut(k, komut));\n  const ses = s.sonuc.find((x) => x.ses != null);\n  msg.payload = Object.assign(s, ses ? { ses: ses.ses } : {});\n} catch (e) { msg.payload = { ok: false, hata: String(e.message || e).slice(0, 80) }; }\nreturn msg;",
+   "id": "gae4870000000019",
+   "z": "e487c6f806414576"
+  },
+  {
+   "type": "http in",
+   "name": "POST /muzik/api/komut",
+   "url": "/muzik/api/komut",
+   "method": "post",
+   "upload": false,
+   "swaggerDoc": "",
+   "x": 160,
+   "y": 560,
+   "wires": [
+    [
+     "gae4870000000019"
+    ]
+   ],
+   "id": "gae4870000000020",
+   "z": "e487c6f806414576"
+  },
+  {
+   "type": "http response",
+   "name": "json",
+   "statusCode": "",
+   "headers": {},
+   "x": 680,
+   "y": 620,
+   "wires": [],
+   "id": "gae4870000000021",
+   "z": "e487c6f806414576"
+  },
+  {
+   "type": "function",
+   "name": "müzik durumu",
+   "libs": [
+    {
+     "var": "tls",
+     "module": "tls"
+    },
+    {
+     "var": "http",
+     "module": "http"
+    },
+    {
+     "var": "https",
+     "module": "https"
+    },
+    {
+     "var": "crypto",
+     "module": "crypto"
+    },
+    {
+     "var": "fs",
+     "module": "fs"
+    }
+   ],
+   "outputs": 1,
+   "timeout": 0,
+   "x": 400,
+   "y": 620,
+   "wires": [
+    [
+     "gae4870000000021"
+    ]
+   ],
+   "func": "\nconst BILINEN = { alt: '192.168.1.119', ust: '192.168.1.149' };\nfunction eureka(ip, ms) {\n  return new Promise((ok) => {\n    const r = http.get({ hostname: ip, port: 8008, path: '/setup/eureka_info?params=name', timeout: ms || 2500 }, (res) => {\n      let b = ''; res.setEncoding('utf8'); res.on('data', (c) => b += c);\n      res.on('end', () => { try { ok(JSON.parse(b)); } catch (e) { ok(null); } });\n    });\n    r.on('timeout', () => r.destroy()); r.on('error', () => ok(null));\n  });\n}\n// Google hoparlörü mü, hangi kat? (TV'ler hariç)\nfunction tanı(ad) {\n  ad = String(ad || '');\n  if (/\\btv\\b|tv\\.|televizyon/i.test(ad)) return null;\n  if (!/google|speaker|asistan|nest|mini|hoparl/i.test(ad)) return null;\n  return /alt/i.test(ad) ? 'alt' : 'ust';\n}\nasync function hoparlorler(tara) {\n  let h = flow.get('hoparlor') || {};\n  if (!tara) {\n    const ipler = Object.assign({}, BILINEN, h);\n    const s = {};\n    for (const k of ['ust', 'alt']) { const e = await eureka(ipler[k]); if (e && tanı(e.name) === k) s[k] = ipler[k]; }\n    if (s.ust && s.alt) { flow.set('hoparlor', s); return s; }\n  }\n  const bulunan = {}; const ipler = [];\n  for (let i = 2; i < 255; i++) ipler.push('192.168.1.' + i);\n  for (let p = 0; p < ipler.length; p += 40) {\n    await Promise.all(ipler.slice(p, p + 40).map(async (ip) => { const e = await eureka(ip, 1500); const k = e && tanı(e.name); if (k && !bulunan[k]) bulunan[k] = ip; }));\n  }\n  flow.set('hoparlor', bulunan); flow.set('taramaZamani', new Date().toISOString());\n  return bulunan;\n}\n// ---- Cast (castv2): Default Media Receiver ile ses adresi çal ----\nfunction varint(n) { const b = []; while (n > 127) { b.push((n & 127) | 128); n >>>= 7; } b.push(n); return Buffer.from(b); }\nfunction str(tag, s) { const v = Buffer.from(s, 'utf8'); return Buffer.concat([Buffer.from([tag]), varint(v.length), v]); }\nfunction paket(src, dst, ns, obj) {\n  const g = Buffer.concat([Buffer.from([0x08, 0x00]), str(0x12, src), str(0x1a, dst), str(0x22, ns), Buffer.from([0x28, 0x00]), str(0x32, JSON.stringify(obj))]);\n  const l = Buffer.alloc(4); l.writeUInt32BE(g.length); return Buffer.concat([l, g]);\n}\nfunction coz(buf) {\n  let i = 0; const o = {};\n  const rv = () => { let r = 0, s = 0, b; do { b = buf[i++]; r |= (b & 127) << s; s += 7; } while (b & 128 && i < buf.length); return r >>> 0; };\n  while (i < buf.length) { const key = rv(), f = key >> 3, t = key & 7; if (t === 0) o[f] = rv(); else if (t === 2) { const l = rv(); o[f] = buf.slice(i, i + l); i += l; } else break; }\n  let data = null; try { data = o[6] ? JSON.parse(o[6].toString()) : null; } catch (e) {}\n  return { src: o[2] && o[2].toString(), ns: o[4] && o[4].toString(), data };\n}\nconst NS = { con: 'urn:x-cast:com.google.cast.tp.connection', hb: 'urn:x-cast:com.google.cast.tp.heartbeat', rcv: 'urn:x-cast:com.google.cast.receiver', media: 'urn:x-cast:com.google.cast.media' };\nfunction cal(ip, url) {\n  return new Promise((ok) => {\n    const S = 'sender-anons'; let rest = Buffer.alloc(0), yuklendi = false, calindi = false, bitti = false;\n    const son = (sonuc) => { if (bitti) return; bitti = true; clearTimeout(zt); try { sock.destroy(); } catch (e) {} ok(sonuc); };\n    const zt = setTimeout(() => son({ ok: calindi, hata: calindi ? null : 'zaman aşımı' }), 30000);\n    const sock = tls.connect({ host: ip, port: 8009, rejectUnauthorized: false }, () => {\n      sock.write(paket(S, 'receiver-0', NS.con, { type: 'CONNECT' }));\n      sock.write(paket(S, 'receiver-0', NS.rcv, { type: 'LAUNCH', appId: 'CC1AD845', requestId: 1 }));\n    });\n    sock.on('error', (e) => son({ ok: false, hata: 'bağlantı: ' + e.message }));\n    sock.on('data', (d) => {\n      rest = Buffer.concat([rest, d]);\n      while (rest.length >= 4) {\n        const l = rest.readUInt32BE(0); if (rest.length < 4 + l) break;\n        const m = coz(rest.slice(4, 4 + l)); rest = rest.slice(4 + l);\n        const t = m.data && m.data.type;\n        if (m.ns === NS.hb && t === 'PING') sock.write(paket(S, m.src, NS.hb, { type: 'PONG' }));\n        if (t === 'RECEIVER_STATUS' && !yuklendi) {\n          const app = ((m.data.status && m.data.status.applications) || []).find((a) => a.appId === 'CC1AD845');\n          if (app && app.transportId) {\n            yuklendi = true;\n            sock.write(paket(S, app.transportId, NS.con, { type: 'CONNECT' }));\n            sock.write(paket(S, app.transportId, NS.media, { type: 'LOAD', requestId: 2, autoplay: true, media: { contentId: url, contentType: 'audio/mpeg', streamType: 'BUFFERED', metadata: { metadataType: 0, title: 'Anons' } } }));\n          }\n        }\n        if (t === 'MEDIA_STATUS') {\n          const st = (m.data.status || [])[0];\n          if (st && st.playerState === 'PLAYING') calindi = true;\n          if (st && st.playerState === 'IDLE' && st.idleReason) son({ ok: st.idleReason === 'FINISHED', hata: st.idleReason === 'FINISHED' ? null : st.idleReason });\n        }\n        if (t === 'LOAD_FAILED' || t === 'LAUNCH_ERROR' || t === 'INVALID_REQUEST') son({ ok: false, hata: t });\n      }\n    });\n  });\n}\nconst yerelMi = (msg) => /^(127\\.0\\.0\\.1|::1|192\\.168\\.1\\.\\d+)$/.test(String((msg.req && (msg.req.ip || (msg.req.socket && msg.req.socket.remoteAddress))) || '').replace(/^::ffff:/, ''));\nmsg.headers = { 'content-type': 'application/json', 'cache-control': 'no-store' };\n\nconst YTM = '2DB7CC49';\nconst NS2 = Object.assign({ mdx: 'urn:x-cast:com.google.youtube.mdx' }, NS);\nfunction hreq(method, url, govde, basliklar, ms) {\n  return new Promise((ok, red) => {\n    const u = new URL(url); const h = Object.assign({ 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36', 'Accept-Language': 'tr-TR,tr;q=0.9', Cookie: 'SOCS=CAI; CONSENT=YES+' }, basliklar || {});\n    if (govde != null) h['Content-Length'] = Buffer.byteLength(govde);\n    const r = https.request({ hostname: u.hostname, path: u.pathname + u.search, method, headers: h, timeout: ms || 15000 }, (res) => {\n      const p = []; res.on('data', (c) => p.push(c)); res.on('end', () => ok({ status: res.statusCode, body: Buffer.concat(p).toString('utf8') }));\n    });\n    r.on('timeout', () => r.destroy(new Error('zaman aşımı'))); r.on('error', red); if (govde != null) r.write(govde); r.end();\n  });\n}\nconst form = (o) => Object.entries(o).map(([k, v]) => encodeURIComponent(k) + '=' + encodeURIComponent(v)).join('&');\nasync function ara(q) {\n  const link = /(?:v=|youtu\\.be\\/|shorts\\/)([\\w-]{11})/.exec(q);\n  let vid = link && link[1];\n  if (!vid) { const r = await hreq('GET', 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q) + '&hl=tr&gl=TR'); const m = /\"videoId\":\"([\\w-]{11})\"/.exec(r.body); vid = m && m[1]; }\n  if (!vid) return null;\n  let baslik = q;\n  try { baslik = JSON.parse((await hreq('GET', 'https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + vid))).body).title || q; } catch (e) {}\n  return { id: vid, baslik };\n}\n// Cast bağlantısı: yaz / bekle / kapat\nfunction castBag(ip) {\n  return new Promise((ok, red) => {\n    const S = 'sender-muzik'; let rest = Buffer.alloc(0); const dinle = [];\n    const yaz = (dst, ns, o) => sock.write(paket(S, dst, ns, o));\n    const bekle = (f, ms) => new Promise((o, r) => { const x = { f, o, r }; dinle.push(x); setTimeout(() => { const i = dinle.indexOf(x); if (i >= 0) { dinle.splice(i, 1); r(new Error('hoparlör cevap vermedi')); } }, ms || 15000); });\n    const sock = tls.connect({ host: ip, port: 8009, rejectUnauthorized: false, timeout: 20000 }, () => { yaz('receiver-0', NS2.con, { type: 'CONNECT' }); ok({ yaz, bekle, kapat: () => sock.destroy() }); });\n    sock.on('error', (e) => { red(e); dinle.splice(0).forEach((x) => x.r(e)); });\n    sock.on('data', (d) => {\n      rest = Buffer.concat([rest, d]);\n      while (rest.length >= 4) {\n        const l = rest.readUInt32BE(0); if (rest.length < 4 + l) break;\n        const m = coz(rest.slice(4, 4 + l)); rest = rest.slice(4 + l);\n        if (m.ns === NS2.hb && m.data && m.data.type === 'PING') yaz(m.src, NS2.hb, { type: 'PONG' });\n        for (const x of dinle.slice()) { let e = false; try { e = x.f(m); } catch (er) {} if (e) { dinle.splice(dinle.indexOf(x), 1); x.o(m); } }\n      }\n    });\n  });\n}\nconst rs = (m) => m.data && m.data.type === 'RECEIVER_STATUS';\nasync function alici(ip) { const c = await castBag(ip); try { c.yaz('receiver-0', NS2.rcv, { type: 'GET_STATUS', requestId: 1 }); return (await c.bekle(rs, 8000)).data.status; } finally { c.kapat(); } }\nasync function screenAl(ip) {\n  const c = await castBag(ip);\n  try {\n    c.yaz('receiver-0', NS2.rcv, { type: 'LAUNCH', appId: YTM, requestId: 1 });\n    const m = await c.bekle((m) => (m.data && m.data.type === 'LAUNCH_ERROR') || (rs(m) && (m.data.status.applications || []).some((a) => a.appId === YTM && a.transportId)), 25000);\n    if (m.data.type === 'LAUNCH_ERROR') throw new Error('YouTube Music açılamadı');\n    const app = m.data.status.applications.find((a) => a.appId === YTM);\n    c.yaz(app.transportId, NS2.con, { type: 'CONNECT' });\n    c.yaz(app.transportId, NS2.mdx, { type: 'getMdxSessionStatus' });\n    const s = await c.bekle((m) => m.ns === NS2.mdx && m.data && m.data.data && m.data.data.screenId, 15000);\n    return s.data.data.screenId;\n  } finally { c.kapat(); }\n}\nasync function loungeBagla(kat, screenId) {\n  const t = JSON.parse((await hreq('POST', 'https://www.youtube.com/api/lounge/pairing/get_lounge_token_batch', form({ screen_ids: screenId }), { 'Content-Type': 'application/x-www-form-urlencoded' })).body);\n  const tok = t.screens[0].loungeToken;\n  const s = { screenId, tok, rid: Math.floor(Math.random() * 9000) + 1000, ofs: 0, id: crypto.randomUUID() };\n  const b = await hreq('POST', 'https://www.youtube.com/api/lounge/bc/bind?' + form({ RID: s.rid++, VER: 8, CVER: 1 }),\n    form({ device: 'REMOTE_CONTROL', id: s.id, name: 'Ev', 'mdx-version': 3, pairing_type: 'cast', app: 'android-music-6.42.52', theme: 'm' }),\n    { 'Content-Type': 'application/x-www-form-urlencoded', 'X-YouTube-LoungeId-Token': tok });\n  const gs = /\"S\",\"(.*?)\"\\]/.exec(b.body), sc = /\"c\",\"(.*?)\",/.exec(b.body);\n  if (!gs || !sc) throw new Error('YouTube bağlantısı kurulamadı');\n  s.sid = sc[1]; s.gs = gs[1]; flow.set('lounge_' + kat, s); return s;\n}\nasync function loungeYolla(kat, veri) {\n  for (let deneme = 0; deneme < 2; deneme++) {\n    let s = flow.get('lounge_' + kat);\n    if (!s || deneme === 1) { if (!s) throw new Error('çalan şarkı yok'); s = await loungeBagla(kat, s.screenId); }\n    const govde = Object.assign({ count: 1, ofs: s.ofs++ }, veri);\n    const r = await hreq('POST', 'https://www.youtube.com/api/lounge/bc/bind?' + form({ SID: s.sid, gsessionid: s.gs, RID: s.rid++, VER: 8, CVER: 1 }), form(govde),\n      { 'Content-Type': 'application/x-www-form-urlencoded', 'X-YouTube-LoungeId-Token': s.tok });\n    flow.set('lounge_' + kat, s);\n    if (r.status === 200) return true;\n  }\n  throw new Error('YouTube komutu gitmedi');\n}\nasync function hoparlorIp(kat) { let h = await hoparlorler(false); if (!h[kat]) h = await hoparlorler(true); if (!h[kat]) throw new Error('hoparlör bulunamadı'); return h[kat]; }\nconst katlar = (h) => (h === 'alt' ? ['alt'] : h === 'ust' ? ['ust'] : ['ust', 'alt']);\n// Tek hoparlöre şarkı başlat\nasync function katCal(k, v) {\n  const ip = await hoparlorIp(k);\n  const screenId = await screenAl(ip);\n  await loungeBagla(k, screenId);\n  await loungeYolla(k, { req0__sc: 'setPlaylist', req0_videoId: v.id, req0_currentTime: 0, req0_currentIndex: -1, req0_audioOnly: 'false', req0_params: '', req0_playerParams: '', req0_listId: '', req0_prioritizeMobileSenderPlaybackStateOnConnection: 'true' });\n  flow.set('calan_' + k, { baslik: v.baslik, id: v.id, zaman: Date.now(), duraklatildi: false });\n}\nasync function katKomut(k, komut) {\n  const ip = await hoparlorIp(k);\n  if (komut === 'ses+' || komut === 'ses-') {\n    const st = await alici(ip); const l = Math.max(0, Math.min(1, Math.round(((st.volume && st.volume.level) || 0) * 20 + (komut === 'ses+' ? 1 : -1)) / 20));\n    const c = await castBag(ip); try { c.yaz('receiver-0', NS2.rcv, { type: 'SET_VOLUME', volume: { level: l }, requestId: 5 }); await c.bekle(rs, 6000); } finally { c.kapat(); }\n    return { ses: Math.round(l * 100) };\n  }\n  if (komut === 'dur') {\n    const st = await alici(ip); const a = (st.applications || []).find((x) => !x.isIdleScreen);\n    if (a) { const c = await castBag(ip); try { c.yaz('receiver-0', NS2.rcv, { type: 'STOP', sessionId: a.sessionId, requestId: 6 }); await c.bekle(rs, 6000); } finally { c.kapat(); } }\n    flow.set('calan_' + k, null); flow.set('lounge_' + k, null); return {};\n  }\n  if (['duraklat', 'devam', 'sonraki'].includes(komut)) {\n    await loungeYolla(k, { req0__sc: komut === 'duraklat' ? 'pause' : komut === 'devam' ? 'play' : 'next' });\n    const c = flow.get('calan_' + k); if (c) { c.duraklatildi = komut === 'duraklat'; if (komut === 'sonraki') c.baslik = 'Sıradaki şarkı'; flow.set('calan_' + k, c); }\n    return {};\n  }\n  throw new Error('bilinmeyen komut');\n}\n// Birden çok hoparlörde aynı anda; en az biri olursa ok\nasync function hepsinde(ks, fn) {\n  const s = await Promise.all(ks.map((k) => fn(k).then((r) => Object.assign({ kat: k, ok: true }, r || {}), (e) => ({ kat: k, ok: false, hata: String(e.message || e).slice(0, 60) }))));\n  const iyi = s.filter((x) => x.ok);\n  return { ok: iyi.length > 0, sonuc: s, hata: iyi.length ? null : s.map((x) => x.hata).join(' / ') };\n}\n\nasync function katDurum(k) {\n  const d = { kat: k };\n  try {\n    const ip = await hoparlorIp(k); const st = await alici(ip);\n    const a = (st.applications || []).find((x) => !x.isIdleScreen);\n    d.ses = st.volume ? Math.round(st.volume.level * 100) : null;\n    d.uygulama = a ? a.displayName : null;\n    const c = flow.get('calan_' + k);\n    d.acik = !!(a && a.appId === YTM);\n    if (!d.acik && c) flow.set('calan_' + k, null);\n    if (d.acik && c) { d.baslik = c.baslik; d.duraklatildi = !!c.duraklatildi; }\n  } catch (e) { d.hata = String(e.message || e).slice(0, 60); }\n  return d;\n}\nconst h = msg.req.query && msg.req.query.h;\nconst l = await Promise.all(katlar(h).map(katDurum));\nlet d = l[0];\nif (l.length > 1) { const c = l.find((x) => x.acik) || l[0]; d = Object.assign({}, c, { acik: l.some((x) => x.acik), duraklatildi: l.filter((x) => x.acik).every((x) => x.duraklatildi), katlar: l }); }\nmsg.payload = { durum: d, son: flow.get('son') || [] };\nreturn msg;",
+   "id": "gae4870000000022",
+   "z": "e487c6f806414576"
+  },
+  {
+   "type": "http in",
+   "name": "GET /muzik/api/durum",
+   "url": "/muzik/api/durum",
+   "method": "get",
+   "upload": false,
+   "swaggerDoc": "",
+   "x": 160,
+   "y": 620,
+   "wires": [
+    [
+     "gae4870000000022"
+    ]
+   ],
+   "id": "gae4870000000023",
+   "z": "e487c6f806414576"
+  },
+  {
+   "type": "http response",
+   "name": "html",
+   "statusCode": "200",
+   "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "cache-control": "no-store"
+   },
+   "x": 680,
+   "y": 680,
+   "wires": [],
+   "id": "gae4870000000024",
+   "z": "e487c6f806414576"
+  },
+  {
+   "type": "function",
+   "name": "müzik kartı",
+   "outputs": 1,
+   "x": 400,
+   "y": 680,
+   "wires": [
+    [
+     "gae4870000000024"
+    ]
+   ],
+   "func": "msg.payload = \"<!doctype html>\\n<html lang=\\\"tr\\\"><head><meta charset=\\\"utf-8\\\"><meta name=\\\"viewport\\\" content=\\\"width=device-width,initial-scale=1,viewport-fit=cover\\\">\\n<title>Müzik</title>\\n<link rel=\\\"apple-touch-icon\\\" href=\\\"/muzik/ikon.png\\\"><link rel=\\\"icon\\\" href=\\\"/muzik/ikon.png\\\">\\n<meta name=\\\"apple-mobile-web-app-title\\\" content=\\\"Müzik\\\"><meta name=\\\"apple-mobile-web-app-capable\\\" content=\\\"yes\\\"><meta name=\\\"mobile-web-app-capable\\\" content=\\\"yes\\\">\\n<meta name=\\\"apple-mobile-web-app-status-bar-style\\\" content=\\\"black-translucent\\\"><meta name=\\\"theme-color\\\" content=\\\"#3a2a4a\\\">\\n<style>\\n:root{--bg:rgba(255,255,255,.3);--fg:#fff;--soluk:rgba(255,255,255,.85);--satir:rgba(255,255,255,.14);--kirmizi:#ff4d4d;--yesil:#2fd98c;--font:\\\"Segoe UI\\\",Roboto,system-ui,sans-serif}\\n*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}\\nhtml{background:transparent}\\nbody{margin:0;height:100vh;overflow:hidden;background:var(--bg);border-radius:14px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28);color:var(--fg);font-family:var(--font);display:flex;flex-direction:column;gap:8px;padding:12px 14px;touch-action:manipulation}\\nbutton{font:inherit;color:#fff;border:0;border-radius:10px;background:var(--satir);cursor:pointer;outline:none;touch-action:manipulation;transition:transform .08s}\\nbutton.bas-an{transform:scale(.94);filter:brightness(1.15)}\\n.bas{display:flex;align-items:center;gap:10px}\\n.ikon{width:40px;height:40px;border-radius:50%;background:var(--kirmizi);display:flex;align-items:center;justify-content:center;flex:none;box-shadow:0 0 14px rgba(255,77,77,.45)}\\n.ikon svg{width:22px;height:22px}\\n.baslik{font-size:17px;font-weight:700;letter-spacing:.3px}\\n.calan{margin-left:auto;font-size:13px;color:var(--soluk);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}\\n.hedef{display:flex;gap:6px}\\n.hedef button{flex:1;padding:8px 4px;font-size:14px;font-weight:600}\\n.hedef button.sec{background:var(--kirmizi)}\\n.buyuk{flex:1;display:flex;align-items:center;justify-content:center;gap:10px;font-size:18px;font-weight:700;background:var(--kirmizi);min-height:48px;border-radius:12px}\\n.buyuk svg{width:28px;height:28px;fill:#fff;flex:none}\\n.buyuk.caliyor{background:#c93d52}\\n.tuslar{display:flex;gap:6px}\\n.tuslar button{flex:1;padding:9px 0;display:flex;align-items:center;justify-content:center}\\n.tuslar svg{width:22px;height:22px;fill:#fff}\\n.ok{color:var(--yesil)}.hata{color:#ffd0d0}\\n/* telefon (/muzik) */\\nhtml.tel{background:linear-gradient(160deg,#3a2a4a 0%,#5b3f6e 35%,#2f5d82 100%) fixed;min-height:100%}\\n.tel body{height:100vh;height:100dvh;border-radius:0;box-shadow:none;background:transparent;padding:calc(18px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));gap:18px}\\n.tel .ikon{width:52px;height:52px}.tel .ikon svg{width:28px;height:28px}.tel .baslik{font-size:24px}.tel .calan{font-size:16px}\\n.tel .hedef button{padding:16px 6px;font-size:17px;border-radius:14px}\\n.tel .buyuk{font-size:26px;border-radius:24px}.tel .buyuk svg{width:44px;height:44px}\\n.tel .tuslar button{padding:18px 0;border-radius:14px}.tel .tuslar svg{width:28px;height:28px}\\n</style></head>\\n<body>\\n<div class=\\\"bas\\\">\\n  <div class=\\\"ikon\\\"><svg viewBox=\\\"0 0 24 24\\\" fill=\\\"#fff\\\"><path d=\\\"M9 18.5a3 3 0 1 1-2-2.83V5l12-2v12.5a3 3 0 1 1-2-2.83V7.1L9 8.43z\\\"/></svg></div>\\n  <div class=\\\"baslik\\\">MÜZİK ÇAL</div>\\n  <div class=\\\"calan\\\" id=\\\"ad\\\"></div>\\n</div>\\n<div class=\\\"hedef\\\" id=\\\"hedef\\\"><button data-h=\\\"hepsi\\\" class=\\\"sec\\\">Hepsi</button><button data-h=\\\"ust\\\">Üst Kat</button><button data-h=\\\"alt\\\">Alt Kat</button></div>\\n<button class=\\\"buyuk\\\" id=\\\"buyuk\\\"><svg viewBox=\\\"0 0 24 24\\\"><path d=\\\"M7 4l13 8-13 8z\\\"/></svg><span id=\\\"buyukYazi\\\">YouTube Music çal</span></button>\\n<div class=\\\"tuslar\\\">\\n  <button id=\\\"tDur\\\" title=\\\"Duraklat / Devam\\\"><svg viewBox=\\\"0 0 24 24\\\" id=\\\"iDur\\\"><path d=\\\"M7 4l13 8-13 8z\\\"/></svg></button>\\n  <button data-k=\\\"sonraki\\\" title=\\\"Sonraki\\\"><svg viewBox=\\\"0 0 24 24\\\"><path d=\\\"M5 5l9 7-9 7zM15 5h3v14h-3z\\\"/></svg></button>\\n  <button data-k=\\\"dur\\\" title=\\\"Kapat\\\"><svg viewBox=\\\"0 0 24 24\\\"><path d=\\\"M6 6h12v12H6z\\\"/></svg></button>\\n  <button data-k=\\\"ses-\\\" title=\\\"Sesi kıs\\\"><svg viewBox=\\\"0 0 24 24\\\"><path d=\\\"M3 9v6h4l5 4V5L7 9H3zM15 11h6v2h-6z\\\"/></svg></button>\\n  <button data-k=\\\"ses+\\\" title=\\\"Sesi aç\\\"><svg viewBox=\\\"0 0 24 24\\\"><path d=\\\"M3 9v6h4l5 4V5L7 9H3zM17 8h2v3h3v2h-3v3h-2v-3h-3v-2h3z\\\"/></svg></button>\\n</div>\\n<script>\\nlet hedef = 'hepsi', durum = {}, kilit = 0, mesaj = '', mesajSinif = '', mesajZaman = 0;\\nconst $ = (id) => document.getElementById(id);\\ntry { const h = localStorage.getItem('muzikHedef2'); if (['hepsi', 'ust', 'alt'].includes(h)) hedef = h; } catch (e) {}\\nconst IKON_DUR = '<path d=\\\"M7 5h4v14H7zM13 5h4v14h-4z\\\"/>', IKON_CAL = '<path d=\\\"M7 4l13 8-13 8z\\\"/>';\\nfunction ciz() {\\n  document.querySelectorAll('#hedef button').forEach((b) => b.classList.toggle('sec', b.dataset.h === hedef));\\n  const d = durum[hedef] || {};\\n  const ad = $('ad');\\n  if (mesaj && Date.now() - mesajZaman < 6000) { ad.textContent = mesaj; ad.className = 'calan ' + mesajSinif; }\\n  else { ad.className = 'calan'; ad.textContent = d.acik ? (d.duraklatildi ? '⏸ ' : '▶ ') + (d.baslik || 'çalıyor') : (d.ses != null ? '🔊 %' + d.ses : ''); }\\n  $('buyuk').classList.toggle('caliyor', !!d.acik);\\n  $('buyukYazi').textContent = d.acik ? 'Başka şarkılar' : 'YouTube Music çal';\\n  $('iDur').innerHTML = d.acik && !d.duraklatildi ? IKON_DUR : IKON_CAL;\\n}\\nconst bildir = (t, c) => { mesaj = t; mesajSinif = c || ''; mesajZaman = Date.now(); ciz(); };\\nasync function oku() {\\n  const h = hedef;\\n  try { const j = await (await fetch('/muzik/api/durum?h=' + h, { cache: 'no-store' })).json(); if (Date.now() > kilit && h === hedef) { durum[h] = j.durum || {}; ciz(); } } catch (e) {}\\n}\\n// Dokununca hemen görünür tepki; istek arka planda gider (düğmeler kilitlenmez)\\nfunction dokun(b) { b.classList.add('bas-an'); setTimeout(() => b.classList.remove('bas-an'), 160); }\\nconst bekleyen = {};\\nasync function istek(anahtar, yol, govde, onceden) {\\n  if (bekleyen[anahtar] && Date.now() - bekleyen[anahtar] < 1500) return;\\n  bekleyen[anahtar] = Date.now();\\n  const h = hedef; kilit = Date.now() + 8000;\\n  if (onceden) { durum[h] = Object.assign({}, durum[h] || {}, onceden); ciz(); }\\n  try {\\n    const j = await (await fetch(yol, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ hedef: h }, govde)) })).json();\\n    if (j.ok) { if (j.baslik) { durum[h] = Object.assign({}, durum[h] || {}, { baslik: j.baslik }); } if (j.ses != null) durum[h].ses = j.ses; ciz(); }\\n    else { kilit = 0; bildir('✕ ' + (j.hata || 'olmadı'), 'hata'); oku(); }\\n  } catch (e) { kilit = 0; bildir('✕ bağlantı yok', 'hata'); }\\n  bekleyen[anahtar] = 0;\\n}\\n$('buyuk').onclick = (e) => { dokun(e.currentTarget); istek('cal', '/muzik/api/cal', { radyo: true }, { acik: true, duraklatildi: false, baslik: 'başlatılıyor…' }); };\\ndocument.querySelectorAll('#hedef button').forEach((b) => b.onclick = () => { dokun(b); hedef = b.dataset.h; kilit = 0; try { localStorage.setItem('muzikHedef2', hedef); } catch (e) {} ciz(); oku(); });\\ndocument.querySelectorAll('[data-k]').forEach((b) => b.onclick = () => {\\n  dokun(b); const k = b.dataset.k; const d = durum[hedef] || {};\\n  const onceden = k === 'dur' ? { acik: false, baslik: '' } : k === 'sonraki' ? { baslik: 'sıradaki şarkı…', duraklatildi: false } : k === 'ses+' ? { ses: Math.min(100, (d.ses || 0) + 5) } : { ses: Math.max(0, (d.ses || 0) - 5) };\\n  istek(k, '/muzik/api/komut', { komut: k }, onceden);\\n});\\n$('tDur').onclick = (e) => { dokun(e.currentTarget); const d = durum[hedef] || {};\\n  if (!d.acik) return istek('cal', '/muzik/api/cal', { radyo: true }, { acik: true, duraklatildi: false, baslik: 'başlatılıyor…' });\\n  const dur = d.acik && !d.duraklatildi; istek('dd', '/muzik/api/komut', { komut: dur ? 'duraklat' : 'devam' }, { duraklatildi: dur }); };\\nciz(); oku(); setInterval(() => { if (!document.hidden) oku(); }, 5000);\\n</script>\\n</body></html>\\n\";\nreturn msg;",
+   "id": "gae4870000000025",
+   "z": "e487c6f806414576"
+  },
+  {
+   "type": "http in",
+   "name": "GET /muzik/kart",
+   "url": "/muzik/kart",
+   "method": "get",
+   "upload": false,
+   "swaggerDoc": "",
+   "x": 160,
+   "y": 680,
+   "wires": [
+    [
+     "gae4870000000025"
+    ]
+   ],
+   "id": "gae4870000000026",
+   "z": "e487c6f806414576"
+  },
+  {
+   "type": "function",
+   "name": "müzik telefon",
+   "outputs": 1,
+   "x": 400,
+   "y": 720,
+   "wires": [
+    [
+     "gae4870000000024"
+    ]
+   ],
+   "func": "msg.payload = \"<!doctype html>\\n<html lang=\\\"tr\\\" class=\\\"tel\\\"><head><meta charset=\\\"utf-8\\\"><meta name=\\\"viewport\\\" content=\\\"width=device-width,initial-scale=1,viewport-fit=cover\\\">\\n<title>Müzik</title>\\n<link rel=\\\"apple-touch-icon\\\" href=\\\"/muzik/ikon.png\\\"><link rel=\\\"icon\\\" href=\\\"/muzik/ikon.png\\\">\\n<meta name=\\\"apple-mobile-web-app-title\\\" content=\\\"Müzik\\\"><meta name=\\\"apple-mobile-web-app-capable\\\" content=\\\"yes\\\"><meta name=\\\"mobile-web-app-capable\\\" content=\\\"yes\\\">\\n<meta name=\\\"apple-mobile-web-app-status-bar-style\\\" content=\\\"black-translucent\\\"><meta name=\\\"theme-color\\\" content=\\\"#3a2a4a\\\">\\n<style>\\n:root{--bg:rgba(255,255,255,.3);--fg:#fff;--soluk:rgba(255,255,255,.85);--satir:rgba(255,255,255,.14);--kirmizi:#ff4d4d;--yesil:#2fd98c;--font:\\\"Segoe UI\\\",Roboto,system-ui,sans-serif}\\n*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}\\nhtml{background:transparent}\\nbody{margin:0;height:100vh;overflow:hidden;background:var(--bg);border-radius:14px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28);color:var(--fg);font-family:var(--font);display:flex;flex-direction:column;gap:8px;padding:12px 14px;touch-action:manipulation}\\nbutton{font:inherit;color:#fff;border:0;border-radius:10px;background:var(--satir);cursor:pointer;outline:none;touch-action:manipulation;transition:transform .08s}\\nbutton.bas-an{transform:scale(.94);filter:brightness(1.15)}\\n.bas{display:flex;align-items:center;gap:10px}\\n.ikon{width:40px;height:40px;border-radius:50%;background:var(--kirmizi);display:flex;align-items:center;justify-content:center;flex:none;box-shadow:0 0 14px rgba(255,77,77,.45)}\\n.ikon svg{width:22px;height:22px}\\n.baslik{font-size:17px;font-weight:700;letter-spacing:.3px}\\n.calan{margin-left:auto;font-size:13px;color:var(--soluk);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}\\n.hedef{display:flex;gap:6px}\\n.hedef button{flex:1;padding:8px 4px;font-size:14px;font-weight:600}\\n.hedef button.sec{background:var(--kirmizi)}\\n.buyuk{flex:1;display:flex;align-items:center;justify-content:center;gap:10px;font-size:18px;font-weight:700;background:var(--kirmizi);min-height:48px;border-radius:12px}\\n.buyuk svg{width:28px;height:28px;fill:#fff;flex:none}\\n.buyuk.caliyor{background:#c93d52}\\n.tuslar{display:flex;gap:6px}\\n.tuslar button{flex:1;padding:9px 0;display:flex;align-items:center;justify-content:center}\\n.tuslar svg{width:22px;height:22px;fill:#fff}\\n.ok{color:var(--yesil)}.hata{color:#ffd0d0}\\n/* telefon (/muzik) */\\nhtml.tel{background:linear-gradient(160deg,#3a2a4a 0%,#5b3f6e 35%,#2f5d82 100%) fixed;min-height:100%}\\n.tel body{height:100vh;height:100dvh;border-radius:0;box-shadow:none;background:transparent;padding:calc(18px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));gap:18px}\\n.tel .ikon{width:52px;height:52px}.tel .ikon svg{width:28px;height:28px}.tel .baslik{font-size:24px}.tel .calan{font-size:16px}\\n.tel .hedef button{padding:16px 6px;font-size:17px;border-radius:14px}\\n.tel .buyuk{font-size:26px;border-radius:24px}.tel .buyuk svg{width:44px;height:44px}\\n.tel .tuslar button{padding:18px 0;border-radius:14px}.tel .tuslar svg{width:28px;height:28px}\\n</style></head>\\n<body>\\n<div class=\\\"bas\\\">\\n  <div class=\\\"ikon\\\"><svg viewBox=\\\"0 0 24 24\\\" fill=\\\"#fff\\\"><path d=\\\"M9 18.5a3 3 0 1 1-2-2.83V5l12-2v12.5a3 3 0 1 1-2-2.83V7.1L9 8.43z\\\"/></svg></div>\\n  <div class=\\\"baslik\\\">MÜZİK ÇAL</div>\\n  <div class=\\\"calan\\\" id=\\\"ad\\\"></div>\\n</div>\\n<div class=\\\"hedef\\\" id=\\\"hedef\\\"><button data-h=\\\"hepsi\\\" class=\\\"sec\\\">Hepsi</button><button data-h=\\\"ust\\\">Üst Kat</button><button data-h=\\\"alt\\\">Alt Kat</button></div>\\n<button class=\\\"buyuk\\\" id=\\\"buyuk\\\"><svg viewBox=\\\"0 0 24 24\\\"><path d=\\\"M7 4l13 8-13 8z\\\"/></svg><span id=\\\"buyukYazi\\\">YouTube Music çal</span></button>\\n<div class=\\\"tuslar\\\">\\n  <button id=\\\"tDur\\\" title=\\\"Duraklat / Devam\\\"><svg viewBox=\\\"0 0 24 24\\\" id=\\\"iDur\\\"><path d=\\\"M7 4l13 8-13 8z\\\"/></svg></button>\\n  <button data-k=\\\"sonraki\\\" title=\\\"Sonraki\\\"><svg viewBox=\\\"0 0 24 24\\\"><path d=\\\"M5 5l9 7-9 7zM15 5h3v14h-3z\\\"/></svg></button>\\n  <button data-k=\\\"dur\\\" title=\\\"Kapat\\\"><svg viewBox=\\\"0 0 24 24\\\"><path d=\\\"M6 6h12v12H6z\\\"/></svg></button>\\n  <button data-k=\\\"ses-\\\" title=\\\"Sesi kıs\\\"><svg viewBox=\\\"0 0 24 24\\\"><path d=\\\"M3 9v6h4l5 4V5L7 9H3zM15 11h6v2h-6z\\\"/></svg></button>\\n  <button data-k=\\\"ses+\\\" title=\\\"Sesi aç\\\"><svg viewBox=\\\"0 0 24 24\\\"><path d=\\\"M3 9v6h4l5 4V5L7 9H3zM17 8h2v3h3v2h-3v3h-2v-3h-3v-2h3z\\\"/></svg></button>\\n</div>\\n<script>\\nlet hedef = 'hepsi', durum = {}, kilit = 0, mesaj = '', mesajSinif = '', mesajZaman = 0;\\nconst $ = (id) => document.getElementById(id);\\ntry { const h = localStorage.getItem('muzikHedef2'); if (['hepsi', 'ust', 'alt'].includes(h)) hedef = h; } catch (e) {}\\nconst IKON_DUR = '<path d=\\\"M7 5h4v14H7zM13 5h4v14h-4z\\\"/>', IKON_CAL = '<path d=\\\"M7 4l13 8-13 8z\\\"/>';\\nfunction ciz() {\\n  document.querySelectorAll('#hedef button').forEach((b) => b.classList.toggle('sec', b.dataset.h === hedef));\\n  const d = durum[hedef] || {};\\n  const ad = $('ad');\\n  if (mesaj && Date.now() - mesajZaman < 6000) { ad.textContent = mesaj; ad.className = 'calan ' + mesajSinif; }\\n  else { ad.className = 'calan'; ad.textContent = d.acik ? (d.duraklatildi ? '⏸ ' : '▶ ') + (d.baslik || 'çalıyor') : (d.ses != null ? '🔊 %' + d.ses : ''); }\\n  $('buyuk').classList.toggle('caliyor', !!d.acik);\\n  $('buyukYazi').textContent = d.acik ? 'Başka şarkılar' : 'YouTube Music çal';\\n  $('iDur').innerHTML = d.acik && !d.duraklatildi ? IKON_DUR : IKON_CAL;\\n}\\nconst bildir = (t, c) => { mesaj = t; mesajSinif = c || ''; mesajZaman = Date.now(); ciz(); };\\nasync function oku() {\\n  const h = hedef;\\n  try { const j = await (await fetch('/muzik/api/durum?h=' + h, { cache: 'no-store' })).json(); if (Date.now() > kilit && h === hedef) { durum[h] = j.durum || {}; ciz(); } } catch (e) {}\\n}\\n// Dokununca hemen görünür tepki; istek arka planda gider (düğmeler kilitlenmez)\\nfunction dokun(b) { b.classList.add('bas-an'); setTimeout(() => b.classList.remove('bas-an'), 160); }\\nconst bekleyen = {};\\nasync function istek(anahtar, yol, govde, onceden) {\\n  if (bekleyen[anahtar] && Date.now() - bekleyen[anahtar] < 1500) return;\\n  bekleyen[anahtar] = Date.now();\\n  const h = hedef; kilit = Date.now() + 8000;\\n  if (onceden) { durum[h] = Object.assign({}, durum[h] || {}, onceden); ciz(); }\\n  try {\\n    const j = await (await fetch(yol, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ hedef: h }, govde)) })).json();\\n    if (j.ok) { if (j.baslik) { durum[h] = Object.assign({}, durum[h] || {}, { baslik: j.baslik }); } if (j.ses != null) durum[h].ses = j.ses; ciz(); }\\n    else { kilit = 0; bildir('✕ ' + (j.hata || 'olmadı'), 'hata'); oku(); }\\n  } catch (e) { kilit = 0; bildir('✕ bağlantı yok', 'hata'); }\\n  bekleyen[anahtar] = 0;\\n}\\n$('buyuk').onclick = (e) => { dokun(e.currentTarget); istek('cal', '/muzik/api/cal', { radyo: true }, { acik: true, duraklatildi: false, baslik: 'başlatılıyor…' }); };\\ndocument.querySelectorAll('#hedef button').forEach((b) => b.onclick = () => { dokun(b); hedef = b.dataset.h; kilit = 0; try { localStorage.setItem('muzikHedef2', hedef); } catch (e) {} ciz(); oku(); });\\ndocument.querySelectorAll('[data-k]').forEach((b) => b.onclick = () => {\\n  dokun(b); const k = b.dataset.k; const d = durum[hedef] || {};\\n  const onceden = k === 'dur' ? { acik: false, baslik: '' } : k === 'sonraki' ? { baslik: 'sıradaki şarkı…', duraklatildi: false } : k === 'ses+' ? { ses: Math.min(100, (d.ses || 0) + 5) } : { ses: Math.max(0, (d.ses || 0) - 5) };\\n  istek(k, '/muzik/api/komut', { komut: k }, onceden);\\n});\\n$('tDur').onclick = (e) => { dokun(e.currentTarget); const d = durum[hedef] || {};\\n  if (!d.acik) return istek('cal', '/muzik/api/cal', { radyo: true }, { acik: true, duraklatildi: false, baslik: 'başlatılıyor…' });\\n  const dur = d.acik && !d.duraklatildi; istek('dd', '/muzik/api/komut', { komut: dur ? 'duraklat' : 'devam' }, { duraklatildi: dur }); };\\nciz(); oku(); setInterval(() => { if (!document.hidden) oku(); }, 5000);\\n</script>\\n</body></html>\\n\";\nreturn msg;",
+   "id": "gae4870000000027",
+   "z": "e487c6f806414576"
+  },
+  {
+   "type": "http in",
+   "name": "GET /muzik",
+   "url": "/muzik",
+   "method": "get",
+   "upload": false,
+   "swaggerDoc": "",
+   "x": 160,
+   "y": 720,
+   "wires": [
+    [
+     "gae4870000000027"
+    ]
+   ],
+   "id": "gae4870000000028",
+   "z": "e487c6f806414576"
+  },
+  {
+   "type": "http response",
+   "name": "png",
+   "statusCode": "200",
+   "headers": {
+    "content-type": "image/png",
+    "cache-control": "max-age=86400"
+   },
+   "x": 680,
+   "y": 760,
+   "wires": [],
+   "id": "gae4870000000029",
+   "z": "e487c6f806414576"
+  },
+  {
+   "type": "function",
+   "name": "müzik simge",
+   "outputs": 1,
+   "x": 400,
+   "y": 760,
+   "wires": [
+    [
+     "gae4870000000029"
+    ]
+   ],
+   "func": "msg.payload = Buffer.from(\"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\", 'base64');\nreturn msg;",
+   "id": "gae4870000000030",
+   "z": "e487c6f806414576"
+  },
+  {
+   "type": "http in",
+   "name": "GET /muzik/ikon.png",
+   "url": "/muzik/ikon.png",
+   "method": "get",
+   "upload": false,
+   "swaggerDoc": "",
+   "x": 160,
+   "y": 760,
+   "wires": [
+    [
+     "gae4870000000030"
+    ]
+   ],
+   "id": "gae4870000000031",
+   "z": "e487c6f806414576"
+  },
+  {
+   "type": "function",
+   "name": "Cast kartı oluştur",
+   "libs": [
+    {
+     "var": "tls",
+     "module": "tls"
+    },
+    {
+     "var": "http",
+     "module": "http"
+    },
+    {
+     "var": "https",
+     "module": "https"
+    },
+    {
+     "var": "crypto",
+     "module": "crypto"
+    },
+    {
+     "var": "fs",
+     "module": "fs"
+    }
+   ],
+   "outputs": 0,
+   "x": 400,
+   "y": 300,
+   "wires": [],
+   "func": "\nconst tok = fs.readFileSync('/data/ev-paneli-token.txt', 'utf8').trim();\nconst cagir = (method, govde) => new Promise((ok, red) => {\n  const s = govde ? JSON.stringify(govde) : null;\n  const r = http.request({ hostname: '192.168.1.112', port: 80, path: '/open-api/v1/rest/ui/cards', method, timeout: 15000,\n    headers: Object.assign({ Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, s ? { 'Content-Length': Buffer.byteLength(s) } : {}) }, (res) => {\n    let b = ''; res.on('data', (d) => b += d); res.on('end', () => { try { ok(JSON.parse(b)); } catch (e) { ok({ ham: b.slice(0, 200) }); } });\n  });\n  r.on('error', red); r.on('timeout', () => r.destroy(new Error('zaman aşımı'))); if (s) r.write(s); r.end();\n});\nconst liste = await cagir('GET');\nconst kartlar = (liste && liste.data && (liste.data.card_list || liste.data.cards || liste.data)) || [];\nconst sonuc = {};\nfor (const [ad, yol] of [['ANONS', '/anons/kart'], ['MÜZİK', '/muzik/kart']]) {\n  const SRC = 'http://192.168.1.112:1880' + yol;\n  const k = (Array.isArray(kartlar) ? kartlar : []).find((x) => JSON.stringify(x).includes(yol + '\"'));\n  if (k) { sonuc[ad] = { durum: 'zaten var', id: k.id || k.card_id }; continue; }\n  const r = await cagir('POST', { label: ad,\n    web_settings: { default: '2×1', dimensions: [{ size: '2×1', src: SRC }, { size: '1×1', src: SRC }], drawer_component: { src: SRC } },\n    cast_settings: { default: '2×2', dimensions: [{ size: '2×2', src: SRC }] } });\n  sonuc[ad] = { durum: r && r.error === 0 ? 'oluşturuldu' : 'hata', id: r && r.data && (r.data.id || r.data.card_id), yanit: JSON.stringify(r).slice(0, 200) };\n}\nflow.set('kart', sonuc);\nreturn null;",
+   "id": "gae4870000000032",
+   "z": "e487c6f806414576"
+  },
+  {
+   "type": "inject",
+   "name": "bir kez",
+   "props": [],
+   "repeat": "",
+   "crontab": "",
+   "once": true,
+   "onceDelay": "5",
+   "topic": "",
+   "x": 150,
+   "y": 300,
+   "wires": [
+    [
+     "gae4870000000032"
+    ]
+   ],
+   "id": "gae4870000000033",
+   "z": "e487c6f806414576"
+  },
+  {
+   "type": "http response",
+   "name": "json",
+   "statusCode": "",
+   "headers": {},
+   "x": 680,
+   "y": 360,
+   "wires": [],
+   "id": "gae4870000000034",
+   "z": "e487c6f806414576"
+  },
+  {
+   "type": "function",
+   "name": "kart durumu",
+   "outputs": 1,
+   "x": 400,
+   "y": 360,
+   "wires": [
+    [
+     "gae4870000000034"
+    ]
+   ],
+   "func": "msg.headers={'content-type':'application/json'}; msg.payload = flow.get('kart') || null; return msg;",
+   "id": "gae4870000000035",
+   "z": "e487c6f806414576"
+  },
+  {
+   "type": "http in",
+   "name": "GET /anons/api/kart",
+   "url": "/anons/api/kart",
+   "method": "get",
+   "upload": false,
+   "swaggerDoc": "",
+   "x": 160,
+   "y": 360,
+   "wires": [
+    [
+     "gae4870000000035"
+    ]
+   ],
+   "id": "gae4870000000036",
+   "z": "e487c6f806414576"
+  }
+ ]
+}

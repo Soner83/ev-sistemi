@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ekran Koruyucu</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #06102a; color: #fff;
+    font-family: "Segoe UI", Roboto, "Noto Sans", sans-serif; cursor: none; }
+  /* Ana ekranla aynı: sarı → pembe → mor → mavi (sol alttan sağ üste) */
+  body { background: radial-gradient(ellipse at 85% 10%, rgba(140,200,255,.24), transparent 45%),
+                     linear-gradient(rgba(10,6,30,.15), rgba(10,6,30,.15)),
+                     linear-gradient(to bottom, rgba(10,6,40,.18), transparent 50%),
+                     linear-gradient(to top right, #d69846 0%, #cd805c 12%, #d64e92 40%, #802ed2 70%, #205cdc 100%); }
+  #sahne { position: absolute; left: 4vw; top: 5vh; right: 4vw; bottom: 5vh; transition: transform 3s ease; }
+
+  .ust { display: flex; align-items: center; gap: 1.2vw; opacity: .9; }
+  .logo { width: 3.4vw; height: 3.4vw; background: #f1ede5; border-radius: .3vw; display: flex; align-items: center; justify-content: center; }
+  .logo svg { width: 2.2vw; height: 2.2vw; }
+  .ust .ad { font-size: 1.5vw; letter-spacing: .12em; }
+  .ust .alt { font-size: 1.05vw; opacity: .7; font-weight: 300; }
+  /* Wi-Fi göstergesi (sadece TV uygulamasında görünür) */
+  #wifi { display: none; align-items: center; gap: .6vw; margin-left: 1.4vw; padding-left: 1.4vw; border-left: 1px solid rgba(255,255,255,.25); height: 3vw; }
+  #wifi svg { width: 2.1vw; height: 2.1vw; }
+  #wifi svg path { fill: none; stroke: #fff; stroke-width: 2.2; stroke-linecap: round; opacity: .22; }
+  #wifi svg circle { fill: #fff; opacity: .22; }
+  #wifi svg .acik { opacity: 1; }
+  #wifi span { font-size: 1.05vw; opacity: .75; font-weight: 300; }
+  #wifi.yok svg path, #wifi.yok svg circle { stroke: #ff8a8a; fill: #ff8a8a; }
+  #wifi.yok svg path { fill: none; }
+
+  .orta { position: absolute; top: 15vh; left: 0; right: 0; display: flex; justify-content: space-between; align-items: flex-start; }
+  #saat { font-size: 13vw; font-weight: 200; line-height: 1; letter-spacing: -.02em; }
+  #saniye { font-size: 3vw; opacity: .55; margin-left: .6vw; vertical-align: top; position: relative; top: 1.6vw; }
+  #tarih { font-size: 2.3vw; font-weight: 300; margin-top: 1.2vh; }
+  #hicri { font-size: 1.4vw; opacity: .65; margin-top: .8vh; font-weight: 300; }
+  .selam { font-size: 2.3vw; opacity: .85; margin-top: 2.6vh; font-weight: 300; }
+  .selam b { display: block; font-size: 2.9vw; font-weight: 600; letter-spacing: .04em; margin-top: .4vh; opacity: 1; }
+
+  .takvim { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); border-radius: 1vw; padding: 1.4vw 2vw; width: 34vw; }
+  .takvim .ay { font-size: 1.5vw; margin-bottom: 1vh; text-align: center; letter-spacing: .05em; }
+  .takvim table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  .takvim th { font-size: .95vw; font-weight: 400; opacity: .55; padding: .4vh 0; }
+  .takvim td { font-size: 1.45vw; text-align: center; padding: 1.15vh 0; font-weight: 300; }
+  .takvim td.bos { opacity: 0; }
+  .takvim td.ht { opacity: .6; }
+  .takvim td.bugun span { display: inline-block; width: 2.3vw; height: 2.3vw; line-height: 2.3vw; border-radius: 50%; background: #fff; color: #0c2456; font-weight: 600; }
+
+  .alt-bant { position: absolute; left: 0; right: 0; bottom: 0; display: flex; gap: 2vw; align-items: stretch; }
+  .kutu { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); border-radius: 1vw; padding: 1.4vw 1.8vw; }
+  /* Sağ sütun: hava ↔ takvim ↔ namaz şeridi arası boşluklar eşit (3vh) */
+  .sag { position: absolute; top: 0; right: 0; bottom: calc(18vh + 3vh); width: 34vw; display: flex; flex-direction: column; gap: 3vh; }
+  .sag .takvim { width: auto; flex: 1; display: flex; flex-direction: column; justify-content: center; }
+  .alt-bant { height: 18vh; }
+  .hava { display: flex; align-items: center; gap: 1.6vw; }
+  .hava .ikon { font-size: 4.6vw; line-height: 1; }
+  .hava .derece { font-size: 4.4vw; font-weight: 200; line-height: 1; }
+  .hava .durum { font-size: 1.35vw; margin-top: .6vh; }
+  .hava .minmax { font-size: 1.1vw; opacity: .7; margin-top: .5vh; }
+  .gunler { display: flex; gap: 1.3vw; margin-left: auto; }
+  .gun { text-align: center; font-size: 1vw; opacity: .85; white-space: nowrap; }
+  .hava .minmax, .hava .durum { white-space: nowrap; }
+  .gun .gi { font-size: 1.9vw; margin: .4vh 0; }
+
+  /* Namaz şeridi sarı zeminin üstünde: koyu yarı saydam kutu + kalın yazı, belirgin olsun */
+  .namaz { flex: 1; background: rgba(12,10,40,.42); border-color: rgba(255,255,255,.22); text-shadow: 0 1px 3px rgba(0,0,0,.45); }
+  .namaz .bas { display: flex; justify-content: space-between; font-size: 1.25vw; opacity: 1; margin-bottom: 1.2vh; font-weight: 500; }
+  .namaz .bas b { font-weight: 700; opacity: 1; }
+  .vakitler { display: flex; justify-content: space-between; }
+  .vakit { text-align: center; flex: 1; padding: .8vh 0; border-radius: .7vw; }
+  .vakit .ad { font-size: 1.1vw; opacity: .95; font-weight: 500; }
+  .vakit .sa { font-size: 2.1vw; font-weight: 500; margin-top: .4vh; }
+  .vakit.sirada { background: rgba(255,255,255,.95); color: #0c2456; text-shadow: none; }
+  .vakit.sirada .ad { opacity: .9; }
+  .vakit.sirada .sa { font-weight: 700; }
+  .vakit.gecti { opacity: .6; }
+  .yok { opacity: .5; font-size: 1.1vw; }
+
+  /* ?tema=koyu — SONER SMART TV ile aynı tema (Oturma Odası TV). Diğer TV'ler etkilenmez. */
+  body.koyu { background: radial-gradient(ellipse 70% 60% at 88% -8%, rgba(255,159,46,.09), transparent 60%),
+                          radial-gradient(ellipse 50% 50% at -8% 108%, rgba(90,169,255,.06), transparent 60%), #0b0b0d; color: #f2f2f4; }
+  body.koyu .logo { background: #202025; border: 1px solid rgba(255,255,255,.12); border-radius: .95vw; }
+  body.koyu .logo svg { width: 1.9vw; height: 1.9vw; }
+  body.koyu .ust .ad { font-weight: 700; letter-spacing: .2em; }
+  body.koyu .ust .ad span { font-weight: 300; color: #9a9aa3; }
+  body.koyu .ust .alt { color: #5e5e66; opacity: 1; letter-spacing: .2em; font-size: .8vw; font-weight: 400; }
+  body.koyu #saat { font-weight: 200; }
+  body.koyu #saniye, body.koyu #hicri { color: #9a9aa3; opacity: 1; }
+  body.koyu .selam b { color: #fff; }
+  body.koyu .kutu, body.koyu .takvim { background: #141417; border: 1px solid rgba(255,255,255,.08); }
+  body.koyu .takvim td.bugun span { background: #ff9f2e; color: #111; }
+  body.koyu .takvim th, body.koyu .takvim td.ht { color: #9a9aa3; opacity: 1; }
+  body.koyu .namaz { background: #141417; border-color: rgba(255,255,255,.08); text-shadow: none; }
+  body.koyu .namaz .bas b, body.koyu #kalan { color: #ff9f2e; }
+  body.koyu .vakit .ad { color: #9a9aa3; opacity: 1; }
+  body.koyu .vakit.sirada { background: #fff; color: #111; }
+  body.koyu .vakit.sirada .ad { color: #555; }
+</style>
+</head>
+<body>
+<div id="sahne">
+  <div class="ust">
+    <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#14406e" stroke-width="2"><path d="M3 11 12 3l9 8v10H3z"/></svg></div>
+    <div><div class="ad" id="tvad">YEMEK ODASI TV'Sİ</div><div class="alt">Akıllı Ev</div></div>
+    <div id="wifi"><svg viewBox="0 0 24 24"><path id="w3" d="M2 9a14 14 0 0 1 20 0"/><path id="w2" d="M5 12.5a9.5 9.5 0 0 1 14 0"/><path id="w1" d="M8.3 16a5 5 0 0 1 7.4 0"/><circle id="w0" cx="12" cy="19.5" r="1.6"/></svg><span id="wifiYazi"></span></div>
+  </div>
+
+  <div class="orta">
+    <div>
+      <div><span id="saat">--:--</span><span id="saniye"></span></div>
+      <div id="tarih"></div>
+      <div id="hicri"></div>
+      <div class="selam">Hoş geldiniz, <b>SONER KARADEMİR</b></div>
+    </div>
+  </div>
+
+  <div class="sag">
+    <div class="kutu hava" id="hava"><div class="yok">Hava durumu yükleniyor…</div></div>
+    <div class="takvim"><div class="ay" id="ayAdi"></div><table id="takvim"></table></div>
+  </div>
+
+  <div class="alt-bant">
+    <div class="kutu namaz">
+      <div class="bas"><span>Namaz Vakitleri · İstanbul</span><span id="kalan"></span></div>
+      <div class="vakitler" id="vakitler"><div class="yok">Yükleniyor…</div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ?ad=... verilirse sol üstteki TV adı değişir (Mi Box: YATAK ODASI TV). Verilmezse Yemek Odası adı kalır.
+(function () { var m = /[?&]ad=([^&]+)/.exec(location.search); if (m) { try { document.getElementById('tvad').textContent = decodeURIComponent(m[1].replace(/\+/g, ' ')).slice(0, 40); } catch (e) {} } })();
+// ?tema=koyu: SONER SMART TV teması (koyu zemin, turuncu vurgu, SONER SMART TV logosu; TV adı alt satırda)
+(function () {
+  if (!/[?&]tema=koyu(&|$)/.test(location.search)) return;
+  document.body.classList.add('koyu');
+  var tv = document.getElementById('tvad'), alt = document.querySelector('.ust .alt');
+  alt.textContent = tv.textContent.replace(/'S[İI]$/, '').replace(/ TV$/, '');
+  tv.innerHTML = 'SONER&nbsp; <span>SMART TV</span>';
+  document.querySelector('.logo').innerHTML = '<svg viewBox="0 0 36 36" fill="none" stroke-linecap="round"><rect x="3" y="7" width="30" height="19" rx="4" stroke="#fff" stroke-width="2.4"/><path d="M13 31h10" stroke="#fff" stroke-width="2.4"/><path d="M21.5 12.5c-1-1-2.2-1.4-3.6-1.4-2 0-3.4 1-3.4 2.6 0 3.4 7.4 1.7 7.4 5.2 0 1.6-1.5 2.7-3.7 2.7-1.6 0-3-.6-3.9-1.6" stroke="#ff9f2e" stroke-width="2.4"/></svg>';
+})();
+var LAT = 40.9, LON = 29.3;
+var AYLAR = ['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+var GUNLER = ['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];
+var KISA = ['Paz','Pzt','Sal','Çar','Per','Cum','Cmt'];
+var VAKIT = [['Fajr','İmsak'],['Sunrise','Güneş'],['Dhuhr','Öğle'],['Asr','İkindi'],['Maghrib','Akşam'],['Isha','Yatsı']];
+var HICRI_AY = ['Muharrem','Safer','Rebiülevvel','Rebiülahir','Cemaziyelevvel','Cemaziyelahir','Recep','Şaban','Ramazan','Şevval','Zilkade','Zilhicce'];
+
+function iki(n) { return (n < 10 ? '0' : '') + n; }
+function el(id) { return document.getElementById(id); }
+function sakla(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+function oku(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
+function gunAnahtari(d) { return d.getFullYear() + '-' + iki(d.getMonth() + 1) + '-' + iki(d.getDate()); }
+
+// --- Saat ve tarih
+var sonGun = '';
+function saatGuncelle() {
+  var d = new Date();
+  el('saat').textContent = iki(d.getHours()) + ':' + iki(d.getMinutes());
+  el('saniye').textContent = iki(d.getSeconds());
+  var g = gunAnahtari(d);
+  if (g !== sonGun) {
+    sonGun = g;
+    el('tarih').textContent = d.getDate() + ' ' + AYLAR[d.getMonth()] + ' ' + d.getFullYear() + ', ' + GUNLER[d.getDay()];
+    takvimCiz(d);
+    namazYukle();
+  }
+  vakitIsaretle();
+}
+
+// --- Aylık takvim (Pazartesi ile başlar)
+function takvimCiz(d) {
+  el('ayAdi').textContent = AYLAR[d.getMonth()] + ' ' + d.getFullYear();
+  var ilk = new Date(d.getFullYear(), d.getMonth(), 1);
+  var gunSay = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+  var bas = (ilk.getDay() + 6) % 7;
+  var h = '<tr>';
+  for (var i = 1; i <= 7; i++) h += '<th>' + KISA[i % 7] + '</th>';
+  h += '</tr><tr>';
+  for (var b = 0; b < bas; b++) h += '<td class="bos">.</td>';
+  for (var gun = 1; gun <= gunSay; gun++) {
+    var hucre = (bas + gun - 1) % 7;
+    if (hucre === 0 && gun !== 1) h += '</tr><tr>';
+    var cls = gun === d.getDate() ? 'bugun' : (hucre >= 5 ? 'ht' : '');
+    h += '<td class="' + cls + '"><span>' + gun + '</span></td>';
+  }
+  h += '</tr>';
+  el('takvim').innerHTML = h;
+}
+
+// --- Hava durumu (Open-Meteo, 30 dk'da bir)
+var KOD = {0:['☀️','Açık'],1:['🌤️','Az bulutlu'],2:['⛅','Parçalı bulutlu'],3:['☁️','Kapalı'],45:['🌫️','Sisli'],48:['🌫️','Kırağılı sis'],
+  51:['🌦️','Hafif çisenti'],53:['🌦️','Çisenti'],55:['🌧️','Yoğun çisenti'],56:['🌧️','Dondurucu çisenti'],57:['🌧️','Dondurucu çisenti'],
+  61:['🌦️','Hafif yağmur'],63:['🌧️','Yağmurlu'],65:['🌧️','Şiddetli yağmur'],66:['🌧️','Dondurucu yağmur'],67:['🌧️','Dondurucu yağmur'],
+  71:['🌨️','Hafif kar'],73:['🌨️','Karlı'],75:['❄️','Yoğun kar'],77:['🌨️','Kar taneleri'],80:['🌦️','Sağanak'],81:['🌧️','Sağanak'],82:['⛈️','Şiddetli sağanak'],
+  85:['🌨️','Kar sağanağı'],86:['❄️','Yoğun kar sağanağı'],95:['⛈️','Gök gürültülü'],96:['⛈️','Dolu ihtimali'],99:['⛈️','Dolu']};
+function kod(k) { return KOD[k] || ['🌡️', '']; }
+function havaCiz(j) {
+  if (!j || !j.current) return;
+  var c = j.current, dl = j.daily, k = kod(c.weather_code);
+  var h = '<div class="ikon">' + k[0] + '</div><div><div class="derece">' + Math.round(c.temperature_2m) + '°</div>' +
+    '<div class="durum">' + k[1] + '</div><div class="minmax">↑ ' + Math.round(dl.temperature_2m_max[0]) + '°  ↓ ' + Math.round(dl.temperature_2m_min[0]) + '°</div></div><div class="gunler">';
+  for (var i = 1; i <= 3 && i < dl.time.length; i++) {
+    var t = new Date(dl.time[i] + 'T12:00:00');
+    h += '<div class="gun">' + KISA[t.getDay()] + '<div class="gi">' + kod(dl.weather_code[i])[0] + '</div>' + Math.round(dl.temperature_2m_max[i]) + '° / ' + Math.round(dl.temperature_2m_min[i]) + '°</div>';
+  }
+  el('hava').innerHTML = h + '</div>';
+}
+function havaYukle() {
+  var u = 'https://api.open-meteo.com/v1/forecast?latitude=' + LAT + '&longitude=' + LON +
+    '&timezone=Europe%2FIstanbul&forecast_days=4&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min';
+  fetch(u).then(function (r) { return r.json(); }).then(function (j) { sakla('hava', j); havaCiz(j); }).catch(function () {});
+}
+
+// --- Namaz vakitleri (Diyanet yöntemi, günde bir)
+var vakitler = null;
+function namazCiz(v) {
+  vakitler = v;
+  if (!v) return;
+  var h = '';
+  for (var i = 0; i < VAKIT.length; i++) h += '<div class="vakit" id="v' + i + '"><div class="ad">' + VAKIT[i][1] + '</div><div class="sa">' + v.t[VAKIT[i][0]] + '</div></div>';
+  el('vakitler').innerHTML = h;
+  if (v.h) el('hicri').textContent = v.h;
+  vakitIsaretle();
+}
+function namazYukle() {
+  var bugun = gunAnahtari(new Date());
+  var c = oku('namaz');
+  if (c && c.gun === bugun) { namazCiz(c); return; }
+  var d = new Date();
+  var u = 'https://api.aladhan.com/v1/timings/' + iki(d.getDate()) + '-' + iki(d.getMonth() + 1) + '-' + d.getFullYear() +
+    '?latitude=' + LAT + '&longitude=' + LON + '&method=13';
+  fetch(u).then(function (r) { return r.json(); }).then(function (j) {
+    var t = {}, x = j.data.timings;
+    for (var i = 0; i < VAKIT.length; i++) t[VAKIT[i][0]] = String(x[VAKIT[i][0]]).substr(0, 5);
+    var hj = j.data.date.hijri, hs = '';
+    if (hj) hs = hj.day + ' ' + (HICRI_AY[hj.month.number - 1] || hj.month.en) + ' ' + hj.year;
+    var v = { gun: bugun, t: t, h: hs };
+    sakla('namaz', v); namazCiz(v);
+  }).catch(function () { if (c) namazCiz(c); else setTimeout(namazYukle, 60000); });
+}
+function dk(s) { var p = s.split(':'); return +p[0] * 60 + +p[1]; }
+function vakitIsaretle() {
+  if (!vakitler || !el('v0')) return;
+  var d = new Date(), simdi = d.getHours() * 60 + d.getMinutes(), sira = -1;
+  for (var i = 0; i < VAKIT.length; i++) {
+    var e = el('v' + i), m = dk(vakitler.t[VAKIT[i][0]]);
+    e.className = 'vakit' + (m <= simdi ? ' gecti' : '');
+    if (sira < 0 && m > simdi) sira = i;
+  }
+  var hedef, ad;
+  if (sira >= 0) { el('v' + sira).className = 'vakit sirada'; hedef = dk(vakitler.t[VAKIT[sira][0]]); ad = VAKIT[sira][1]; }
+  else { hedef = dk(vakitler.t.Fajr) + 1440; ad = 'İmsak'; }
+  var fark = hedef - simdi;
+  el('kalan').innerHTML = ad + ' vaktine <b>' + (fark >= 60 ? Math.floor(fark / 60) + ' sa ' : '') + (fark % 60) + ' dk</b>';
+}
+
+// --- Ekran yanmasın diye içerik her dakika biraz kayar
+var adim = 0;
+function kaydir() {
+  adim++;
+  var x = Math.round(Math.sin(adim * 0.7) * 12), y = Math.round(Math.cos(adim * 0.5) * 10);
+  el('sahne').style.transform = 'translate(' + x + 'px,' + y + 'px)';
+}
+
+// --- Wi-Fi göstergesi: TV uygulaması "TV.wifi()" verir (0-4, bağlı değilse -1).
+// Tarayıcıda denemek için adrese ?wifi=3 eklenebilir.
+var wifiDeneme = /[?&]wifi=(-?\d)/.exec(location.search);
+function wifiGuncelle() {
+  var s;
+  if (window.TV && TV.wifi) { try { s = TV.wifi(); } catch (e) { return; } }
+  else if (wifiDeneme) s = +wifiDeneme[1];
+  else return;
+  var w = el('wifi');
+  w.style.display = 'flex';
+  w.className = s < 0 ? 'yok' : '';
+  // 5 seviye (0-4) → 4 parça: nokta + 3 yay
+  var yanan = s < 0 ? 0 : (s === 0 ? 1 : s);
+  for (var i = 0; i < 4; i++) el('w' + i).setAttribute('class', i < yanan ? 'acik' : '');
+  el('wifiYazi').textContent = s < 0 ? 'Bağlantı yok' : ['Çok zayıf', 'Zayıf', 'Orta', 'İyi', 'Çok iyi'][s];
+}
+
+havaCiz(oku('hava'));
+wifiGuncelle();
+setInterval(wifiGuncelle, 10000);
+saatGuncelle();
+setInterval(saatGuncelle, 1000);
+havaYukle();
+setInterval(havaYukle, 30 * 60 * 1000);
+setInterval(kaydir, 60 * 1000);
+</script>
+</body>
+</html>

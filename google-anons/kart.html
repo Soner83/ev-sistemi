@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Anons</title>
+<link rel="apple-touch-icon" href="/anons/ikon.png"><link rel="icon" href="/anons/ikon.png">
+<meta name="apple-mobile-web-app-title" content="Anons"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#3a2a4a">
+<style>
+:root{--bg:rgba(255,255,255,.3);--fg:#fff;--soluk:rgba(255,255,255,.85);--satir:rgba(255,255,255,.14);--satirOn:rgba(255,255,255,.26);--turuncu:#ff8a1f;--yesil:#2fd98c;--kirmizi:#ff4d4d;--font:"Segoe UI",Roboto,system-ui,sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:transparent}
+body{margin:0;height:100vh;overflow:hidden;background:var(--bg);border-radius:14px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28);color:var(--fg);font-family:var(--font);display:flex;flex-direction:column;gap:8px;padding:12px 14px}
+@media (display-mode:browser){}
+.bas{display:flex;align-items:center;gap:10px}
+.ikon{width:40px;height:40px;border-radius:50%;background:var(--turuncu);display:flex;align-items:center;justify-content:center;flex:none;box-shadow:0 0 14px rgba(255,138,31,.45)}
+.ikon svg{width:22px;height:22px}
+.baslik{font-size:17px;font-weight:700;letter-spacing:.3px}
+.durum{font-size:13px;color:var(--soluk);flex:1;min-width:0;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ses{display:flex;align-items:center;gap:4px;flex:none}
+.ses button{font:inherit;color:#fff;border:0;border-radius:9px;background:var(--satir);width:34px;height:32px;display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;transition:transform .08s}
+.ses button svg{width:20px;height:20px;fill:#fff}
+.ses span{font-size:13px;min-width:30px;text-align:center;color:var(--soluk)}
+button.bas-an{transform:scale(.92);filter:brightness(1.2)}
+.tel .ses button{width:46px;height:42px;border-radius:12px}.tel .ses span{font-size:16px;min-width:40px}
+.hedef{display:flex;gap:6px}
+.hedef button,.hazir button{font:inherit;color:#fff;border:0;border-radius:10px;background:var(--satir);padding:8px 10px;font-size:14px;cursor:pointer}
+.hedef button{flex:1;font-weight:600}
+.hedef button.sec{background:var(--turuncu)}
+.hazir{display:grid;grid-template-columns:1fr 1fr;gap:6px;overflow:hidden;flex:1;align-content:start}
+.hazir button{padding:7px 6px;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hazir button:active,.hedef button:active{background:var(--satirOn)}
+.yaz{display:flex;gap:6px;margin-top:auto}
+.yaz input{flex:1;min-width:0;font:inherit;font-size:15px;color:#fff;background:rgba(0,0,0,.18);border:1px solid rgba(255,255,255,.3);border-radius:10px;padding:9px 10px;outline:none}
+.yaz input::placeholder{color:rgba(255,255,255,.7)}
+.yaz button{font:inherit;font-weight:700;font-size:15px;color:#fff;border:0;border-radius:10px;background:var(--turuncu);padding:0 16px;cursor:pointer}
+.yaz button.mesgul,.hazir button.mesgul{filter:brightness(.85)}
+.ok{color:var(--yesil)}.hata{color:#ffd0d0}
+/* telefon kısayolu (/anons): tam ekran, büyük düğmeler */
+html.tel{background:linear-gradient(160deg,#3a2a4a 0%,#5b3f6e 35%,#2f5d82 100%) fixed;min-height:100%}
+.tel body{height:auto;min-height:100vh;min-height:100dvh;border-radius:0;box-shadow:none;background:transparent;padding:calc(18px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom));gap:16px;overflow:auto}
+.tel .ikon{width:52px;height:52px}.tel .ikon svg{width:28px;height:28px}
+.tel .baslik{font-size:24px}.tel .durum{font-size:16px}
+.tel .hedef button{padding:16px 8px;font-size:18px;border-radius:14px}
+.tel .hazir{flex:none;gap:10px}
+.tel .hazir button{padding:20px 8px;font-size:18px;border-radius:14px}
+.tel .yaz{margin-top:8px}
+.tel .yaz input{font-size:18px;padding:16px 14px;border-radius:14px}
+.tel .yaz button{font-size:18px;padding:0 22px;border-radius:14px}
+/* küçük kart (6×2): hazır mesajlar tek satır, hedef gizli */
+@media (max-height:200px){body{padding:8px 10px;gap:6px}.hedef{display:none}.ikon{width:30px;height:30px}.ikon svg{width:16px;height:16px}.baslik{font-size:15px}.hazir{grid-template-columns:repeat(3,1fr)}.hazir button:nth-child(n+4){display:none}.hazir button{padding:5px 6px;font-size:13px}.yaz input{padding:6px 8px}}
+</style></head>
+<body>
+<div class="bas">
+  <div class="ikon"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10v4h4l5 4V6L7 10H3z" fill="#fff"/><path d="M16 9a4 4 0 0 1 0 6"/><path d="M19 6a8 8 0 0 1 0 12"/></svg></div>
+  <div class="baslik">ANONS ET</div>
+  <div class="durum" id="durum"></div>
+  <div class="ses"><button type="button" data-s="ses-" title="Sesi kıs"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9H3zM15 11h6v2h-6z"/></svg></button><span id="sesD"></span><button type="button" data-s="ses+" title="Sesi aç"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9H3zM17 8h2v3h3v2h-3v3h-2v-3h-3v-2h3z"/></svg></button></div>
+</div>
+<div class="hedef" id="hedef">
+  <button data-h="hepsi" class="sec">Hepsi</button><button data-h="ust">Üst Kat</button><button data-h="alt">Alt Kat</button>
+</div>
+<div class="hazir" id="hazir"></div>
+<form class="yaz" id="form"><input id="metin" maxlength="180" placeholder="Mesaj yazın…" autocomplete="off"><button id="gonder" type="submit">Gönder</button></form>
+<script>
+const HAZIR = ['Yemek hazır', 'Sofraya buyurun', 'Kapıya bakın', 'Yukarı gelin', 'Uyku vakti', 'Çıkıyoruz'];
+let hedef = 'hepsi', mesgul = false;
+const $ = (id) => document.getElementById(id);
+const durum = (t, c) => { const d = $('durum'); d.textContent = t; d.className = 'durum ' + (c || ''); };
+// Ses: seçili yere göre (Hepsi = iki hoparlör). Müzik kartıyla aynı adres.
+let ses = {}, sesKilit = 0;
+const sesYaz = () => { const v = ses[hedef]; $('sesD').textContent = v != null ? '%' + v : ''; };
+async function sesOku() {
+  const h = hedef;
+  try { const j = await (await fetch('/muzik/api/durum?h=' + h, { cache: 'no-store' })).json(); if (Date.now() > sesKilit && h === hedef && j.durum) { ses[h] = j.durum.ses; sesYaz(); } } catch (e) {}
+}
+const dokun = (b) => { b.classList.add('bas-an'); setTimeout(() => b.classList.remove('bas-an'), 160); };
+document.querySelectorAll('[data-s]').forEach((b) => b.onclick = async () => {
+  dokun(b); const k = b.dataset.s, h = hedef;
+  if (ses[h] != null) { ses[h] = Math.max(0, Math.min(100, ses[h] + (k === 'ses+' ? 5 : -5))); sesYaz(); }
+  sesKilit = Date.now() + 6000;
+  try { const j = await (await fetch('/muzik/api/komut', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ hedef: h, komut: k }) })).json();
+    if (j.ok && j.ses != null && h === hedef) { ses[h] = j.ses; sesYaz(); } else if (!j.ok) durum('✕ ' + (j.hata || 'ses'), 'hata');
+  } catch (e) { durum('✕ bağlantı yok', 'hata'); }
+});
+document.querySelectorAll('#hedef button').forEach((b) => b.onclick = () => {
+  dokun(b); hedef = b.dataset.h; document.querySelectorAll('#hedef button').forEach((x) => x.classList.toggle('sec', x === b));
+  sesKilit = 0; sesYaz(); sesOku();
+});
+sesOku(); setInterval(() => { if (!document.hidden) sesOku(); }, 10000);
+const hz = $('hazir');
+HAZIR.forEach((m) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = m; b.onclick = () => gonder(m); hz.appendChild(b); });
+async function gonder(metin) {
+  metin = String(metin || '').trim();
+  if (!metin || mesgul) return;
+  mesgul = true; document.querySelectorAll('.hazir button,.yaz button').forEach((b) => b.classList.add('mesgul'));
+  durum('Gönderiliyor…');
+  try {
+    const r = await fetch('/anons/api/gonder', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ metin, hedef }) });
+    const j = await r.json();
+    const tamam = (j.sonuc || []).filter((s) => s.ok).length, hepsi = (j.sonuc || []).length;
+    if (j.ok) { durum('✓ ' + (hepsi > 1 ? tamam + '/' + hepsi + ' hoparlör' : 'Gönderildi'), 'ok'); $('metin').value = ''; }
+    else durum('✕ ' + (j.hata || (tamam + '/' + hepsi + ' hoparlör')), 'hata');
+  } catch (e) { durum('✕ bağlantı yok', 'hata'); }
+  mesgul = false; document.querySelectorAll('.hazir button,.yaz button').forEach((b) => b.classList.remove('mesgul'));
+  setTimeout(() => { if (!mesgul) durum(''); }, 8000);
+}
+$('form').onsubmit = (e) => { e.preventDefault(); $('metin').blur(); gonder($('metin').value); };
+</script>
+</body></html>

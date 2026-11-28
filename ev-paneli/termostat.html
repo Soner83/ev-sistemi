@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cosa Termostat</title>
+<style>
+/* iHost Cast kartı (4×4 ≈ 292×296). Renk: Cast anahtar kutusuyla aynı. Veri: Cosa köprüsü (Homebridge, :8765) → Node-RED /panel/api/termostat */
+:root{--bg:linear-gradient(180deg,#7797ad,#7fa1b8);--card:rgba(255,255,255,.12);--line:rgba(255,255,255,.16);--fg:#fff;--muted:#d3dde7;--amber:#ffb547;--font:"Segoe UI",Roboto,system-ui,sans-serif}
+*{box-sizing:border-box}
+html{background:transparent}
+html,body{margin:0;height:100%;color:var(--fg);font-family:var(--font);overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);border-radius:12px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+.w{height:100%;display:flex;flex-direction:column;justify-content:space-between;padding:10px 12px;gap:6px}
+.top{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:700;letter-spacing:.3px}
+.top span{font-weight:600;color:var(--fg);font-size:15px}
+.oda{text-align:center;font-size:15px;font-weight:600;color:var(--fg)}
+.oda b{display:block;color:var(--fg);font-size:30px;font-weight:400;line-height:1.1}
+.ayar{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px}
+.btn{width:26%;max-width:62px;flex:none;aspect-ratio:1;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.18);color:#fff;font-size:34px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation}
+.btn:active{background:rgba(255,255,255,.35)}
+.btn:disabled{opacity:.35}
+.hedef{text-align:center;flex:1}
+.hedef small{display:block;font-size:15px;font-weight:600;color:var(--fg);white-space:nowrap}
+.hedef b{font-size:36px;font-weight:600}
+.hedef.bekle b{color:var(--amber)}
+.alt{display:flex;justify-content:space-between;align-items:baseline;font-size:15px;font-weight:600;color:var(--fg)}.alt #durum{font-size:12px;font-weight:400;color:var(--muted)}
+.alt .on{color:var(--amber);font-weight:600}
+/* AÇ/KAPA: −/+ ile aynı yuvarlak tuş, bir tık küçük, üst satırın tam ortasında */
+.top{position:relative;min-height:58px}
+#durum.acikyazi{color:var(--amber);font-weight:700}
+.alt #durum{font-weight:700;font-size:14px}
+.guc{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:58px;height:58px;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.18);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation}
+.guc svg{width:55%;height:55%;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
+.guc:active{background:rgba(255,255,255,.35)}
+.guc.acik{background:var(--amber);border-color:var(--amber);color:#3a2600}
+.guc.bekle{opacity:.6}
+.guc:disabled{opacity:.35}
+/* Küçük kare (2×2 ≈ 134×136): başlık/oda tek satır, tuşlar hedefin altında yan yana */
+@media (max-width:200px),(max-height:200px){
+  .w{padding:6px 7px;gap:3px}
+  .top{font-size:11px}.top span{font-size:11.5px}
+  .oda{font-size:10.5px;white-space:nowrap}.oda b{display:inline;font-size:13px;margin-left:3px}
+  .ayar{flex-wrap:wrap;padding:4px;gap:4px;border-radius:9px}
+  .hedef{order:-1;flex-basis:100%}.hedef small{display:none}.hedef b{font-size:24px}
+  .btn{flex:1;width:auto;max-width:none;aspect-ratio:auto;height:30px;border-radius:9px;font-size:22px}
+  .alt{font-size:11px}.alt #durum{font-size:9px}
+  .top{min-height:26px}.top>span{display:none}.guc{width:26px;height:26px}
+}
+</style>
+<link rel="stylesheet" href="/tema/kart.css">
+</head>
+<body>
+<div class="w">
+  <div class="top">🔥 KOMBİ <button class="guc" id="guc" aria-label="Isıtmayı aç/kapat" disabled><svg viewBox="0 0 24 24"><path d="M12 3v8"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg></button><span id="mod">Nem …</span></div>
+  <div class="oda">Oda Sıcaklığı<b id="oda">--°</b></div>
+  <div class="ayar">
+    <button class="btn" id="eksi" aria-label="Azalt">−</button>
+    <div class="hedef" id="hk"><small>Hedef Sıcaklık</small><b id="hedef">--°</b></div>
+    <button class="btn" id="arti" aria-label="Arttır">+</button>
+  </div>
+  <div class="alt"><span id="kombi">Kombi: …</span><span id="durum"></span></div>
+</div>
+<script>
+const $ = (i) => document.getElementById(i);
+const MODLAR = { home: 'Ev', away: 'Dışarı', sleep: 'Uyku', custom: 'Özel', frozen: 'Kapalı' };
+let hedef = null, bekleyen = null, zaman = null, kilit = false;
+let gucAcik = null, gucBekle = null;
+function gucCiz(acik, kontrol) {
+  gucAcik = acik;
+  const b = $('guc'); b.classList.toggle('acik', acik); b.disabled = !kontrol; b.setAttribute('aria-pressed', acik ? 'true' : 'false');
+  $('durum').classList.toggle('acikyazi', acik);
+}
+const yaz = (v) => (Math.round(v * 10) / 10).toFixed(1).replace('.', ',') + '°';
+
+function goster(d) {
+  if (!d || !d.ok) return;
+  $('oda').textContent = typeof d.sicaklik === 'number' ? yaz(d.sicaklik) : '--°';
+  $('mod').textContent = typeof d.nem === 'number' ? 'Nem %' + Math.round(d.nem) : 'Nem --';
+  $('kombi').innerHTML = 'Kombi: ' + (d.kombi ? '<span class="on">yanıyor</span>' : 'beklemede');
+  const kapali = !d.kontrol || !['home', 'away', 'sleep', 'custom'].includes(d.secenek);
+  $('eksi').disabled = $('arti').disabled = kapali;
+  // AÇ/KAPA: açık = Ev/Dışarı/Uyku/Özel, kapalı = donma koruma (frozen). Dokununca ekran hemen değişir;
+  // köprü eski durumu bildirirse 30 sn boyunca yeni (istenen) durum gösterilmeye devam eder.
+  let acik = d.secenek !== 'frozen';
+  if (gucBekle) {
+    if (acik === gucBekle.acik || Date.now() > gucBekle.son) gucBekle = null;
+    else acik = gucBekle.acik;
+  }
+  gucCiz(acik, d.kontrol);
+  if (!d.kontrol) $('durum').textContent = 'kontrol kapalı';
+  else if (!kilit) $('durum').textContent = acik ? 'AÇIK' : 'KAPALI';
+  if (bekleyen === null) { hedef = d.hedef; $('hedef').textContent = yaz(hedef); $('hk').classList.remove('bekle'); }
+}
+
+async function oku() {
+  if (kilit || bekleyen !== null) return;
+  try { goster(await (await fetch('/panel/api/termostat', { cache: 'no-store' })).json()); }
+  catch { $('durum').textContent = 'bağlantı yok'; }
+}
+
+async function gonder() {
+  const v = bekleyen; kilit = true; $('durum').textContent = 'gönderiliyor…';
+  try {
+    const r = await fetch('/panel/api/termostat/hedef', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ hedef: v }) });
+    const d = await r.json();
+    if (!r.ok || !d.ok) throw new Error(d.hata || 'hata');
+    bekleyen = null; goster(d); $('durum').textContent = 'kaydedildi';
+    setTimeout(() => { if ($('durum').textContent === 'kaydedildi') $('durum').textContent = ''; }, 2500);
+  } catch (e) {
+    bekleyen = null; $('durum').textContent = 'olmadı: ' + e.message; oku();
+  } finally { kilit = false; }
+}
+
+function degistir(adim) {
+  if (hedef === null || kilit) return;
+  const yeni = Math.min(32, Math.max(5, Math.round(((bekleyen ?? hedef) + adim) * 10) / 10));
+  bekleyen = yeni; $('hedef').textContent = yaz(yeni); $('hk').classList.add('bekle'); $('durum').textContent = '';
+  clearTimeout(zaman); zaman = setTimeout(gonder, 1500); // art arda basışları tek seferde gönder
+}
+
+// AÇ/KAPA: tek dokunuşta doğrudan gönderir (turuncu = açık, şeffaf = kapalı).
+$('guc').addEventListener('click', async () => {
+  if (gucAcik === null || kilit) return;
+  const onceki = gucAcik, istenen = !gucAcik;
+  gucCiz(istenen, true); $('durum').textContent = istenen ? 'AÇIK' : 'KAPALI'; // ekranı beklemeden hemen değiştir
+  gucBekle = { acik: istenen, son: Date.now() + 30000 }; kilit = true;
+  try {
+    const r = await fetch('/panel/api/termostat/guc', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ acik: istenen }) });
+    const d = await r.json();
+    if (!r.ok || !d.ok) throw new Error(d.hata || 'hata');
+  } catch (e) { gucBekle = null; gucCiz(onceki, true); $('durum').textContent = 'olmadı: ' + e.message; }
+  finally { kilit = false; }
+});
+$('eksi').addEventListener('click', () => degistir(-0.1));
+$('arti').addEventListener('click', () => degistir(0.1));
+oku(); setInterval(oku, 2000); // köprü önbelleğini 2 sn'de bir sorar (yerel, hafif); köprü aç/kapa sonrası önbelleği hemen yeniler
+</script>
+</body>
+</html>

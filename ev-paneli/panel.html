@@ -1,0 +1,476 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d1014">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SONER SMART HOME">
+<link rel="apple-touch-icon" href="/panel/ikon.png">
+<title>Ev Paneli</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=Manrope:wght@400;500;600;700&display=swap">
+<style>
+/* Ev Paneli — tablet yatay: solda saat/hava/iklim/kısayollar, sağda oda oda cihazlar. Tek koyu tema. */
+:root{
+  color-scheme:dark;
+  --bg:#0d1014; --bg-2:#12161c; --card:#181d24; --card-hi:#1f262f; --line:#2a323d;
+  --fg:#eef1f5; --muted:#8a95a5; --dim:#5b6575;
+  --amber:#ffb547; --amber-soft:#ffd99a; --amber-glow:rgba(255,181,71,.45);
+  --cool:#7cc4ff; --mint:#5fd6a4; --rose:#ff7a7a;
+  --font-display:"Outfit",ui-sans-serif,system-ui,"Segoe UI",Roboto,sans-serif;
+  --font-body:"Manrope",ui-sans-serif,system-ui,"Segoe UI",Roboto,sans-serif;
+  --r-lg:22px; --r-md:16px;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{
+  margin:0;background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:15px;
+  background-image:radial-gradient(1200px 600px at 85% -10%,rgba(255,181,71,.07),transparent 60%),radial-gradient(900px 500px at -10% 110%,rgba(124,196,255,.06),transparent 60%);
+  background-attachment:fixed;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;
+}
+.app{display:grid;grid-template-columns:320px minmax(0,1fr);gap:22px;
+  padding:22px max(16px,env(safe-area-inset-right)) 40px max(16px,env(safe-area-inset-left));max-width:1500px;margin:0 auto}
+@media (max-width:980px){.app{grid-template-columns:minmax(0,1fr)}}
+.side{display:flex;flex-direction:column;gap:16px;min-width:0}
+@media (min-width:981px){.side{position:sticky;top:22px;align-self:start}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);padding:20px}
+.clock{font-family:var(--font-display);font-weight:300;font-size:76px;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.clock .sec{font-size:26px;color:var(--dim);margin-left:4px}
+.date{margin-top:8px;color:var(--muted);font-size:16px}
+.weather{display:flex;align-items:center;gap:16px;margin-top:18px;padding-top:18px;border-top:1px solid var(--line)}
+.weather .wi{width:52px;height:52px;flex:none;color:var(--amber)}
+.w-temp{font-family:var(--font-display);font-size:38px;font-weight:500;line-height:1}
+.w-desc{color:var(--muted);font-size:13px;margin-top:4px}
+.forecast{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:14px;text-align:center;font-size:12px;color:var(--muted)}
+.forecast b{display:block;color:var(--fg);font-family:var(--font-display);font-size:16px;font-weight:500;margin-top:2px}
+.forecast small{color:var(--dim)}
+.lbl{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted)}
+.climate{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.climate .stat{background:var(--bg-2);border-radius:var(--r-md);padding:14px}
+.stat .v{font-family:var(--font-display);font-size:30px;font-weight:500;margin-top:6px;font-variant-numeric:tabular-nums}
+.stat .v small{font-size:15px;color:var(--muted);margin-left:2px}
+.row2{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;font-size:12px;font-weight:600;background:var(--bg-2);color:var(--muted);white-space:nowrap}
+.pill .dot{width:7px;height:7px;border-radius:50%;background:currentColor}
+.pill.ok{color:var(--mint);background:rgba(95,214,164,.12)}
+.pill.warm{color:var(--amber);background:rgba(255,181,71,.12)}
+.pill.bad{color:var(--rose);background:rgba(255,122,122,.12)}
+.scenes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.scene{font:inherit;font-weight:600;font-size:13px;color:var(--fg);background:var(--bg-2);border:1px solid var(--line);border-radius:14px;padding:12px;min-height:52px;text-align:left;cursor:pointer;display:flex;align-items:center;gap:10px;transition:background .2s,border-color .2s,transform .1s}
+.scene:active{transform:scale(.97);border-color:var(--amber);background:rgba(255,181,71,.1)}
+.scene svg{width:20px;height:20px;flex:none;color:var(--muted)}
+button:focus-visible{outline:2px solid var(--cool);outline-offset:2px}
+
+.main{min-width:0;display:flex;flex-direction:column;gap:18px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.greet{font-family:var(--font-display);font-size:28px;font-weight:600;letter-spacing:-.01em}
+.summary{color:var(--muted);font-size:14px;margin-top:4px}
+.summary b{color:var(--amber);font-weight:700}
+.all-off{font:inherit;font-weight:600;font-size:14px;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:12px 18px;cursor:pointer;display:flex;gap:8px;align-items:center;min-height:48px}
+.all-off svg{width:18px;height:18px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{font:inherit;font-weight:600;font-size:14px;white-space:nowrap;color:var(--muted);background:transparent;border:1px solid var(--line);border-radius:999px;padding:10px 16px;cursor:pointer;min-height:44px;display:flex;gap:8px;align-items:center}
+.chip .n{font-size:11px;background:var(--bg-2);color:var(--muted);border-radius:999px;padding:2px 7px}
+.chip .n.on{background:rgba(255,181,71,.16);color:var(--amber)}
+.chip[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+#rooms{display:flex;flex-direction:column;gap:26px}
+.room{display:flex;flex-direction:column;gap:12px}
+.room-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:0 4px}
+.room-h h2{margin:0;font-family:var(--font-display);font-weight:500;font-size:20px}
+.room-h .meta{font-size:13px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:12px}
+
+.card{position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);padding:16px;min-height:150px;display:flex;flex-direction:column;gap:10px;cursor:pointer;text-align:left;font:inherit;color:inherit;transition:background .25s,border-color .25s,box-shadow .25s,transform .1s,opacity .2s}
+button.card:active{transform:scale(.98)}
+.card.wide{grid-column:span 2}
+@media (max-width:420px){.card.wide{grid-column:span 1}.grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}}
+.card.busy{opacity:.7}
+.card.offline{opacity:.45;cursor:not-allowed}
+.card .top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.ico{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:var(--bg-2);color:var(--dim);transition:all .3s;flex:none}
+.ico svg{width:30px;height:30px}
+.name{font-weight:700;font-size:15px;line-height:1.25;margin-top:auto;overflow-wrap:anywhere}
+.state{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.toggle{width:46px;height:28px;border-radius:999px;background:var(--line);position:relative;flex:none;transition:background .25s;border:0;padding:0;cursor:pointer}
+.toggle::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--muted);transition:transform .25s,background .25s}
+.card.on{background:linear-gradient(160deg,#2b2417 0%,var(--card-hi) 70%);border-color:rgba(255,181,71,.45);box-shadow:0 10px 40px -18px var(--amber-glow)}
+.card.on .ico{background:rgba(255,181,71,.16);color:var(--amber);box-shadow:0 0 26px 2px var(--amber-glow)}
+.card.on .ico svg{filter:drop-shadow(0 0 6px var(--amber))}
+.card.on .state{color:var(--amber-soft)}
+.card.on .toggle{background:var(--amber)}
+.card.on .toggle::after{transform:translateX(18px);background:#1a1408}
+.card.on.cool{background:linear-gradient(160deg,#16242f 0%,var(--card-hi) 70%);border-color:rgba(124,196,255,.45);box-shadow:0 10px 40px -18px rgba(124,196,255,.5)}
+.card.on.cool .ico{background:rgba(124,196,255,.14);color:var(--cool);box-shadow:0 0 26px 2px rgba(124,196,255,.35)}
+.card.on.cool .ico svg{filter:drop-shadow(0 0 6px var(--cool))}
+.card.on.cool .state{color:var(--cool)}
+.card.on.cool .toggle{background:var(--cool)}
+.card.on.cool .ico.spin svg{animation:spin 1.4s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.dim{display:flex;align-items:center;gap:10px;margin-top:4px}
+.dim input{flex:1;min-width:0;-webkit-appearance:none;appearance:none;height:34px;background:transparent;cursor:pointer}
+.dim input::-webkit-slider-runnable-track{height:10px;border-radius:999px;background:linear-gradient(90deg,var(--amber) var(--p),var(--line) var(--p))}
+.dim input::-moz-range-track{height:10px;border-radius:999px;background:linear-gradient(90deg,var(--amber) var(--p),var(--line) var(--p))}
+.dim input::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:#fff7e8;margin-top:-8px;box-shadow:0 0 0 4px rgba(255,181,71,.3),0 2px 8px rgba(0,0,0,.5)}
+.dim input::-moz-range-thumb{width:26px;height:26px;border:0;border-radius:50%;background:#fff7e8;box-shadow:0 0 0 4px rgba(255,181,71,.3)}
+.card:not(.on) .dim input{opacity:.45}
+.dim .pct{font-family:var(--font-display);font-weight:500;font-size:18px;width:50px;text-align:right;font-variant-numeric:tabular-nums}
+.minis{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:2px}
+.mini{font:inherit;font-weight:600;font-size:13px;color:var(--muted);background:var(--bg-2);border:1px solid var(--line);border-radius:12px;padding:10px;min-height:46px;cursor:pointer;display:flex;align-items:center;gap:8px;text-align:left}
+.mini svg{width:18px;height:18px;flex:none}
+.mini.on{color:var(--amber-soft);border-color:rgba(255,181,71,.5);background:rgba(255,181,71,.1)}
+.mini.on svg{color:var(--amber);filter:drop-shadow(0 0 4px var(--amber))}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:2px}
+.seg button{font:inherit;font-size:12px;font-weight:700;color:var(--muted);background:var(--bg-2);border:1px solid var(--line);border-radius:10px;min-height:42px;cursor:pointer}
+.seg button:active{color:var(--fg);border-color:var(--cool);background:rgba(124,196,255,.12)}
+.bar{height:6px;border-radius:999px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--cool);border-radius:999px;transition:width .4s}
+.card.sensor{cursor:default}
+.card.sensor .ico{color:var(--mint);background:rgba(95,214,164,.1)}
+.card.sensor.open .ico{color:var(--rose);background:rgba(255,122,122,.12)}
+.batt{color:var(--rose);font-weight:600}
+.toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);background:#2a1618;color:#ffd0d0;border:1px solid #5a2a2e;border-radius:14px;padding:12px 18px;font-size:14px;max-width:calc(100% - 32px);z-index:5}
+.connect{position:fixed;inset:0;background:rgba(8,10,13,.92);display:grid;place-items:center;z-index:9;padding:16px}
+.connect .box{max-width:460px;background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);padding:24px}
+.connect h2{font-family:var(--font-display);margin:0 0 8px}
+.connect p{color:var(--muted);line-height:1.5}
+.connect button{font:inherit;font-weight:700;padding:14px 22px;border-radius:14px;border:0;background:var(--amber);color:#1a1408;cursor:pointer;min-height:48px}
+.foot{color:var(--dim);font-size:12px;text-align:center;margin-top:8px}
+/* Kompakt görünüm (/panel/mini) — eWeLink CAST'teki ~430×280 kutu için */
+html.compact body{background-image:none}
+html.compact .app{display:none}
+.mini-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));grid-auto-rows:60px;gap:6px;padding:6px}
+.mt{font:inherit;color:var(--muted);background:var(--card);border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:4px;cursor:pointer;font-size:11px;font-weight:700;line-height:1.15;text-align:center;transition:background .25s,border-color .25s,box-shadow .25s,transform .1s}
+.mt:active{transform:scale(.96)}
+.mt svg{width:24px;height:24px;color:var(--dim);transition:color .25s}
+.mt span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.mt.on{color:var(--amber-soft);background:linear-gradient(160deg,#2b2417 0%,var(--card-hi) 80%);border-color:rgba(255,181,71,.5);box-shadow:0 6px 22px -10px var(--amber-glow)}
+.mt.on svg{color:var(--amber);filter:drop-shadow(0 0 6px var(--amber))}
+.mt.on.cool{color:var(--cool);background:linear-gradient(160deg,#16242f 0%,var(--card-hi) 80%);border-color:rgba(124,196,255,.5);box-shadow:0 6px 22px -10px rgba(124,196,255,.5)}
+.mt.on.cool svg{color:var(--cool);filter:drop-shadow(0 0 6px var(--cool))}
+.mt.offline{opacity:.4}
+@media (max-width:330px){.mini-grid{grid-template-columns:repeat(4,1fr);grid-auto-rows:48px;gap:5px;padding:4px}.mt{font-size:10px;border-radius:12px;gap:2px}.mt svg{width:20px;height:20px}}
+html.compact .toast{bottom:6px;font-size:12px;padding:8px 12px}
+html.compact .connect .box{padding:14px}
+html.compact .connect p{font-size:12px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <section class="panel" aria-label="Saat ve hava durumu">
+      <div class="clock" id="clock">--:--</div>
+      <div class="date" id="date"></div>
+      <div class="weather" id="weather" hidden>
+        <svg class="wi" id="wIcon" viewBox="0 0 48 48" aria-hidden="true"></svg>
+        <div><div class="w-temp" id="wTemp"></div><div class="w-desc" id="wDesc"></div></div>
+      </div>
+      <div class="forecast" id="forecast"></div>
+    </section>
+    <section class="panel" aria-label="Isıtma">
+      <div class="lbl" style="margin-bottom:12px">Isıtma · Cosa</div>
+      <div class="climate">
+        <div class="stat"><div class="lbl">Oda sıcaklığı</div><div class="v" id="cTemp">–</div></div>
+        <div class="stat"><div class="lbl">Nem</div><div class="v" id="cHum">–</div></div>
+        <div class="stat row2"><span>Kombi</span><span id="cBoiler" class="pill"><span class="dot"></span>–</span></div>
+        <div class="stat row2"><span>Isıtma modu</span><span id="cMode" class="pill"><span class="dot"></span>–</span></div>
+      </div>
+    </section>
+    <section class="panel" aria-label="Kısayollar">
+      <div class="lbl" style="margin-bottom:12px">Kısayollar</div>
+      <div class="scenes" id="scenes"></div>
+    </section>
+  </aside>
+  <main class="main">
+    <div class="topbar">
+      <div><div class="greet" id="greet">Merhaba</div><div class="summary" id="summary">Cihazlar yükleniyor…</div></div>
+      <button class="all-off" id="allOff" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v8"/><path d="M6.3 6.3a8 8 0 1 0 11.4 0"/></svg>Tüm ışıkları kapat</button>
+    </div>
+    <nav class="chips" id="chips" aria-label="Odalar"></nav>
+    <div id="rooms"></div>
+    <div class="foot" id="foot"></div>
+  </main>
+</div>
+<div class="mini-grid" id="mini" hidden></div>
+<div class="toast" id="toast" hidden></div>
+<div class="connect" id="connect" hidden><div class="box">
+  <h2>iHost bağlantısı gerekli</h2>
+  <p id="connectMsg">Panonun cihazları görebilmesi için iHost'tan izin alınmalı. Düğmeye basın, ardından iHost web arayüzünde (192.168.1.112) çıkan pencerede <b>Allow</b>'a basın.</p>
+  <button type="button" id="connectBtn">iHost'a bağlan</button>
+</div></div>
+
+<script>
+'use strict';
+const API = '/panel/api';
+const MINI = /\/mini\/?$/.test(location.pathname);
+if (MINI) { document.documentElement.classList.add('compact'); document.getElementById('mini').hidden = false; }
+const I = {
+  bulb:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg>',
+  strip:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="9" width="18" height="6" rx="3"/><circle cx="7.5" cy="12" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="16.5" cy="12" r="1" fill="currentColor"/><path d="M6 5.5l1 1.5M12 4.5V6M18 5.5l-1 1.5"/></svg>',
+  floor:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3h8l2 6H6z"/><path d="M12 9v11M8 21h8"/></svg>',
+  fan:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1.6"/><path d="M12 10.4C11 6 12.5 3 15 3.5c2.4.5 1.8 4.3-3 6.9zM13.6 12c4.4-1 7.4.5 6.9 3-.5 2.4-4.3 1.8-6.9-3zM12 13.6c1 4.4-.5 7.4-3 6.9-2.4-.5-1.8-4.3 3-6.9zM10.4 12C6 13 3 11.5 3.5 9c.5-2.4 4.3-1.8 6.9 3z"/></svg>',
+  cam:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="13" height="10" rx="2"/><path d="M16 11l5-3v8l-5-3"/></svg>',
+  battery:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="16" height="10" rx="2"/><path d="M22 11v2M10 9l-2 3h4l-2 3"/></svg>',
+  curtain:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18"/><path d="M5 4c0 6 1 11 4 16M19 4c0 6-1 11-4 16"/><path d="M5 4v16M19 4v16"/></svg>',
+  window:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="1.5"/><path d="M12 3v18M4 12h16"/></svg>',
+  group:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 15h4M8 18h2"/><path d="M9 4a4.5 4.5 0 0 0-2.6 8.2c.4.4.6.9.6 1.4V14h4v-.4c0-.5.3-1 .7-1.4A4.5 4.5 0 0 0 9 4z"/><path d="M15.5 7a4 4 0 0 1 2 7.2c-.3.3-.5.7-.5 1.2v.6h-3"/></svg>',
+  off:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3v8"/><path d="M6.3 6.3a8 8 0 1 0 11.4 0"/></svg>',
+};
+
+// Oda düzeni — iHost cihaz kimlikleri (serial_number). Etiketler sadece görünüm içindir.
+const ROOMS = [
+  {id:'oturma', name:'Oturma Odası', items:[
+    {sn:'68ce3dd1-e975-47ca-ac03-7599ba9d7616', kind:'group', label:'Oturma Odası', ch:{1:'Perde LED',2:'Oturma O.'}},
+    {sn:'06639576-0cb8-4a03-a089-62beb0aaddeb', kind:'dimmer', label:'Lambader', icon:'floor'},
+    {sn:'2b24da63-d203-460d-a6ca-b073ebad7d48', kind:'switch', label:'TV LED', icon:'strip'},
+    {sn:'15eb0f13-44c2-4741-8e6d-2a1b3122942b', kind:'switch', label:'Perde LED', icon:'strip'},
+    {sn:'5e357b27-0d8b-4dc8-b6ef-d30c997ce593', kind:'switch', label:'Vantilatör', icon:'fan', cool:true, onText:'Çalışıyor'},
+    {sn:'0x00124b002b489466', kind:'curtain', label:'Perde 1'},
+    {sn:'0x00124b002b7c5175', kind:'curtain', label:'Perde 2'},
+    {sn:'dcd5df9c-c7b5-4b84-ba36-38779a40a92e', kind:'contact', label:'Oturma Odası Penceresi'},
+  ]},
+  {id:'mutfak', name:'Mutfak', items:[
+    {sn:'84b80651-91d5-4ba8-88ef-e13b001b1aa4', kind:'group', label:'Mutfak', ch:{1:'Mutfak',2:'Mutfak LED'}},
+    {sn:'944b8891-8c32-441d-9689-f3a8984f206f', kind:'switch', label:'Mutfak LED', icon:'strip'},
+    {sn:'5f24da26-9d60-473d-87b5-057bf94929d4', kind:'contact', label:'Mutfak Penceresi'},
+  ]},
+  {id:'yemek', name:'Yemek Odası', items:[
+    {sn:'d27e2a5a-8adb-49e9-9331-c43b67c025de', kind:'switch', label:'Yemek Odası', icon:'bulb'},
+  ]},
+  {id:'yatak', name:'Yatak Odaları', items:[
+    {sn:'983f9882-a8d6-41e2-8ae2-971a1e5209ab', kind:'group', label:'Yatak Odaları', ch:{1:'Yatak O.',2:'Çocuk O.'}},
+    {sn:'0xa4c138086eefffff', kind:'switch', label:'Çocuk Odası LED', icon:'strip'},
+  ]},
+  {id:'hol', name:'Koridor, Banyo ve Hol', items:[
+    {sn:'94b56903-dd92-427f-adb8-f4e14fd93319', kind:'group', label:'Alt Kat Koridor', ch:{1:'Koridor',2:'Banyo'}},
+    {sn:'6d8f39cc-4781-4a65-9e06-6364e66a2428', kind:'switch', label:'Hol', icon:'bulb'},
+    {sn:'f74b834b-8d17-4b03-a003-c364b766f98c', kind:'switch', label:'Kapı Üstü LED', icon:'strip'},
+    {sn:'c81846e6-7266-479c-9230-a3dd71280e02', kind:'switch', label:'Tablet Şarjı', icon:'battery', cool:true, onText:'Şarj açık', light:false},
+  ]},
+  {id:'kamera', name:'Kamera Prizleri', items:[
+    {sn:'dcfa9ba7-fc8c-4948-af1e-19663249598b', kind:'switch', label:'Dış Kamera', icon:'cam', cool:true, onText:'Kamera açık', offText:'Kamera kapalı', light:false, cam:true},
+    {sn:'e14e86ee-9a88-496a-bc18-8bf4afb65fe2', kind:'switch', label:'Üst Kat Kamera', icon:'cam', cool:true, onText:'Kamera açık', offText:'Kamera kapalı', light:false, cam:true},
+    {sn:'0228eab4-fd97-481b-a6e2-d8fdc0ed0946', kind:'switch', label:'Yatak Odası Kamera', icon:'cam', cool:true, onText:'Kamera açık', offText:'Kamera kapalı', light:false, cam:true},
+    {sn:'9c02188d-f044-4ae3-bdfa-308a549a3828', kind:'switch', label:'Çocuk Odası Kamera', icon:'cam', cool:true, onText:'Kamera açık', offText:'Kamera kapalı', light:false, cam:true},
+  ]},
+];
+const CLIMATE = {temp:'853304f3-2ee2-4047-881d-40ee10f7168a', boiler:'ce3580fe-d4b5-413c-af65-773b7978d5aa', mode:'d450a6e4-2168-4295-8702-ae33804154da'};
+const isLight = it => (it.kind==='group'||it.kind==='dimmer'||it.kind==='switch') && it.light!==false && it.icon!=='fan';
+
+let devs = {};           // sn -> device
+let filter = 'all';
+const pending = new Map(); // sn -> zaman (optimistik güncelleme sırasında yoklamayı ezme)
+let dragging = false;
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function toast(t){const el=$('toast');el.textContent=t;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,4000);}
+
+// --- Durum okuma
+const powerOn = d => d && d.state && d.state.power && d.state.power.powerState==='on';
+const chOn = (d,k) => !!(d && d.state && d.state.toggle && d.state.toggle[k] && d.state.toggle[k].toggleState==='on');
+function itemOn(it){const d=devs[it.sn];if(!d)return false;if(it.kind==='group')return chOn(d,'1')||chOn(d,'2');return powerOn(d);}
+function lightCount(){let n=0;for(const r of ROOMS)for(const it of r.items){if(!isLight(it))continue;const d=devs[it.sn];if(!d)continue;if(it.kind==='group')n+=(chOn(d,'1')?1:0)+(chOn(d,'2')?1:0);else if(powerOn(d))n++;}return n;}
+const roomOn = r => r.items.filter(it=>isLight(it)&&itemOn(it)).length;
+
+// --- API
+async function load(){
+  try{
+    const r = await fetch(API+'/devices',{cache:'no-store'});
+    if(r.status===401){$('connect').hidden=false;return;}
+    const j = await r.json();
+    if(j.error!==0) throw new Error(j.message||'iHost hata');
+    $('connect').hidden=true;
+    const now=Date.now();
+    for(const d of j.data.device_list){
+      const p=pending.get(d.serial_number);
+      if(p && now-p<4000) continue; // komut yeni gönderildi; birkaç saniye eski durumu gösterme
+      devs[d.serial_number]=d;
+    }
+    $('foot').textContent='Son güncelleme '+new Date().toLocaleTimeString('tr-TR')+' · iHost';
+    if(!dragging) render();
+  }catch(e){ $('foot').textContent='iHost\'a ulaşılamıyor — tekrar deneniyor'; }
+}
+async function send(sn, state){
+  pending.set(sn, Date.now());
+  try{
+    const r = await fetch(API+'/devices/'+encodeURIComponent(sn),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({state})});
+    const j = await r.json().catch(()=>({}));
+    if(!r.ok || j.error!==0){ toast('Komut gönderilemedi'+(j.message?': '+j.message:'')); pending.delete(sn); load(); }
+  }catch(e){ toast('Bağlantı hatası, komut gönderilemedi'); pending.delete(sn); load(); }
+}
+// Optimistik yerel güncelleme
+function patch(sn, state){const d=devs[sn];if(!d)return;for(const k in state){if(k==='toggle'){d.state.toggle=d.state.toggle||{};for(const c in state.toggle)d.state.toggle[c]=Object.assign({},d.state.toggle[c],state.toggle[c]);}else d.state[k]=Object.assign({},d.state[k],state[k]);}}
+function act(sn, state){patch(sn,state);render();send(sn,state);}
+
+function setPower(it,on){act(it.sn,{power:{powerState:on?'on':'off'}});}
+function setGroup(it,on){act(it.sn,{toggle:{'1':{toggleState:on?'on':'off'},'2':{toggleState:on?'on':'off'}}});}
+function setCh(it,k,on){act(it.sn,{toggle:{[k]:{toggleState:on?'on':'off'}}});}
+function curtain(it,cmd){act(it.sn,{'motor-control':{motorControl:cmd}});}
+function allLightsOff(){
+  for(const r of ROOMS)for(const it of r.items){
+    if(!isLight(it)||!itemOn(it))continue;
+    if(it.kind==='group')setGroup(it,false);else setPower(it,false);
+  }
+}
+const allItems = () => ROOMS.flatMap(r=>r.items);
+const SCENES = [
+  {name:'Işıkları kapat', icon:'off', run:allLightsOff},
+  {name:'Perdeleri aç', icon:'curtain', run:()=>allItems().filter(i=>i.kind==='curtain').forEach(i=>curtain(i,'open'))},
+  {name:'Perdeleri kapat', icon:'curtain', run:()=>allItems().filter(i=>i.kind==='curtain').forEach(i=>curtain(i,'close'))},
+  {name:'Perdeleri durdur', icon:'curtain', run:()=>allItems().filter(i=>i.kind==='curtain').forEach(i=>curtain(i,'stop'))},
+  {name:'Kameraları aç', icon:'cam', run:()=>allItems().filter(i=>i.cam&&!itemOn(i)).forEach(i=>setPower(i,true))},
+  {name:'Kameraları kapat', icon:'cam', run:()=>allItems().filter(i=>i.cam&&itemOn(i)).forEach(i=>setPower(i,false))},
+];
+
+// --- Çizim
+function card(it){
+  const d=devs[it.sn];
+  const off = !d || d.online===false;
+  const offCls = off?' offline':'';
+  const sub = off ? 'Çevrimdışı' : null;
+  if(it.kind==='contact'){
+    const open = d && d.state.contact && d.state.contact.contact===true;
+    const bat = d && d.state.battery ? d.state.battery.battery : null;
+    return `<div class="card sensor${open?' open':''}${offCls}"><div class="top"><div class="ico">${I.window}</div><span class="pill ${open?'bad':'ok'}"><span class="dot"></span>${open?'Açık':'Kapalı'}</span></div>
+      <div class="name">${esc(it.label)}</div><div class="state">${sub||((bat!==null&&bat<=20)?`<span class="batt">Pil %${bat} · değiştirin</span>`:`Pil %${bat??'–'}`)}</div></div>`;
+  }
+  if(it.kind==='curtain'){
+    const p = d && d.state.percentage ? d.state.percentage.percentage : null;
+    return `<div class="card${p>0?' on cool':''}${offCls}"><div class="top"><div class="ico">${I.curtain}</div><span class="state">${p===null?'–':'%'+p}</span></div>
+      <div class="name">${esc(it.label)}</div><div class="bar"><i style="width:${p||0}%"></i></div>
+      <div class="seg"><button type="button" data-c="${it.sn}" data-cmd="close">Kapat</button><button type="button" data-c="${it.sn}" data-cmd="stop">Durdur</button><button type="button" data-c="${it.sn}" data-cmd="open">Aç</button></div>
+      <div class="state">${sub||('Konum %'+(p??'–'))}</div></div>`;
+  }
+  if(it.kind==='group'){
+    const on=itemOn(it), n=(chOn(d,'1')?1:0)+(chOn(d,'2')?1:0);
+    const st = sub || (n===0?'Hepsi kapalı':n===2?'Hepsi açık':'1 açık · 1 kapalı');
+    return `<div class="card wide${on?' on':''}${offCls}"><div class="top"><div class="ico">${I.group}</div><button type="button" class="toggle" data-g="${it.sn}" aria-label="${esc(it.label)} tümünü ${on?'kapat':'aç'}"></button></div>
+      <div class="name">${esc(it.label)}</div><div class="state">${st}</div>
+      <div class="minis">${['1','2'].map(k=>`<button type="button" class="mini${chOn(d,k)?' on':''}" data-ch="${it.sn}" data-k="${k}" aria-pressed="${chOn(d,k)}">${I.bulb}${esc(it.ch[k])}</button>`).join('')}</div></div>`;
+  }
+  if(it.kind==='dimmer'){
+    const on=powerOn(d), b=d&&d.state.brightness?d.state.brightness.brightness:100;
+    return `<div class="card wide${on?' on':''}${offCls}"><div class="top"><div class="ico">${I[it.icon]}</div><button type="button" class="toggle" data-p="${it.sn}" aria-label="${esc(it.label)} ${on?'kapat':'aç'}"></button></div>
+      <div class="name">${esc(it.label)}</div><div class="state">${sub||(on?'Açık · %'+b:'Kapalı')}</div>
+      <div class="dim"><input type="range" min="1" max="100" value="${b}" data-b="${it.sn}" style="--p:${b}%" aria-label="${esc(it.label)} parlaklık"><span class="pct">%${b}</span></div></div>`;
+  }
+  const on=powerOn(d);
+  return `<button type="button" class="card${on?' on':''}${it.cool?' cool':''}${offCls}" data-p="${it.sn}" aria-pressed="${on}"${off?' disabled':''}>
+    <div class="top"><div class="ico${it.icon==='fan'?' spin':''}">${I[it.icon]}</div><span class="toggle" aria-hidden="true"></span></div>
+    <div class="name">${esc(it.label)}</div><div class="state">${sub||(on?(it.onText||'Açık'):(it.offText||'Kapalı'))}</div></button>`;
+}
+// Kompakt görünüm: sadece ışıklar ve vantilatör, kanal başına bir düğme
+function renderMini(){
+  const tiles=[];
+  for(const r of ROOMS)for(const it of r.items){
+    const d=devs[it.sn], off=!d||d.online===false?' offline':'';
+    if(it.kind==='group'){
+      for(const k of ['1','2']){const on=chOn(d,k);tiles.push(`<button type="button" class="mt${on?' on':''}${off}" data-ch="${it.sn}" data-k="${k}" aria-pressed="${on}">${I.bulb}<span>${esc(it.ch[k])}</span></button>`);}
+    }else if((it.kind==='dimmer'||it.kind==='switch')&&(isLight(it)||it.icon==='fan')){
+      const on=powerOn(d);
+      tiles.push(`<button type="button" class="mt${on?' on':''}${it.cool?' cool':''}${off}" data-p="${it.sn}" aria-pressed="${on}">${I[it.icon]}<span>${esc(it.label)}</span></button>`);
+    }
+  }
+  $('mini').innerHTML=tiles.join('');
+}
+function render(){
+  if(MINI) return renderMini();
+  const n=lightCount();
+  $('summary').innerHTML = n?`Şu an <b>${n} ışık açık</b>`:'Tüm ışıklar kapalı';
+  $('chips').innerHTML = `<button type="button" class="chip" data-f="all" aria-pressed="${filter==='all'}">Tümü</button>`+
+    ROOMS.map(r=>{const c=roomOn(r);return `<button type="button" class="chip" data-f="${r.id}" aria-pressed="${filter===r.id}">${esc(r.name)}${r.id!=='kamera'?`<span class="n${c?' on':''}">${c} açık</span>`:''}</button>`}).join('');
+  $('rooms').innerHTML = ROOMS.filter(r=>filter==='all'||filter===r.id).map(r=>{
+    const c=roomOn(r);
+    return `<section class="room"><div class="room-h"><h2>${esc(r.name)}</h2><span class="meta">${r.id==='kamera'?'Kamera güç prizleri':(c?c+' ışık açık':'Işıklar kapalı')}</span></div><div class="grid">${r.items.map(card).join('')}</div></section>`;
+  }).join('');
+  // İklim (salt okunur — Cosa ayarlarına dokunulmaz)
+  const t=devs[CLIMATE.temp];
+  if(t&&t.state.temperature){$('cTemp').innerHTML=String(t.state.temperature.temperature).replace('.',',')+'<small>°C</small>';}
+  if(t&&t.state.humidity){$('cHum').innerHTML=t.state.humidity.humidity+'<small>%</small>';}
+  const b=devs[CLIMATE.boiler];
+  if(b){const on=b.state.detect&&b.state.detect.detected;$('cBoiler').className='pill'+(on?' warm':'');$('cBoiler').innerHTML=`<span class="dot"></span>${on?'Yakıyor':'Beklemede'}`;}
+  const m=devs[CLIMATE.mode];
+  if(m){const on=powerOn(m);$('cMode').className='pill'+(on?' warm':'');$('cMode').innerHTML=`<span class="dot"></span>${on?'Açık':'Kapalı'}`;}
+}
+$('scenes').innerHTML = SCENES.map((s,i)=>`<button type="button" class="scene" data-s="${i}">${I[s.icon]}${s.name}</button>`).join('');
+
+// --- Dokunma
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t||t.disabled)return;
+  const ds=t.dataset;
+  const find=sn=>allItems().find(i=>i.sn===sn);
+  if(t.id==='allOff')return allLightsOff();
+  if(t.id==='connectBtn')return connect();
+  if(ds.s!==undefined)return SCENES[+ds.s].run();
+  if(ds.f){filter=ds.f;return render();}
+  if(ds.g){const it=find(ds.g);return setGroup(it,!itemOn(it));}
+  if(ds.ch){const it=find(ds.ch);return setCh(it,ds.k,!chOn(devs[it.sn],ds.k));}
+  if(ds.c)return curtain(find(ds.c),ds.cmd);
+  if(ds.p){const it=find(ds.p);if(!devs[it.sn])return;return setPower(it,!powerOn(devs[it.sn]));}
+});
+document.addEventListener('pointerdown',e=>{if(e.target.matches('input[type=range]'))dragging=true;});
+document.addEventListener('input',e=>{
+  if(!e.target.dataset.b)return;
+  e.target.style.setProperty('--p',e.target.value+'%');
+  e.target.nextElementSibling.textContent='%'+e.target.value;
+});
+document.addEventListener('change',e=>{
+  if(!e.target.dataset.b)return;
+  dragging=false;
+  const sn=e.target.dataset.b, v=+e.target.value;
+  act(sn, powerOn(devs[sn]) ? {brightness:{brightness:v}} : {power:{powerState:'on'},brightness:{brightness:v}});
+});
+document.addEventListener('pointerup',()=>{setTimeout(()=>{dragging=false;},300);});
+
+async function connect(){
+  const btn=$('connectBtn');btn.disabled=true;
+  $('connectMsg').textContent='iHost web arayüzünde çıkan pencerede Allow\'a basın. Bekleniyor…';
+  for(let i=0;i<60;i++){
+    try{const j=await (await fetch(API+'/connect',{cache:'no-store'})).json();if(j.ok){btn.disabled=false;return load();}}catch(e){}
+    await new Promise(r=>setTimeout(r,5000));
+  }
+  $('connectMsg').textContent='Süre doldu. Tekrar deneyin.';btn.disabled=false;
+}
+
+// --- Saat
+function tick(){
+  const now=new Date(),p=n=>String(n).padStart(2,'0');
+  $('clock').innerHTML=`${p(now.getHours())}:${p(now.getMinutes())}<span class="sec">:${p(now.getSeconds())}</span>`;
+  $('date').textContent=now.toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric',weekday:'long'});
+  const h=now.getHours();
+  $('greet').textContent=h<6?'İyi geceler':h<12?'Günaydın':h<18?'İyi günler':'İyi akşamlar';
+}
+
+// --- Hava durumu (Open-Meteo, anahtarsız; konum ~10 km hassasiyete yuvarlandı)
+const WMO = c => c===0?['Açık','sun']:c<=2?['Parçalı bulutlu','part']:c===3?['Kapalı','cloud']:c<=48?['Sisli','cloud']:c<=67?['Yağmurlu','rain']:c<=77?['Karlı','snow']:c<=82?['Sağanak','rain']:c<=86?['Kar sağanağı','snow']:['Gök gürültülü','rain'];
+const WI = {
+  sun:'<circle cx="24" cy="24" r="9" fill="currentColor"/><g stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M24 5v5M24 38v5M5 24h5M38 24h5M10.6 10.6l3.5 3.5M33.9 33.9l3.5 3.5M10.6 37.4l3.5-3.5M33.9 14.1l3.5-3.5"/></g>',
+  part:'<circle cx="18" cy="18" r="8" fill="currentColor"/><path d="M14 38h22a8 8 0 0 0 0-16 11 11 0 0 0-21 3 6.5 6.5 0 0 0-1 13z" fill="#c9d3df"/>',
+  cloud:'<path d="M12 36h24a9 9 0 0 0 0-18 12 12 0 0 0-23 3 7.5 7.5 0 0 0-1 15z" fill="#c9d3df"/>',
+  rain:'<path d="M12 30h24a8 8 0 0 0 0-16 11 11 0 0 0-21 3 6.5 6.5 0 0 0-3 13z" fill="#c9d3df"/><g stroke="#7cc4ff" stroke-width="3" stroke-linecap="round"><path d="M16 35l-2 5M24 35l-2 5M32 35l-2 5"/></g>',
+  snow:'<path d="M12 30h24a8 8 0 0 0 0-16 11 11 0 0 0-21 3 6.5 6.5 0 0 0-3 13z" fill="#c9d3df"/><g fill="#eef1f5"><circle cx="16" cy="38" r="2"/><circle cx="24" cy="40" r="2"/><circle cx="32" cy="38" r="2"/></g>',
+};
+async function weather(){
+  try{
+    const u='https://api.open-meteo.com/v1/forecast?latitude=40.9&longitude=29.3&current=temperature_2m,relative_humidity_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=Europe%2FIstanbul&forecast_days=5';
+    const j=await (await fetch(u)).json();
+    const [desc,ic]=WMO(j.current.weather_code);
+    $('wIcon').innerHTML=WI[ic];
+    $('wTemp').textContent=Math.round(j.current.temperature_2m)+'°';
+    $('wDesc').textContent=desc+' · Nem %'+j.current.relative_humidity_2m;
+    $('forecast').innerHTML=j.daily.time.slice(1,5).map((d,i)=>`<div>${new Date(d+'T12:00').toLocaleDateString('tr-TR',{weekday:'short'})}<b>${Math.round(j.daily.temperature_2m_max[i+1])}°</b><small>${Math.round(j.daily.temperature_2m_min[i+1])}°</small></div>`).join('');
+    $('weather').hidden=false;
+  }catch(e){/* internet yoksa hava kartı gizli kalır */}
+}
+
+tick();setInterval(tick,1000);
+load();setInterval(()=>{if(!document.hidden)load();},3000);
+if(!MINI){weather();setInterval(weather,30*60*1000);}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)load();});
+</script>
+</body>
+</html>

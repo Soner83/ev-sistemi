@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<title>SONER SMART TV — Tasarım örneği (Aşama 2)</title>
+<style>
+:root{
+  --zemin:#0b0b0d; --kat1:#141417; --kat2:#1c1c21; --kat3:#26262c;
+  --cizgi:rgba(255,255,255,.08); --yazi:#f2f2f4; --soluk:#9a9aa3; --cok-soluk:#5e5e66;
+  --vurgu:#ff9f2e; --yesil:#34d399; --kirmizi:#ff5a5a; --mavi:#5aa9ff;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#000;font-family:Roboto,"Segoe UI",system-ui,sans-serif;color:var(--yazi);padding:24px 0}
+.baslik-sayfa{width:1920px;margin:0 auto 12px;transform-origin:top left;color:#888;font-size:22px;padding:28px 0 8px}
+.ekran{width:1920px;height:1080px;margin:0 auto 40px;background:var(--zemin);position:relative;overflow:hidden;border-radius:6px;transform-origin:top left}
+.ekran::before{content:"";position:absolute;inset:0;background:radial-gradient(1200px 700px at 85% -10%,rgba(255,159,46,.07),transparent 60%),radial-gradient(900px 600px at -10% 110%,rgba(90,169,255,.05),transparent 60%);pointer-events:none}
+.ic{position:relative;height:100%;padding:56px 96px}
+
+/* üst şerit */
+.ust{display:flex;align-items:center;justify-content:space-between;height:72px}
+.logo{display:flex;align-items:center;gap:20px}
+.logo .isaret{width:64px;height:64px;border-radius:18px;background:linear-gradient(145deg,#2a2a30,#121215);border:1px solid rgba(255,255,255,.12);display:grid;place-items:center;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.logo .isaret svg{width:36px;height:36px}
+.logo .ad{font-size:30px;letter-spacing:6px;font-weight:700;line-height:1}
+.logo .ad span{font-weight:300;color:var(--soluk);letter-spacing:5px}
+.logo .alt{font-size:15px;letter-spacing:3px;color:var(--cok-soluk);margin-top:8px}
+.sag{display:flex;align-items:center;gap:22px}
+.hap{height:52px;padding:0 22px;border-radius:26px;background:var(--kat1);border:1px solid var(--cizgi);display:flex;align-items:center;gap:12px;font-size:20px;color:var(--soluk)}
+.hap b{color:var(--yazi);font-weight:500}
+.nokta{width:10px;height:10px;border-radius:50%;background:var(--yesil);box-shadow:0 0 10px var(--yesil)}
+.yuvarlak{width:52px;height:52px;border-radius:50%;background:var(--kat1);border:1px solid var(--cizgi);display:grid;place-items:center}
+.yuvarlak svg,.hap svg{width:24px;height:24px}
+.saat{text-align:right;margin-left:8px}
+.saat .s{font-size:54px;font-weight:300;letter-spacing:1px;line-height:1}
+.saat .t{font-size:18px;color:var(--soluk);margin-top:6px}
+
+/* karşılama */
+.karsila{margin-top:64px;display:flex;align-items:flex-end;justify-content:space-between}
+.karsila h1{font-size:64px;font-weight:300;letter-spacing:-.5px}
+.karsila h1 b{font-weight:600}
+.karsila p{font-size:24px;color:var(--soluk);margin-top:12px}
+.hava{display:flex;align-items:center;gap:20px;font-size:22px;color:var(--soluk)}
+.hava .d{font-size:56px;color:var(--yazi);font-weight:300}
+
+.bolum{font-size:22px;letter-spacing:3px;color:var(--soluk);text-transform:uppercase;margin:56px 0 22px;font-weight:500}
+
+/* uygulama kutuları */
+.satir{display:flex;gap:28px}
+.ekran .satir{overflow:visible;margin-right:-96px}
+.son{font-size:19px;color:var(--cok-soluk);margin-top:22px}.son b{color:var(--soluk);font-weight:500}
+.karsila{margin-top:48px!important}
+.uyg{width:262px;height:148px;font-size:30px;border-radius:20px;display:grid;place-items:center;font-size:34px;font-weight:700;position:relative;transition:transform .15s;flex:none}
+.uyg small{position:absolute;bottom:14px;left:0;right:0;text-align:center;font-size:15px;font-weight:400;opacity:.75;letter-spacing:1px}
+.odak{transform:scale(1.08);box-shadow:0 0 0 5px #fff,0 24px 60px rgba(0,0,0,.7);z-index:2}
+.odak-yazi{position:absolute;left:0;right:0;bottom:-46px;text-align:center;font-size:20px;color:var(--yazi);font-weight:500}
+
+/* kontrol merkezi */
+.kontrol{display:grid;grid-template-columns:repeat(5,1fr);gap:28px;margin-top:0}
+.kart{height:180px;border-radius:22px;background:var(--kat1);border:1px solid var(--cizgi);padding:28px 30px;display:flex;flex-direction:column;justify-content:space-between}
+.kart .ik{width:60px;height:60px;border-radius:16px;background:var(--kat3);display:grid;place-items:center}
+.kart .ik svg{width:32px;height:32px}
+.kart h3{font-size:28px;font-weight:500}
+.kart p{font-size:19px;color:var(--soluk);margin-top:6px}
+
+/* akıllı ev */
+.yan{position:absolute;left:0;top:0;bottom:0;width:420px;background:var(--kat1);border-right:1px solid var(--cizgi);padding:56px 36px}
+.yan .geri{font-size:18px;color:var(--cok-soluk);letter-spacing:2px;margin-bottom:40px}
+.yan h2{font-size:40px;font-weight:500;margin-bottom:36px}
+.oda{height:68px;border-radius:16px;display:flex;align-items:center;justify-content:space-between;padding:0 24px;font-size:24px;color:var(--soluk);margin-bottom:8px}
+.oda span{font-size:18px;color:var(--cok-soluk)}
+.oda.sec{background:#fff;color:#111;font-weight:500}
+.oda.sec span{color:#555}
+.icerik{position:absolute;left:420px;right:0;top:0;bottom:0;padding:56px 72px}
+.ozet{display:flex;gap:24px}
+.ozet .hap{height:64px;font-size:22px;border-radius:32px;padding:0 28px}
+.izgara{display:grid;grid-template-columns:repeat(4,1fr);gap:24px;margin-top:40px}
+.cihaz{height:180px;border-radius:22px;background:var(--kat1);border:1px solid var(--cizgi);padding:24px 26px;display:flex;flex-direction:column;justify-content:space-between;position:relative}
+.cihaz .ik{width:56px;height:56px;border-radius:50%;background:var(--kat3);display:grid;place-items:center}
+.cihaz .ik svg{width:28px;height:28px}
+.cihaz h4{font-size:24px;font-weight:500}
+.cihaz p{font-size:18px;color:var(--soluk);margin-top:4px}
+.cihaz.acik{background:linear-gradient(160deg,#2b2418,#17150f);border-color:rgba(255,159,46,.35)}
+.cihaz.acik .ik{background:var(--vurgu)}
+.cihaz.acik p{color:var(--vurgu)}
+.anahtar{position:absolute;right:24px;top:28px;width:64px;height:36px;border-radius:18px;background:var(--kat3)}
+.anahtar::after{content:"";position:absolute;left:4px;top:4px;width:28px;height:28px;border-radius:50%;background:#777}
+.acik .anahtar{background:var(--vurgu)}
+.acik .anahtar::after{left:32px;background:#fff}
+.cihaz.odak{transform:scale(1.05)}
+.ipucu{position:absolute;bottom:40px;left:72px;right:72px;display:flex;gap:40px;font-size:19px;color:var(--cok-soluk)}
+.ipucu b{display:inline-grid;place-items:center;min-width:40px;height:32px;padding:0 10px;border-radius:8px;border:1px solid #444;color:var(--soluk);font-weight:500;margin-right:10px;font-size:16px}
+
+/* kamera */
+.kamera-ana{position:absolute;left:96px;top:176px;width:1180px;height:664px;border-radius:24px;overflow:hidden;background:linear-gradient(135deg,#1f2a33,#0f1418);border:1px solid var(--cizgi)}
+.kamera-ana .canli{position:absolute;left:28px;top:24px;background:rgba(0,0,0,.55);padding:8px 16px;border-radius:12px;font-size:18px;display:flex;align-items:center;gap:10px}
+.kamera-ana .canli i{width:10px;height:10px;border-radius:50%;background:var(--kirmizi);box-shadow:0 0 10px var(--kirmizi)}
+.kamera-ana .ad{position:absolute;left:28px;bottom:24px;font-size:30px;font-weight:500;text-shadow:0 2px 10px #000}
+.kamera-ana .saatk{position:absolute;right:28px;top:24px;font-size:18px;color:#ccc}
+.sahne{position:absolute;inset:0;opacity:.35}
+.kliste{position:absolute;left:1316px;top:176px;right:96px}
+.kam{height:116px;border-radius:20px;background:var(--kat1);border:1px solid var(--cizgi);margin-bottom:16px;display:flex;align-items:center;gap:22px;padding:0 24px}
+.kam .kucuk{width:120px;height:72px;border-radius:12px;background:linear-gradient(135deg,#25313a,#11171b)}
+.kam h4{font-size:23px;font-weight:500}
+.kam p{font-size:17px;color:var(--soluk);margin-top:6px;display:flex;align-items:center;gap:8px}
+.kam p i{width:9px;height:9px;border-radius:50%;background:var(--yesil)}
+.kam.kapali{opacity:.45}.kam.kapali p i{background:#666}
+.kam.sec{background:#fff;color:#111}.kam.sec p{color:#555}
+
+/* ayarlar */
+.liste{width:900px}
+.ayar{height:96px;border-radius:20px;background:var(--kat1);border:1px solid var(--cizgi);margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;padding:0 32px;font-size:26px}
+.ayar span{font-size:21px;color:var(--soluk)}
+.ayar.sec{background:#fff;color:#111}.ayar.sec span{color:#555}
+.sistem{position:absolute;right:96px;top:200px;width:700px;background:var(--kat1);border:1px solid var(--cizgi);border-radius:24px;padding:40px}
+.sistem h3{font-size:22px;letter-spacing:3px;color:var(--soluk);font-weight:500;margin-bottom:28px}
+.olcu{margin-bottom:28px}
+.olcu div{display:flex;justify-content:space-between;font-size:22px;margin-bottom:12px}
+.olcu div span{color:var(--soluk)}
+.bar{height:10px;border-radius:5px;background:var(--kat3);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--yazi);border-radius:5px}
+.renkler{display:flex;gap:14px;margin-top:18px}
+.renkler i{width:64px;height:64px;border-radius:14px;border:1px solid var(--cizgi)}
+</style></head>
+<body>
+
+<!-- SVG simge kütüphanesi -->
+<svg width="0" height="0" style="position:absolute">
+ <defs>
+  <symbol id="logo" viewBox="0 0 36 36"><rect x="3" y="7" width="30" height="19" rx="4" fill="none" stroke="#fff" stroke-width="2.4"/><path d="M13 31h10" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M21.5 12.5c-1-1-2.2-1.4-3.6-1.4-2 0-3.4 1-3.4 2.6 0 3.4 7.4 1.7 7.4 5.2 0 1.6-1.5 2.7-3.7 2.7-1.6 0-3-.6-3.9-1.6" fill="none" stroke="#ff9f2e" stroke-width="2.4" stroke-linecap="round"/></symbol>
+  <symbol id="wifi" viewBox="0 0 24 24"><path d="M2 8.5a15 15 0 0 1 20 0M5.5 12a10 10 0 0 1 13 0M9 15.5a5 5 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="19" r="1.6" fill="currentColor"/></symbol>
+  <symbol id="disli" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="ev" viewBox="0 0 24 24"><path d="M3 11 12 3l9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="kamera" viewBox="0 0 24 24"><rect x="2" y="6" width="14" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="m16 10 6-3v10l-6-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="yildiz" viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-2.9-5.4 2.9 1.1-6L3.2 9.4l6.1-.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="ayar" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="16" cy="6" r="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="10" cy="12" r="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="18" r="2" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+  <symbol id="bilgi" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 15v-3M12 15V9M16 15v-5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="ampul" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="priz" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 9v3M14 9v3M12 15v2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="perde" viewBox="0 0 24 24"><path d="M3 4h18M5 4v16M19 4v16M5 4c0 6 3 9 5 16M19 4c0 6-3 9-5 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="termo" viewBox="0 0 24 24"><path d="M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="17.5" r="1.5" fill="currentColor"/></symbol>
+  <symbol id="pencere" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3v18M4 12h16" stroke="currentColor" stroke-width="2"/></symbol>
+ </defs>
+</svg>
+
+<!-- ============ 1. ANA EKRAN ============ -->
+<div class="baslik-sayfa">1 · Ana ekran — odak: YouTube (beyaz çerçeve + hafif büyüme)</div>
+<div class="ekran"><div class="ic">
+  <div class="ust">
+    <div class="logo">
+      <div class="isaret"><svg><use href="#logo"/></svg></div>
+      <div><div class="ad">SONER <span>SMART TV</span></div><div class="alt">OTURMA ODASI</div></div>
+    </div>
+    <div class="sag">
+      <div class="hap"><span class="nokta"></span><svg style="color:#ddd"><use href="#wifi"/></svg><b>İnternet</b> çok iyi</div>
+      <div class="hap">Sistem <b>Normal</b> · 742 MB boş</div>
+      <div class="yuvarlak" style="color:#ccc"><svg><use href="#disli"/></svg></div>
+      <div class="saat"><div class="s">20:45</div><div class="t">Cumartesi, 28 Kasım</div></div>
+    </div>
+  </div>
+
+  <div class="karsila">
+    <div><h1>İyi akşamlar, <b>Soner</b></h1><p>Evde 5 ışık açık · Kombi yanıyor · 22,4°</p></div>
+    <div class="hava"><span style="font-size:52px">☁️</span><span class="d">12°</span><div>Parçalı bulutlu<br><span style="color:#666">↑16° ↓9°</span></div></div>
+  </div>
+
+  <div class="bolum">Uygulamalar <span style="color:#5e5e66;letter-spacing:1px;text-transform:none;font-weight:400;font-size:18px;margin-left:16px">◀ ▶ ile kayar · uzun OK = favori / sırala</span></div>
+  <div class="satir">
+    <div class="uyg" style="background:#141414;color:#e50914;border:1px solid #2a2a2a">NETFLIX</div>
+    <div class="uyg odak" style="background:#fff;color:#111">▶ YouTube</div>
+    <div class="uyg" style="background:#0f2a3d;color:#7fd0ff">prime video</div>
+    <div class="uyg" style="background:#0b1a5c;color:#fff">Disney+</div>
+    <div class="uyg" style="background:#1a0f3d;color:#fff">max</div>
+    <div class="uyg" style="background:#121212;color:#1ed760">Spotify</div>
+    <div class="uyg" style="background:#1a1a1a;color:#ffd21f">TELEVİZO</div>
+    <div class="uyg" style="background:#202024;color:#ddd">Canlı TV</div>
+  </div>
+  <div class="son">Son kullanılan: <b>YouTube</b> · Televizo · Netflix</div>
+
+  <div class="bolum" style="margin-top:40px">Kontrol merkezi</div>
+  <div class="kontrol">
+    <div class="kart"><div class="ik" style="color:#ff9f2e"><svg><use href="#ev"/></svg></div><div><h3>Akıllı Ev</h3><p>5 açık · 7 oda</p></div></div>
+    <div class="kart"><div class="ik" style="color:#5aa9ff"><svg><use href="#kamera"/></svg></div><div><h3>Kameralar</h3><p>4 çevrimiçi</p></div></div>
+    <div class="kart"><div class="ik" style="color:#c084fc"><svg><use href="#yildiz"/></svg></div><div><h3>Senaryolar</h3><p>5 senaryo</p></div></div>
+    <div class="kart"><div class="ik" style="color:#34d399"><svg><use href="#ayar"/></svg></div><div><h3>Hızlı Ayarlar</h3><p>Uyku · Gece görünümü</p></div></div>
+    <div class="kart"><div class="ik" style="color:#ddd"><svg><use href="#bilgi"/></svg></div><div><h3>Sistem</h3><p>RAM · Ağ · Sürüm</p></div></div>
+  </div>
+</div></div>
+
+<!-- ============ 2. AKILLI EV ============ -->
+<div class="baslik-sayfa">2 · Akıllı Ev — solda odalar, sağda cihazlar. OK = aç/kapa</div>
+<div class="ekran">
+  <div class="yan">
+    <div class="geri">‹ GERİ · ANA EKRAN</div>
+    <h2>Akıllı Ev</h2>
+    <div class="oda">Tümü <span>40</span></div>
+    <div class="oda sec">Oturma Odası <span>3 açık</span></div>
+    <div class="oda">Yemek Odası <span>1 açık</span></div>
+    <div class="oda">Mutfak <span>—</span></div>
+    <div class="oda">Hol <span>1 açık</span></div>
+    <div class="oda">Yatak Odası <span>—</span></div>
+    <div class="oda">Çocuk Odası <span>—</span></div>
+    <div class="oda">Alt Kat Koridor <span>—</span></div>
+    <div class="oda">Sensörler <span>6</span></div>
+  </div>
+  <div class="icerik">
+    <div class="ozet">
+      <div class="hap"><svg style="color:#ff9f2e"><use href="#termo"/></svg><b>22,4°</b> · Nem %51</div>
+      <div class="hap"><span class="nokta" style="background:#ff9f2e;box-shadow:0 0 10px #ff9f2e"></span>Kombi <b>yanıyor</b> · hedef 22°</div>
+      <div class="hap"><svg style="color:#34d399"><use href="#pencere"/></svg>Pencereler <b>kapalı</b></div>
+    </div>
+    <div class="izgara">
+      <div class="cihaz acik odak"><div class="anahtar"></div><div class="ik" style="color:#111"><svg><use href="#ampul"/></svg></div><div><h4>Oturma Odası</h4><p>Açık</p></div></div>
+      <div class="cihaz acik"><div class="anahtar"></div><div class="ik" style="color:#111"><svg><use href="#ampul"/></svg></div><div><h4>Lambader</h4><p>Açık · %70</p></div></div>
+      <div class="cihaz"><div class="anahtar"></div><div class="ik" style="color:#aaa"><svg><use href="#ampul"/></svg></div><div><h4>Perde Led</h4><p>Kapalı</p></div></div>
+      <div class="cihaz acik"><div class="anahtar"></div><div class="ik" style="color:#111"><svg><use href="#ampul"/></svg></div><div><h4>Tv Led</h4><p>Açık</p></div></div>
+      <div class="cihaz"><div class="ik" style="color:#aaa"><svg><use href="#perde"/></svg></div><div><h4>Perde 1</h4><p>Kapalı · ◀ Aç ■ Dur Kapat ▶</p></div></div>
+      <div class="cihaz"><div class="ik" style="color:#aaa"><svg><use href="#perde"/></svg></div><div><h4>Perde 2</h4><p>Kapalı · ◀ Aç ■ Dur Kapat ▶</p></div></div>
+      <div class="cihaz"><div class="anahtar"></div><div class="ik" style="color:#aaa"><svg><use href="#priz"/></svg></div><div><h4>Vantilatör</h4><p>Kapalı</p></div></div>
+      <div class="cihaz"><div class="ik" style="color:#34d399"><svg><use href="#pencere"/></svg></div><div><h4>Oturma O. Penceresi</h4><p style="color:#34d399">Kapalı · salt okunur</p></div></div>
+    </div>
+    <div class="ipucu"><span><b>OK</b>Aç / kapat</span><span><b>◀ ▶</b>Perde / parlaklık</span><span><b>GERİ</b>Odalara dön</span><span>Alarm ve kamera prizleri: iki kez OK</span></div>
+  </div>
+</div>
+
+<!-- ============ 3. KAMERALAR ============ -->
+<div class="baslik-sayfa">3 · Kameralar — sağdan seç, büyük önizleme. OK = tam ekran. Ekrandan çıkınca akış kapanır</div>
+<div class="ekran"><div class="ic">
+  <div class="ust">
+    <div class="logo"><div class="isaret" style="color:#5aa9ff"><svg style="width:32px;height:32px"><use href="#kamera"/></svg></div><div><div class="ad" style="letter-spacing:3px">Kameralar</div><div class="alt">4 ÇEVRİMİÇİ · 1 ÇEVRİMDIŞI</div></div></div>
+    <div class="saat"><div class="s" style="font-size:44px">20:45</div></div>
+  </div>
+  <div class="kamera-ana">
+    <svg class="sahne" viewBox="0 0 1180 664" preserveAspectRatio="none"><path d="M0 520 L300 380 L700 400 L1180 300 L1180 664 L0 664Z" fill="#33424d"/><rect x="420" y="160" width="260" height="300" fill="#2a363f"/><rect x="480" y="230" width="140" height="230" fill="#1b242a"/></svg>
+    <div class="canli"><i></i>CANLI</div>
+    <div class="saatk">28.11.2026 20:45:12</div>
+    <div class="ad">Kapı Kamerası</div>
+  </div>
+  <div class="kliste">
+    <div class="kam sec"><div class="kucuk"></div><div><h4>Kapı</h4><p><i></i>Çevrimiçi · izleniyor</p></div></div>
+    <div class="kam"><div class="kucuk"></div><div><h4>Üst Kat</h4><p><i></i>Çevrimiçi</p></div></div>
+    <div class="kam"><div class="kucuk"></div><div><h4>Yatak Odası</h4><p><i></i>Çevrimiçi</p></div></div>
+    <div class="kam"><div class="kucuk"></div><div><h4>Çocuk Odası</h4><p><i></i>Çevrimiçi</p></div></div>
+    <div class="kam kapali"><div class="kucuk"></div><div><h4>Sonoff S-CAM</h4><p><i></i>Çevrimdışı</p></div></div>
+  </div>
+  <div class="ipucu" style="left:96px"><span><b>▲ ▼</b>Kamera değiştir</span><span><b>OK</b>Tam ekran</span><span><b>GERİ</b>Ana ekran (akış kapanır)</span></div>
+</div></div>
+
+<!-- ============ 4. HIZLI AYARLAR / SİSTEM ============ -->
+<div class="baslik-sayfa">4 · Hızlı Ayarlar ve Sistem bilgisi</div>
+<div class="ekran"><div class="ic">
+  <div class="ust">
+    <div class="logo"><div class="isaret" style="color:#34d399"><svg style="width:32px;height:32px"><use href="#ayar"/></svg></div><div><div class="ad" style="letter-spacing:3px">Hızlı Ayarlar</div><div class="alt">SONER SMART TV 1.0</div></div></div>
+    <div class="saat"><div class="s" style="font-size:44px">20:45</div></div>
+  </div>
+  <div class="liste" style="margin-top:72px">
+    <div class="ayar sec">Uyku zamanlayıcı <span>TV ayarını açar ›</span></div>
+    <div class="ayar">Gece görünümü <span>22:00 – 07:00 · Açık</span></div>
+    <div class="ayar">Ekran koruyucu <span>Saat · hava · fotoğraf</span></div>
+    <div class="ayar">Uygulama sırası ve favoriler <span>›</span></div>
+    <div class="ayar">Ağ ve internet <span>Alt Kat 5GHz · çok iyi</span></div>
+    <div class="ayar">Android TV ayarları <span>›</span></div>
+    <div class="ayar" style="color:#ff9f9f">Eski ana ekrana dön <span>Onay ister</span></div>
+  </div>
+  <div class="sistem">
+    <h3>SİSTEM</h3>
+    <div class="olcu"><div>Bellek (RAM) <span>1,06 / 1,8 GB</span></div><div class="bar"><i style="width:59%"></i></div></div>
+    <div class="olcu"><div>Depolama <span>2,4 / 7,9 GB</span></div><div class="bar"><i style="width:31%"></i></div></div>
+    <div class="olcu"><div>Bu uygulama <span>32 MB</span></div><div class="bar"><i style="width:4%;background:#34d399"></i></div></div>
+    <div style="font-size:20px;color:#9a9aa3;line-height:1.8;margin-top:10px">Android TV 12 · TCL Smart TV Pro<br>IP 192.168.1.132 · iHost bağlı ●<br>Açık kalma: 3 sa 12 dk</div>
+    <h3 style="margin-top:34px">RENK PALETİ</h3>
+    <div class="renkler"><i style="background:#0b0b0d"></i><i style="background:#141417"></i><i style="background:#26262c"></i><i style="background:#f2f2f4"></i><i style="background:#ff9f2e"></i><i style="background:#34d399"></i><i style="background:#5aa9ff"></i></div>
+  </div>
+</div></div>
+
+<script>
+function olcekle(){document.body.style.zoom=Math.min(1,(innerWidth-20)/1940)}
+addEventListener('resize',olcekle);olcekle();
+</script>
+</body></html>

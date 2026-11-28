@@ -1,0 +1,396 @@
+<title>Ev Kontrol Paneli</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Manrope:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: tablet yatay — solda sabit durum sütunu (saat, hava, iklim, sahneler), sağda oda oda cihaz ızgarası. Tek koyu tema (bilinçli). */
+:root{
+  color-scheme:dark;
+  --bg:#0d1014;
+  --bg-2:#12161c;
+  --card:#181d24;
+  --card-hi:#1f262f;
+  --line:#2a323d;
+  --fg:#eef1f5;
+  --muted:#8a95a5;
+  --dim:#5b6575;
+  --amber:#ffb547;
+  --amber-soft:#ffd99a;
+  --amber-glow:rgba(255,181,71,.45);
+  --cool:#7cc4ff;
+  --mint:#5fd6a4;
+  --rose:#ff7a7a;
+  --font-display:"Outfit",ui-sans-serif,system-ui,sans-serif;
+  --font-body:"Manrope",ui-sans-serif,system-ui,sans-serif;
+  --r-lg:22px; --r-md:16px;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:15px;
+  background-image:radial-gradient(1200px 600px at 85% -10%,rgba(255,181,71,.07),transparent 60%),radial-gradient(900px 500px at -10% 110%,rgba(124,196,255,.06),transparent 60%);
+  background-attachment:fixed;
+  -webkit-tap-highlight-color:transparent;
+}
+.mock-banner{
+  display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;
+  padding-block:8px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  background:#2a2112;color:var(--amber-soft);font-size:13px;text-align:center;border-bottom:1px solid #4a3a1c;
+}
+.app{
+  display:grid;grid-template-columns:320px minmax(0,1fr);gap:22px;
+  padding-block:22px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  max-width:1500px;margin:0 auto;
+}
+@media (max-width:980px){.app{grid-template-columns:minmax(0,1fr)}}
+
+/* Sol sütun */
+.side{display:flex;flex-direction:column;gap:16px;min-width:0}
+@media (min-width:981px){.side{position:sticky;top:22px;align-self:start}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);padding:20px}
+.clock{font-family:var(--font-display);font-weight:300;font-size:76px;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.clock .sec{font-size:26px;color:var(--dim);margin-left:4px}
+.date{margin-top:8px;color:var(--muted);font-size:16px;text-transform:capitalize}
+.weather{display:flex;align-items:center;gap:16px;margin-top:18px;padding-top:18px;border-top:1px solid var(--line)}
+.weather svg{width:52px;height:52px;flex:none}
+.w-temp{font-family:var(--font-display);font-size:38px;font-weight:500;line-height:1}
+.w-desc{color:var(--muted);font-size:13px;margin-top:4px}
+.forecast{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:14px;text-align:center;font-size:12px;color:var(--muted)}
+.forecast b{display:block;color:var(--fg);font-family:var(--font-display);font-size:16px;font-weight:500;margin-top:2px}
+.sample{font-size:11px;color:var(--dim);margin-top:10px}
+
+.climate{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.climate .stat{background:var(--bg-2);border-radius:var(--r-md);padding:14px}
+.lbl{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted)}
+.stat .v{font-family:var(--font-display);font-size:30px;font-weight:500;margin-top:6px;font-variant-numeric:tabular-nums}
+.stat .v small{font-size:15px;color:var(--muted);margin-left:2px}
+.boiler{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;font-size:12px;font-weight:600;background:var(--bg-2);color:var(--muted)}
+.pill .dot{width:7px;height:7px;border-radius:50%;background:currentColor}
+.pill.ok{color:var(--mint);background:rgba(95,214,164,.12)}
+.pill.warm{color:var(--amber);background:rgba(255,181,71,.12)}
+
+.scenes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.scene{
+  font:inherit;font-weight:600;font-size:13px;color:var(--fg);background:var(--bg-2);border:1px solid var(--line);
+  border-radius:14px;padding:12px;min-height:52px;text-align:left;cursor:pointer;display:flex;align-items:center;gap:10px;
+  transition:background .2s,border-color .2s,transform .1s;
+}
+.scene:active{transform:scale(.97)}
+.scene svg{width:20px;height:20px;flex:none;color:var(--muted)}
+.scene.active{border-color:var(--amber);background:rgba(255,181,71,.1)}
+.scene.active svg{color:var(--amber)}
+.scene:focus-visible,.card:focus-visible,.chip:focus-visible,.mini:focus-visible,.seg button:focus-visible{outline:2px solid var(--cool);outline-offset:2px}
+
+/* Ana alan */
+.main{min-width:0;display:flex;flex-direction:column;gap:18px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.greet{font-family:var(--font-display);font-size:28px;font-weight:600;letter-spacing:-.01em;text-wrap:balance}
+.summary{color:var(--muted);font-size:14px;margin-top:4px}
+.summary b{color:var(--amber);font-weight:700}
+.all-off{font:inherit;font-weight:600;font-size:14px;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:12px 18px;cursor:pointer;display:flex;gap:8px;align-items:center;min-height:48px}
+.all-off svg{width:18px;height:18px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{font:inherit;font-weight:600;font-size:14px;white-space:nowrap;color:var(--muted);background:transparent;border:1px solid var(--line);border-radius:999px;padding:10px 16px;cursor:pointer;min-height:44px;display:flex;gap:8px;align-items:center}
+.chip .n{font-size:11px;background:var(--bg-2);color:var(--muted);border-radius:999px;padding:2px 7px}
+.chip .n.on{background:rgba(255,181,71,.16);color:var(--amber)}
+.chip[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+
+.room{display:flex;flex-direction:column;gap:12px}
+.room-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:0 4px}
+.room-h h2{margin:0;font-family:var(--font-display);font-weight:500;font-size:20px;letter-spacing:.01em}
+.room-h .meta{font-size:13px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:12px}
+
+/* Kartlar */
+.card{
+  position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);padding:16px;
+  min-height:150px;display:flex;flex-direction:column;gap:10px;cursor:pointer;user-select:none;text-align:left;
+  font:inherit;color:inherit;transition:background .25s,border-color .25s,box-shadow .25s,transform .1s;
+}
+.card:active{transform:scale(.98)}
+.card.wide{grid-column:span 2}
+@media (max-width:420px){.card.wide{grid-column:span 1}.grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}}
+.card .top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.ico{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:var(--bg-2);color:var(--dim);transition:all .3s;flex:none}
+.ico svg{width:30px;height:30px}
+.name{font-weight:700;font-size:15px;line-height:1.25;margin-top:auto;overflow-wrap:anywhere}
+.state{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.toggle{width:46px;height:28px;border-radius:999px;background:var(--line);position:relative;flex:none;transition:background .25s}
+.toggle::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--muted);transition:transform .25s,background .25s}
+
+/* Işık açık */
+.card.on{background:linear-gradient(160deg,#2b2417 0%,var(--card-hi) 70%);border-color:rgba(255,181,71,.45);box-shadow:0 10px 40px -18px var(--amber-glow)}
+.card.on .ico{background:rgba(255,181,71,.16);color:var(--amber);box-shadow:0 0 26px 2px var(--amber-glow)}
+.card.on .ico svg{filter:drop-shadow(0 0 6px var(--amber))}
+.card.on .state{color:var(--amber-soft)}
+.card.on .toggle{background:var(--amber)}
+.card.on .toggle::after{transform:translateX(18px);background:#1a1408}
+/* Fan / priz açık: soğuk renk */
+.card.on.cool{background:linear-gradient(160deg,#16242f 0%,var(--card-hi) 70%);border-color:rgba(124,196,255,.45);box-shadow:0 10px 40px -18px rgba(124,196,255,.5)}
+.card.on.cool .ico{background:rgba(124,196,255,.14);color:var(--cool);box-shadow:0 0 26px 2px rgba(124,196,255,.35)}
+.card.on.cool .ico svg{filter:drop-shadow(0 0 6px var(--cool))}
+.card.on.cool .state{color:var(--cool)}
+.card.on.cool .toggle{background:var(--cool)}
+.card.on.cool .ico.spin svg{animation:spin 1.4s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Parlaklık */
+.dim{display:flex;align-items:center;gap:10px;margin-top:4px}
+.dim input{flex:1;min-width:0;-webkit-appearance:none;appearance:none;height:34px;background:transparent;cursor:pointer}
+.dim input::-webkit-slider-runnable-track{height:10px;border-radius:999px;background:linear-gradient(90deg,var(--amber) var(--p),var(--line) var(--p))}
+.dim input::-moz-range-track{height:10px;border-radius:999px;background:linear-gradient(90deg,var(--amber) var(--p),var(--line) var(--p))}
+.dim input::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:#fff7e8;margin-top:-8px;box-shadow:0 0 0 4px rgba(255,181,71,.3),0 2px 8px rgba(0,0,0,.5)}
+.dim input::-moz-range-thumb{width:26px;height:26px;border:0;border-radius:50%;background:#fff7e8;box-shadow:0 0 0 4px rgba(255,181,71,.3)}
+.card:not(.on) .dim input{opacity:.45}
+.dim .pct{font-family:var(--font-display);font-weight:500;font-size:18px;width:46px;text-align:right;font-variant-numeric:tabular-nums}
+
+/* Grup kartı kanalları */
+.minis{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:2px}
+.mini{font:inherit;font-weight:600;font-size:13px;color:var(--muted);background:var(--bg-2);border:1px solid var(--line);border-radius:12px;padding:10px;min-height:46px;cursor:pointer;display:flex;align-items:center;gap:8px;text-align:left}
+.mini svg{width:18px;height:18px;flex:none}
+.mini.on{color:var(--amber-soft);border-color:rgba(255,181,71,.5);background:rgba(255,181,71,.1)}
+.mini.on svg{color:var(--amber);filter:drop-shadow(0 0 4px var(--amber))}
+
+/* Perde */
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:2px}
+.seg button{font:inherit;font-size:12px;font-weight:700;color:var(--muted);background:var(--bg-2);border:1px solid var(--line);border-radius:10px;min-height:40px;cursor:pointer}
+.seg button[aria-pressed="true"]{color:var(--fg);border-color:var(--cool);background:rgba(124,196,255,.12)}
+.bar{height:6px;border-radius:999px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--cool);border-radius:999px;transition:width .4s}
+
+/* Sensör */
+.card.sensor{cursor:default}
+.card.sensor .ico{color:var(--mint);background:rgba(95,214,164,.1)}
+.card.sensor.open .ico{color:var(--rose);background:rgba(255,122,122,.12)}
+
+.foot{color:var(--dim);font-size:12px;text-align:center;margin-top:8px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<div class="mock-banner" role="note"><strong>Tasarım maketi</strong> — Dokunuşlar yalnızca bu sayfayı değiştirir; gerçek cihazlara komut gitmez. Cihaz adları ve durumlar iHost'tan alındı (21.11.2026).</div>
+
+<div class="app">
+  <aside class="side">
+    <section class="panel" aria-label="Saat ve hava durumu">
+      <div class="clock" id="clock">21:54<span class="sec">:00</span></div>
+      <div class="date" id="date">21 Kasım 2026, Cumartesi</div>
+      <div class="weather">
+        <svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><circle cx="18" cy="18" r="8" fill="#ffb547"/><path d="M14 38h22a8 8 0 0 0 0-16 11 11 0 0 0-21 3 6.5 6.5 0 0 0-1 13z" fill="#c9d3df"/></svg>
+        <div>
+          <div class="w-temp">12°</div>
+          <div class="w-desc">Parçalı bulutlu · Nem %71</div>
+        </div>
+      </div>
+      <div class="forecast">
+        <div>Paz<b>14°</b></div><div>Pzt<b>11°</b></div><div>Sal<b>9°</b></div><div>Çar<b>13°</b></div>
+      </div>
+      <div class="sample">Hava verisi örnek; gerçek panoda Tile2CUBE hava kartından gelir.</div>
+    </section>
+
+    <section class="panel" aria-label="İklim">
+      <div class="lbl" style="margin-bottom:12px">Isıtma · Cosa</div>
+      <div class="climate">
+        <div class="stat"><div class="lbl">Oda sıcaklığı</div><div class="v">22,3<small>°C</small></div></div>
+        <div class="stat"><div class="lbl">Nem</div><div class="v">74<small>%</small></div></div>
+        <div class="stat boiler"><span>Kombi</span><span class="pill"><span class="dot"></span>Beklemede</span></div>
+        <div class="stat boiler"><span>Isıtma modu</span><span class="pill warm"><span class="dot"></span>Açık</span></div>
+      </div>
+    </section>
+
+    <section class="panel" aria-label="Sahneler">
+      <div class="lbl" style="margin-bottom:12px">Sahneler</div>
+      <div class="scenes" id="scenes"></div>
+    </section>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div>
+        <div class="greet" id="greet">İyi akşamlar</div>
+        <div class="summary" id="summary"></div>
+      </div>
+      <button class="all-off" id="allOff" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v8"/><path d="M6.3 6.3a8 8 0 1 0 11.4 0"/></svg>Tüm ışıkları kapat</button>
+    </div>
+    <nav class="chips" id="chips" aria-label="Odalar"></nav>
+    <div id="rooms" style="display:flex;flex-direction:column;gap:26px"></div>
+    <div class="foot">Maket · Gerçek panoda her dokunuş iHost Open API üzerinden mevcut cihaz kimlikleriyle gönderilir.</div>
+  </main>
+</div>
+
+<script>
+const I = {
+  bulb:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg>',
+  strip:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="9" width="18" height="6" rx="3"/><circle cx="7.5" cy="12" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="16.5" cy="12" r="1" fill="currentColor"/><path d="M6 5.5l1 1.5M12 4.5V6M18 5.5l-1 1.5"/></svg>',
+  floor:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3h8l2 6H6z"/><path d="M12 9v11M8 21h8"/></svg>',
+  fan:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1.6"/><path d="M12 10.4C11 6 12.5 3 15 3.5c2.4.5 1.8 4.3-3 6.9zM13.6 12c4.4-1 7.4.5 6.9 3-.5 2.4-4.3 1.8-6.9-3zM12 13.6c1 4.4-.5 7.4-3 6.9-2.4-.5-1.8-4.3 3-6.9zM10.4 12C6 13 3 11.5 3.5 9c.5-2.4 4.3-1.8 6.9 3z"/></svg>',
+  plug:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3v4M15 3v4M6 7h12v4a6 6 0 0 1-12 0z"/><path d="M12 17v4"/></svg>',
+  cam:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="13" height="10" rx="2"/><path d="M16 11l5-3v8l-5-3"/></svg>',
+  battery:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="16" height="10" rx="2"/><path d="M22 11v2M10 9l-2 3h4l-2 3"/></svg>',
+  curtain:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18"/><path d="M5 4c0 6 1 11 4 16M19 4c0 6-1 11-4 16"/><path d="M5 4v16M19 4v16"/></svg>',
+  window:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="1.5"/><path d="M12 3v18M4 12h16"/></svg>',
+  group:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 15h4M8 18h2"/><path d="M9 4a4.5 4.5 0 0 0-2.6 8.2c.4.4.6.9.6 1.4V14h4v-.4c0-.5.3-1 .7-1.4A4.5 4.5 0 0 0 9 4z"/><path d="M15.5 7a4 4 0 0 1 2 7.2c-.3.3-.5.7-.5 1.2v.6h-3"/></svg>',
+  home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>',
+  away:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h5v16h-5"/><path d="M10 8l-4 4 4 4M6 12h9"/></svg>',
+  moon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>',
+  off:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3v8"/><path d="M6.3 6.3a8 8 0 1 0 11.4 0"/></svg>',
+};
+
+// Gerçek cihaz adları (iHost, 21.11.2026). type: light | strip | floor | fan | plug | cam | battery | group | curtain | window
+const rooms = [
+  {id:'oturma', name:'Oturma Odası', devices:[
+    {id:'oturma-grp', name:'Oturma Odası', type:'group', channels:[{name:'Oturma O.',on:false},{name:'Perde LED',on:true}]},
+    {id:'lambader', name:'Lambader', type:'floor', on:true, dim:80},
+    {id:'tvled', name:'TV LED', type:'strip', on:false},
+    {id:'perdeled', name:'Perde LED', type:'strip', on:true},
+    {id:'vanti', name:'Vantilatör', type:'fan', on:false},
+    {id:'perde1', name:'Perde 1', type:'curtain', pos:100},
+    {id:'perde2', name:'Perde 2', type:'curtain', pos:100},
+    {id:'opencere', name:'Oturma Odası Penceresi', type:'window', open:false, at:'19:15'},
+  ]},
+  {id:'mutfak', name:'Mutfak', devices:[
+    {id:'mutfak-grp', name:'Mutfak', type:'group', channels:[{name:'Mutfak',on:false},{name:'Mutfak 2',on:false}]},
+    {id:'mutfakled', name:'Mutfak LED', type:'strip', on:false},
+    {id:'mpencere', name:'Mutfak Penceresi', type:'window', open:false, at:'19:15'},
+  ]},
+  {id:'yemek', name:'Yemek Odası', devices:[
+    {id:'yemek', name:'Yemek Odası', type:'light', on:true},
+  ]},
+  {id:'yatak', name:'Yatak Odaları', devices:[
+    {id:'yatak-grp', name:'Yatak Odaları', type:'group', channels:[{name:'Yatak O.',on:false},{name:'Çocuk O.',on:false}]},
+    {id:'cocukled', name:'Çocuk Odası LED', type:'strip', on:false},
+  ]},
+  {id:'hol', name:'Koridor ve Banyo', devices:[
+    {id:'koridor-grp', name:'Alt Kat Koridor', type:'group', channels:[{name:'Koridor',on:false},{name:'Banyo',on:false}]},
+    {id:'holl', name:'Hol', type:'light', on:false},
+    {id:'kapiled', name:'Kapı Üstü LED', type:'strip', on:false},
+    {id:'tablet', name:'Tablet Şarjı', type:'battery', on:true},
+  ]},
+  {id:'kamera', name:'Kamera Prizleri', devices:[
+    {id:'diskam', name:'Dış Kamera', type:'cam', on:true},
+    {id:'ustkam', name:'Üst Kat Kamera', type:'cam', on:false},
+    {id:'yatakkam', name:'Yatak Odası Kamera', type:'cam', on:false},
+    {id:'cocukkam', name:'Çocuk Odası Kamera', type:'cam', on:false},
+  ]},
+];
+const scenes = [
+  {id:'ev', name:'Ev Modu', icon:'home'},
+  {id:'disari', name:'Dışarı Modu', icon:'away'},
+  {id:'uyku', name:'Uyku Modu', icon:'moon'},
+  {id:'isik', name:'Işıkları Kapat', icon:'off', act:()=>allLightsOff()},
+  {id:'perdeac', name:'Perdeleri Aç', icon:'curtain', act:()=>setCurtains(100)},
+  {id:'perdekapa', name:'Perdeleri Kapat', icon:'curtain', act:()=>setCurtains(0)},
+  {id:'kmrac', name:'Kameraları Aç', icon:'cam', act:()=>setCams(true)},
+  {id:'kmrkapa', name:'Kameraları Kapat', icon:'cam', act:()=>setCams(false)},
+];
+const LIGHTS = ['light','strip','floor','group'];
+let filter = 'all';
+let activeScene = 'ev';
+
+const isOn = d => d.type==='group' ? d.channels.some(c=>c.on) : !!d.on;
+const lightCount = () => rooms.flatMap(r=>r.devices).reduce((n,d)=>{
+  if(d.type==='group') return n + d.channels.filter(c=>c.on).length;
+  return n + (LIGHTS.includes(d.type) && d.on ? 1 : 0);
+},0);
+const roomOn = r => r.devices.filter(d=>LIGHTS.includes(d.type) && isOn(d)).length;
+
+function allLightsOff(){rooms.forEach(r=>r.devices.forEach(d=>{if(d.type==='group')d.channels.forEach(c=>c.on=false);else if(LIGHTS.includes(d.type))d.on=false;}));render();}
+function setCurtains(p){rooms.forEach(r=>r.devices.forEach(d=>{if(d.type==='curtain')d.pos=p;}));render();}
+function setCams(v){rooms.forEach(r=>r.devices.forEach(d=>{if(d.type==='cam')d.on=v;}));render();}
+
+function iconFor(d){
+  return {light:I.bulb,strip:I.strip,floor:I.floor,fan:I.fan,plug:I.plug,cam:I.cam,battery:I.battery,group:I.group,curtain:I.curtain,window:I.window}[d.type];
+}
+function stateText(d){
+  if(d.type==='group'){const n=d.channels.filter(c=>c.on).length;return n===0?'Hepsi kapalı':n===d.channels.length?'Hepsi açık':`${n} açık · ${d.channels.length-n} kapalı`;}
+  if(d.type==='floor') return d.on?`Açık · %${d.dim}`:'Kapalı';
+  if(d.type==='fan') return d.on?'Çalışıyor':'Kapalı';
+  if(d.type==='cam') return d.on?'Kamera açık':'Kamera kapalı';
+  if(d.type==='battery') return d.on?'Şarj oluyor':'Kapalı';
+  return d.on?'Açık':'Kapalı';
+}
+
+function cardHTML(d){
+  const cool = ['fan','cam','battery','plug'].includes(d.type) ? ' cool':'';
+  if(d.type==='window'){
+    return `<div class="card sensor${d.open?' open':''}" role="group" aria-label="${d.name}">
+      <div class="top"><div class="ico">${I.window}</div><span class="pill ${d.open?'':'ok'}"><span class="dot"></span>${d.open?'Açık':'Kapalı'}</span></div>
+      <div class="name">${d.name}</div><div class="state">Son değişim ${d.at}</div></div>`;
+  }
+  if(d.type==='curtain'){
+    const lbl = d.pos===0?'Kapalı':d.pos===100?'Tam açık':`%${d.pos} açık`;
+    return `<div class="card${d.pos>0?' on cool':''}" role="group" aria-label="${d.name}">
+      <div class="top"><div class="ico">${I.curtain}</div><span class="state">%${d.pos}</span></div>
+      <div class="name">${d.name}</div>
+      <div class="bar"><i style="width:${d.pos}%"></i></div>
+      <div class="seg">${[[0,'Kapat'],[50,'Yarım'],[100,'Aç']].map(([p,t])=>`<button type="button" data-curtain="${d.id}" data-pos="${p}" aria-pressed="${d.pos===p}">${t}</button>`).join('')}</div>
+      <div class="state">${lbl}</div></div>`;
+  }
+  if(d.type==='group'){
+    const on = isOn(d);
+    return `<div class="card wide${on?' on':''}" role="group" aria-label="${d.name}">
+      <div class="top"><div class="ico">${I.group}</div><button type="button" class="toggle" data-group="${d.id}" aria-label="${d.name} tümünü ${on?'kapat':'aç'}" style="border:0;cursor:pointer"></button></div>
+      <div class="name">${d.name}</div><div class="state">${stateText(d)}</div>
+      <div class="minis">${d.channels.map((c,i)=>`<button type="button" class="mini${c.on?' on':''}" data-ch="${d.id}" data-i="${i}" aria-pressed="${c.on}">${I.bulb}${c.name}</button>`).join('')}</div></div>`;
+  }
+  if(d.type==='floor'){
+    return `<div class="card wide${d.on?' on':''}" role="group" aria-label="${d.name}">
+      <div class="top"><div class="ico">${I.floor}</div><button type="button" class="toggle" data-toggle="${d.id}" aria-pressed="${!!d.on}" aria-label="${d.name} ${d.on?'kapat':'aç'}" style="border:0;cursor:pointer"></button></div>
+      <div class="name">${d.name}</div><div class="state">${stateText(d)}</div>
+      <div class="dim"><input type="range" min="1" max="100" value="${d.dim}" data-dim="${d.id}" style="--p:${d.dim}%" aria-label="${d.name} parlaklık"><span class="pct">%${d.dim}</span></div></div>`;
+  }
+  const dim = '';
+  const spin = d.type==='fan' ? ' spin':'';
+  return `<button type="button" class="card${d.type==='floor'?' wide':''}${d.on?' on':''}${cool}" data-toggle="${d.id}" aria-pressed="${!!d.on}">
+    <div class="top"><div class="ico${spin}">${iconFor(d)}</div><span class="toggle" aria-hidden="true"></span></div>
+    <div class="name">${d.name}</div><div class="state">${stateText(d)}</div>${dim}</button>`;
+}
+
+function find(id){for(const r of rooms)for(const d of r.devices)if(d.id===id)return d;}
+
+function render(){
+  const n = lightCount();
+  document.getElementById('summary').innerHTML = n ? `Şu an <b>${n} ışık açık</b>` : 'Tüm ışıklar kapalı';
+  document.getElementById('chips').innerHTML =
+    `<button type="button" class="chip" data-filter="all" aria-pressed="${filter==='all'}">Tümü</button>` +
+    rooms.map(r=>{const c=roomOn(r);return `<button type="button" class="chip" data-filter="${r.id}" aria-pressed="${filter===r.id}">${r.name}${r.id!=='kamera'?`<span class="n${c?' on':''}">${c} açık</span>`:''}</button>`}).join('');
+  document.getElementById('rooms').innerHTML = rooms.filter(r=>filter==='all'||filter===r.id).map(r=>{
+    const c = roomOn(r);
+    return `<section class="room"><div class="room-h"><h2>${r.name}</h2><span class="meta">${r.id==='kamera'?'Kamera güç prizleri':(c?c+' ışık açık':'Işıklar kapalı')}</span></div>
+      <div class="grid">${r.devices.map(cardHTML).join('')}</div></section>`;
+  }).join('');
+  document.getElementById('scenes').innerHTML = scenes.map(s=>`<button type="button" class="scene${activeScene===s.id?' active':''}" data-scene="${s.id}">${I[s.icon]}${s.name}</button>`).join('');
+}
+
+document.addEventListener('click',e=>{
+  const t = e.target.closest('[data-filter],[data-toggle],[data-group],[data-ch],[data-curtain],[data-scene],#allOff');
+  if(!t || e.target.closest('[data-nocard]')) return;
+  if(t.id==='allOff') return allLightsOff();
+  if(t.dataset.filter){filter=t.dataset.filter;return render();}
+  if(t.dataset.scene){const s=scenes.find(x=>x.id===t.dataset.scene);if(['ev','disari','uyku'].includes(s.id))activeScene=s.id;if(s.act)s.act();return render();}
+  if(t.dataset.toggle){const d=find(t.dataset.toggle);d.on=!d.on;return render();}
+  if(t.dataset.group){const d=find(t.dataset.group);const v=!isOn(d);d.channels.forEach(c=>c.on=v);return render();}
+  if(t.dataset.ch){const d=find(t.dataset.ch);const c=d.channels[+t.dataset.i];c.on=!c.on;return render();}
+  if(t.dataset.curtain){find(t.dataset.curtain).pos=+t.dataset.pos;return render();}
+});
+document.addEventListener('input',e=>{
+  if(!e.target.dataset.dim) return;
+  const d=find(e.target.dataset.dim);d.dim=+e.target.value;d.on=true;
+  e.target.style.setProperty('--p',d.dim+'%');
+  e.target.nextElementSibling.textContent='%'+d.dim;
+  const card=e.target.closest('.card');card.classList.add('on');card.querySelector('.state').textContent=stateText(d);
+});
+document.addEventListener('change',e=>{if(e.target.dataset.dim)render();});
+
+function tick(){
+  const now=new Date();
+  const p=n=>String(n).padStart(2,'0');
+  document.getElementById('clock').innerHTML=`${p(now.getHours())}:${p(now.getMinutes())}<span class="sec">:${p(now.getSeconds())}</span>`;
+  document.getElementById('date').textContent=now.toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric',weekday:'long'});
+  const h=now.getHours();
+  document.getElementById('greet').textContent = h<6?'İyi geceler':h<12?'Günaydın':h<18?'İyi günler':'İyi akşamlar';
+}
+tick();setInterval(tick,1000);
+render();
+</script>

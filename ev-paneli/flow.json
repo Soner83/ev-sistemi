@@ -1,0 +1,1205 @@
+[
+ {
+  "id": "evpanel0tab00001",
+  "type": "tab",
+  "label": "Ev Paneli",
+  "disabled": false,
+  "info": "Tablet paneli. Sadece iHost Open API kullanır; cihaz/otomasyon ayarlarına dokunmaz."
+ },
+ {
+  "type": "http response",
+  "name": "html",
+  "statusCode": "",
+  "headers": {
+   "content-type": "text/html; charset=utf-8",
+   "cache-control": "no-store"
+  },
+  "x": 620,
+  "wires": [],
+  "id": "evp0000000000001",
+  "z": "evpanel0tab00001",
+  "y": 40
+ },
+ {
+  "type": "template",
+  "name": "panel.html",
+  "field": "payload",
+  "fieldType": "msg",
+  "format": "html",
+  "syntax": "plain",
+  "template": "<!doctype html>\n<html lang=\"tr\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1,viewport-fit=cover\">\n<meta name=\"theme-color\" content=\"#0d1014\">\n<meta name=\"mobile-web-app-capable\" content=\"yes\">\n<meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n<meta name=\"apple-mobile-web-app-title\" content=\"SONER SMART HOME\">\n<link rel=\"apple-touch-icon\" href=\"/panel/ikon.png\">\n<title>Ev Paneli</title>\n<link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=Manrope:wght@400;500;600;700&display=swap\">\n<style>\n/* Ev Paneli — tablet yatay: solda saat/hava/iklim/kısayollar, sağda oda oda cihazlar. Tek koyu tema. */\n:root{\n  color-scheme:dark;\n  --bg:#0d1014; --bg-2:#12161c; --card:#181d24; --card-hi:#1f262f; --line:#2a323d;\n  --fg:#eef1f5; --muted:#8a95a5; --dim:#5b6575;\n  --amber:#ffb547; --amber-soft:#ffd99a; --amber-glow:rgba(255,181,71,.45);\n  --cool:#7cc4ff; --mint:#5fd6a4; --rose:#ff7a7a;\n  --font-display:\"Outfit\",ui-sans-serif,system-ui,\"Segoe UI\",Roboto,sans-serif;\n  --font-body:\"Manrope\",ui-sans-serif,system-ui,\"Segoe UI\",Roboto,sans-serif;\n  --r-lg:22px; --r-md:16px;\n}\n*{box-sizing:border-box}\n[hidden]{display:none!important}\nhtml,body{height:100%}\nbody{\n  margin:0;background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:15px;\n  background-image:radial-gradient(1200px 600px at 85% -10%,rgba(255,181,71,.07),transparent 60%),radial-gradient(900px 500px at -10% 110%,rgba(124,196,255,.06),transparent 60%);\n  background-attachment:fixed;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;\n}\n.app{display:grid;grid-template-columns:320px minmax(0,1fr);gap:22px;\n  padding:22px max(16px,env(safe-area-inset-right)) 40px max(16px,env(safe-area-inset-left));max-width:1500px;margin:0 auto}\n@media (max-width:980px){.app{grid-template-columns:minmax(0,1fr)}}\n.side{display:flex;flex-direction:column;gap:16px;min-width:0}\n@media (min-width:981px){.side{position:sticky;top:22px;align-self:start}}\n.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);padding:20px}\n.clock{font-family:var(--font-display);font-weight:300;font-size:76px;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}\n.clock .sec{font-size:26px;color:var(--dim);margin-left:4px}\n.date{margin-top:8px;color:var(--muted);font-size:16px}\n.weather{display:flex;align-items:center;gap:16px;margin-top:18px;padding-top:18px;border-top:1px solid var(--line)}\n.weather .wi{width:52px;height:52px;flex:none;color:var(--amber)}\n.w-temp{font-family:var(--font-display);font-size:38px;font-weight:500;line-height:1}\n.w-desc{color:var(--muted);font-size:13px;margin-top:4px}\n.forecast{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:14px;text-align:center;font-size:12px;color:var(--muted)}\n.forecast b{display:block;color:var(--fg);font-family:var(--font-display);font-size:16px;font-weight:500;margin-top:2px}\n.forecast small{color:var(--dim)}\n.lbl{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted)}\n.climate{display:grid;grid-template-columns:1fr 1fr;gap:10px}\n.climate .stat{background:var(--bg-2);border-radius:var(--r-md);padding:14px}\n.stat .v{font-family:var(--font-display);font-size:30px;font-weight:500;margin-top:6px;font-variant-numeric:tabular-nums}\n.stat .v small{font-size:15px;color:var(--muted);margin-left:2px}\n.row2{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px}\n.pill{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;font-size:12px;font-weight:600;background:var(--bg-2);color:var(--muted);white-space:nowrap}\n.pill .dot{width:7px;height:7px;border-radius:50%;background:currentColor}\n.pill.ok{color:var(--mint);background:rgba(95,214,164,.12)}\n.pill.warm{color:var(--amber);background:rgba(255,181,71,.12)}\n.pill.bad{color:var(--rose);background:rgba(255,122,122,.12)}\n.scenes{display:grid;grid-template-columns:1fr 1fr;gap:8px}\n.scene{font:inherit;font-weight:600;font-size:13px;color:var(--fg);background:var(--bg-2);border:1px solid var(--line);border-radius:14px;padding:12px;min-height:52px;text-align:left;cursor:pointer;display:flex;align-items:center;gap:10px;transition:background .2s,border-color .2s,transform .1s}\n.scene:active{transform:scale(.97);border-color:var(--amber);background:rgba(255,181,71,.1)}\n.scene svg{width:20px;height:20px;flex:none;color:var(--muted)}\nbutton:focus-visible{outline:2px solid var(--cool);outline-offset:2px}\n\n.main{min-width:0;display:flex;flex-direction:column;gap:18px}\n.topbar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}\n.greet{font-family:var(--font-display);font-size:28px;font-weight:600;letter-spacing:-.01em}\n.summary{color:var(--muted);font-size:14px;margin-top:4px}\n.summary b{color:var(--amber);font-weight:700}\n.all-off{font:inherit;font-weight:600;font-size:14px;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:12px 18px;cursor:pointer;display:flex;gap:8px;align-items:center;min-height:48px}\n.all-off svg{width:18px;height:18px}\n.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}\n.chips::-webkit-scrollbar{display:none}\n.chip{font:inherit;font-weight:600;font-size:14px;white-space:nowrap;color:var(--muted);background:transparent;border:1px solid var(--line);border-radius:999px;padding:10px 16px;cursor:pointer;min-height:44px;display:flex;gap:8px;align-items:center}\n.chip .n{font-size:11px;background:var(--bg-2);color:var(--muted);border-radius:999px;padding:2px 7px}\n.chip .n.on{background:rgba(255,181,71,.16);color:var(--amber)}\n.chip[aria-pressed=\"true\"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}\n#rooms{display:flex;flex-direction:column;gap:26px}\n.room{display:flex;flex-direction:column;gap:12px}\n.room-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:0 4px}\n.room-h h2{margin:0;font-family:var(--font-display);font-weight:500;font-size:20px}\n.room-h .meta{font-size:13px;color:var(--muted)}\n.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:12px}\n\n.card{position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);padding:16px;min-height:150px;display:flex;flex-direction:column;gap:10px;cursor:pointer;text-align:left;font:inherit;color:inherit;transition:background .25s,border-color .25s,box-shadow .25s,transform .1s,opacity .2s}\nbutton.card:active{transform:scale(.98)}\n.card.wide{grid-column:span 2}\n@media (max-width:420px){.card.wide{grid-column:span 1}.grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}}\n.card.busy{opacity:.7}\n.card.offline{opacity:.45;cursor:not-allowed}\n.card .top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}\n.ico{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:var(--bg-2);color:var(--dim);transition:all .3s;flex:none}\n.ico svg{width:30px;height:30px}\n.name{font-weight:700;font-size:15px;line-height:1.25;margin-top:auto;overflow-wrap:anywhere}\n.state{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}\n.toggle{width:46px;height:28px;border-radius:999px;background:var(--line);position:relative;flex:none;transition:background .25s;border:0;padding:0;cursor:pointer}\n.toggle::after{content:\"\";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--muted);transition:transform .25s,background .25s}\n.card.on{background:linear-gradient(160deg,#2b2417 0%,var(--card-hi) 70%);border-color:rgba(255,181,71,.45);box-shadow:0 10px 40px -18px var(--amber-glow)}\n.card.on .ico{background:rgba(255,181,71,.16);color:var(--amber);box-shadow:0 0 26px 2px var(--amber-glow)}\n.card.on .ico svg{filter:drop-shadow(0 0 6px var(--amber))}\n.card.on .state{color:var(--amber-soft)}\n.card.on .toggle{background:var(--amber)}\n.card.on .toggle::after{transform:translateX(18px);background:#1a1408}\n.card.on.cool{background:linear-gradient(160deg,#16242f 0%,var(--card-hi) 70%);border-color:rgba(124,196,255,.45);box-shadow:0 10px 40px -18px rgba(124,196,255,.5)}\n.card.on.cool .ico{background:rgba(124,196,255,.14);color:var(--cool);box-shadow:0 0 26px 2px rgba(124,196,255,.35)}\n.card.on.cool .ico svg{filter:drop-shadow(0 0 6px var(--cool))}\n.card.on.cool .state{color:var(--cool)}\n.card.on.cool .toggle{background:var(--cool)}\n.card.on.cool .ico.spin svg{animation:spin 1.4s linear infinite}\n@keyframes spin{to{transform:rotate(360deg)}}\n.dim{display:flex;align-items:center;gap:10px;margin-top:4px}\n.dim input{flex:1;min-width:0;-webkit-appearance:none;appearance:none;height:34px;background:transparent;cursor:pointer}\n.dim input::-webkit-slider-runnable-track{height:10px;border-radius:999px;background:linear-gradient(90deg,var(--amber) var(--p),var(--line) var(--p))}\n.dim input::-moz-range-track{height:10px;border-radius:999px;background:linear-gradient(90deg,var(--amber) var(--p),var(--line) var(--p))}\n.dim input::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:#fff7e8;margin-top:-8px;box-shadow:0 0 0 4px rgba(255,181,71,.3),0 2px 8px rgba(0,0,0,.5)}\n.dim input::-moz-range-thumb{width:26px;height:26px;border:0;border-radius:50%;background:#fff7e8;box-shadow:0 0 0 4px rgba(255,181,71,.3)}\n.card:not(.on) .dim input{opacity:.45}\n.dim .pct{font-family:var(--font-display);font-weight:500;font-size:18px;width:50px;text-align:right;font-variant-numeric:tabular-nums}\n.minis{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:2px}\n.mini{font:inherit;font-weight:600;font-size:13px;color:var(--muted);background:var(--bg-2);border:1px solid var(--line);border-radius:12px;padding:10px;min-height:46px;cursor:pointer;display:flex;align-items:center;gap:8px;text-align:left}\n.mini svg{width:18px;height:18px;flex:none}\n.mini.on{color:var(--amber-soft);border-color:rgba(255,181,71,.5);background:rgba(255,181,71,.1)}\n.mini.on svg{color:var(--amber);filter:drop-shadow(0 0 4px var(--amber))}\n.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:2px}\n.seg button{font:inherit;font-size:12px;font-weight:700;color:var(--muted);background:var(--bg-2);border:1px solid var(--line);border-radius:10px;min-height:42px;cursor:pointer}\n.seg button:active{color:var(--fg);border-color:var(--cool);background:rgba(124,196,255,.12)}\n.bar{height:6px;border-radius:999px;background:var(--line);overflow:hidden}\n.bar i{display:block;height:100%;background:var(--cool);border-radius:999px;transition:width .4s}\n.card.sensor{cursor:default}\n.card.sensor .ico{color:var(--mint);background:rgba(95,214,164,.1)}\n.card.sensor.open .ico{color:var(--rose);background:rgba(255,122,122,.12)}\n.batt{color:var(--rose);font-weight:600}\n.toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);background:#2a1618;color:#ffd0d0;border:1px solid #5a2a2e;border-radius:14px;padding:12px 18px;font-size:14px;max-width:calc(100% - 32px);z-index:5}\n.connect{position:fixed;inset:0;background:rgba(8,10,13,.92);display:grid;place-items:center;z-index:9;padding:16px}\n.connect .box{max-width:460px;background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);padding:24px}\n.connect h2{font-family:var(--font-display);margin:0 0 8px}\n.connect p{color:var(--muted);line-height:1.5}\n.connect button{font:inherit;font-weight:700;padding:14px 22px;border-radius:14px;border:0;background:var(--amber);color:#1a1408;cursor:pointer;min-height:48px}\n.foot{color:var(--dim);font-size:12px;text-align:center;margin-top:8px}\n/* Kompakt görünüm (/panel/mini) — eWeLink CAST'teki ~430×280 kutu için */\nhtml.compact body{background-image:none}\nhtml.compact .app{display:none}\n.mini-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));grid-auto-rows:60px;gap:6px;padding:6px}\n.mt{font:inherit;color:var(--muted);background:var(--card);border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:4px;cursor:pointer;font-size:11px;font-weight:700;line-height:1.15;text-align:center;transition:background .25s,border-color .25s,box-shadow .25s,transform .1s}\n.mt:active{transform:scale(.96)}\n.mt svg{width:24px;height:24px;color:var(--dim);transition:color .25s}\n.mt span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}\n.mt.on{color:var(--amber-soft);background:linear-gradient(160deg,#2b2417 0%,var(--card-hi) 80%);border-color:rgba(255,181,71,.5);box-shadow:0 6px 22px -10px var(--amber-glow)}\n.mt.on svg{color:var(--amber);filter:drop-shadow(0 0 6px var(--amber))}\n.mt.on.cool{color:var(--cool);background:linear-gradient(160deg,#16242f 0%,var(--card-hi) 80%);border-color:rgba(124,196,255,.5);box-shadow:0 6px 22px -10px rgba(124,196,255,.5)}\n.mt.on.cool svg{color:var(--cool);filter:drop-shadow(0 0 6px var(--cool))}\n.mt.offline{opacity:.4}\n@media (max-width:330px){.mini-grid{grid-template-columns:repeat(4,1fr);grid-auto-rows:48px;gap:5px;padding:4px}.mt{font-size:10px;border-radius:12px;gap:2px}.mt svg{width:20px;height:20px}}\nhtml.compact .toast{bottom:6px;font-size:12px;padding:8px 12px}\nhtml.compact .connect .box{padding:14px}\nhtml.compact .connect p{font-size:12px}\n@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}\n</style>\n</head>\n<body>\n<div class=\"app\">\n  <aside class=\"side\">\n    <section class=\"panel\" aria-label=\"Saat ve hava durumu\">\n      <div class=\"clock\" id=\"clock\">--:--</div>\n      <div class=\"date\" id=\"date\"></div>\n      <div class=\"weather\" id=\"weather\" hidden>\n        <svg class=\"wi\" id=\"wIcon\" viewBox=\"0 0 48 48\" aria-hidden=\"true\"></svg>\n        <div><div class=\"w-temp\" id=\"wTemp\"></div><div class=\"w-desc\" id=\"wDesc\"></div></div>\n      </div>\n      <div class=\"forecast\" id=\"forecast\"></div>\n    </section>\n    <section class=\"panel\" aria-label=\"Isıtma\">\n      <div class=\"lbl\" style=\"margin-bottom:12px\">Isıtma · Cosa</div>\n      <div class=\"climate\">\n        <div class=\"stat\"><div class=\"lbl\">Oda sıcaklığı</div><div class=\"v\" id=\"cTemp\">–</div></div>\n        <div class=\"stat\"><div class=\"lbl\">Nem</div><div class=\"v\" id=\"cHum\">–</div></div>\n        <div class=\"stat row2\"><span>Kombi</span><span id=\"cBoiler\" class=\"pill\"><span class=\"dot\"></span>–</span></div>\n        <div class=\"stat row2\"><span>Isıtma modu</span><span id=\"cMode\" class=\"pill\"><span class=\"dot\"></span>–</span></div>\n      </div>\n    </section>\n    <section class=\"panel\" aria-label=\"Kısayollar\">\n      <div class=\"lbl\" style=\"margin-bottom:12px\">Kısayollar</div>\n      <div class=\"scenes\" id=\"scenes\"></div>\n    </section>\n  </aside>\n  <main class=\"main\">\n    <div class=\"topbar\">\n      <div><div class=\"greet\" id=\"greet\">Merhaba</div><div class=\"summary\" id=\"summary\">Cihazlar yükleniyor…</div></div>\n      <button class=\"all-off\" id=\"allOff\" type=\"button\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><path d=\"M12 3v8\"/><path d=\"M6.3 6.3a8 8 0 1 0 11.4 0\"/></svg>Tüm ışıkları kapat</button>\n    </div>\n    <nav class=\"chips\" id=\"chips\" aria-label=\"Odalar\"></nav>\n    <div id=\"rooms\"></div>\n    <div class=\"foot\" id=\"foot\"></div>\n  </main>\n</div>\n<div class=\"mini-grid\" id=\"mini\" hidden></div>\n<div class=\"toast\" id=\"toast\" hidden></div>\n<div class=\"connect\" id=\"connect\" hidden><div class=\"box\">\n  <h2>iHost bağlantısı gerekli</h2>\n  <p id=\"connectMsg\">Panonun cihazları görebilmesi için iHost'tan izin alınmalı. Düğmeye basın, ardından iHost web arayüzünde (192.168.1.112) çıkan pencerede <b>Allow</b>'a basın.</p>\n  <button type=\"button\" id=\"connectBtn\">iHost'a bağlan</button>\n</div></div>\n\n<script>\n'use strict';\nconst API = '/panel/api';\nconst MINI = /\\/mini\\/?$/.test(location.pathname);\nif (MINI) { document.documentElement.classList.add('compact'); document.getElementById('mini').hidden = false; }\nconst I = {\n  bulb:'<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M9 18h6M10 21h4\"/><path d=\"M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z\"/></svg>',\n  strip:'<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\"><rect x=\"3\" y=\"9\" width=\"18\" height=\"6\" rx=\"3\"/><circle cx=\"7.5\" cy=\"12\" r=\"1\" fill=\"currentColor\"/><circle cx=\"12\" cy=\"12\" r=\"1\" fill=\"currentColor\"/><circle cx=\"16.5\" cy=\"12\" r=\"1\" fill=\"currentColor\"/><path d=\"M6 5.5l1 1.5M12 4.5V6M18 5.5l-1 1.5\"/></svg>',\n  floor:'<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8 3h8l2 6H6z\"/><path d=\"M12 9v11M8 21h8\"/></svg>',\n  fan:'<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"1.6\"/><path d=\"M12 10.4C11 6 12.5 3 15 3.5c2.4.5 1.8 4.3-3 6.9zM13.6 12c4.4-1 7.4.5 6.9 3-.5 2.4-4.3 1.8-6.9-3zM12 13.6c1 4.4-.5 7.4-3 6.9-2.4-.5-1.8-4.3 3-6.9zM10.4 12C6 13 3 11.5 3.5 9c.5-2.4 4.3-1.8 6.9 3z\"/></svg>',\n  cam:'<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"7\" width=\"13\" height=\"10\" rx=\"2\"/><path d=\"M16 11l5-3v8l-5-3\"/></svg>',\n  battery:'<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"7\" width=\"16\" height=\"10\" rx=\"2\"/><path d=\"M22 11v2M10 9l-2 3h4l-2 3\"/></svg>',\n  curtain:'<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 4h18\"/><path d=\"M5 4c0 6 1 11 4 16M19 4c0 6-1 11-4 16\"/><path d=\"M5 4v16M19 4v16\"/></svg>',\n  window:'<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"4\" y=\"3\" width=\"16\" height=\"18\" rx=\"1.5\"/><path d=\"M12 3v18M4 12h16\"/></svg>',\n  group:'<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M7 15h4M8 18h2\"/><path d=\"M9 4a4.5 4.5 0 0 0-2.6 8.2c.4.4.6.9.6 1.4V14h4v-.4c0-.5.3-1 .7-1.4A4.5 4.5 0 0 0 9 4z\"/><path d=\"M15.5 7a4 4 0 0 1 2 7.2c-.3.3-.5.7-.5 1.2v.6h-3\"/></svg>',\n  off:'<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\"><path d=\"M12 3v8\"/><path d=\"M6.3 6.3a8 8 0 1 0 11.4 0\"/></svg>',\n};\n\n// Oda düzeni — iHost cihaz kimlikleri (serial_number). Etiketler sadece görünüm içindir.\nconst ROOMS = [\n  {id:'oturma', name:'Oturma Odası', items:[\n    {sn:'68ce3dd1-e975-47ca-ac03-7599ba9d7616', kind:'group', label:'Oturma Odası', ch:{1:'Perde LED',2:'Oturma O.'}},\n    {sn:'06639576-0cb8-4a03-a089-62beb0aaddeb', kind:'dimmer', label:'Lambader', icon:'floor'},\n    {sn:'2b24da63-d203-460d-a6ca-b073ebad7d48', kind:'switch', label:'TV LED', icon:'strip'},\n    {sn:'15eb0f13-44c2-4741-8e6d-2a1b3122942b', kind:'switch', label:'Perde LED', icon:'strip'},\n    {sn:'5e357b27-0d8b-4dc8-b6ef-d30c997ce593', kind:'switch', label:'Vantilatör', icon:'fan', cool:true, onText:'Çalışıyor'},\n    {sn:'0x00124b002b489466', kind:'curtain', label:'Perde 1'},\n    {sn:'0x00124b002b7c5175', kind:'curtain', label:'Perde 2'},\n    {sn:'dcd5df9c-c7b5-4b84-ba36-38779a40a92e', kind:'contact', label:'Oturma Odası Penceresi'},\n  ]},\n  {id:'mutfak', name:'Mutfak', items:[\n    {sn:'84b80651-91d5-4ba8-88ef-e13b001b1aa4', kind:'group', label:'Mutfak', ch:{1:'Mutfak',2:'Mutfak LED'}},\n    {sn:'944b8891-8c32-441d-9689-f3a8984f206f', kind:'switch', label:'Mutfak LED', icon:'strip'},\n    {sn:'5f24da26-9d60-473d-87b5-057bf94929d4', kind:'contact', label:'Mutfak Penceresi'},\n  ]},\n  {id:'yemek', name:'Yemek Odası', items:[\n    {sn:'d27e2a5a-8adb-49e9-9331-c43b67c025de', kind:'switch', label:'Yemek Odası', icon:'bulb'},\n  ]},\n  {id:'yatak', name:'Yatak Odaları', items:[\n    {sn:'983f9882-a8d6-41e2-8ae2-971a1e5209ab', kind:'group', label:'Yatak Odaları', ch:{1:'Yatak O.',2:'Çocuk O.'}},\n    {sn:'0xa4c138086eefffff', kind:'switch', label:'Çocuk Odası LED', icon:'strip'},\n  ]},\n  {id:'hol', name:'Koridor, Banyo ve Hol', items:[\n    {sn:'94b56903-dd92-427f-adb8-f4e14fd93319', kind:'group', label:'Alt Kat Koridor', ch:{1:'Koridor',2:'Banyo'}},\n    {sn:'6d8f39cc-4781-4a65-9e06-6364e66a2428', kind:'switch', label:'Hol', icon:'bulb'},\n    {sn:'f74b834b-8d17-4b03-a003-c364b766f98c', kind:'switch', label:'Kapı Üstü LED', icon:'strip'},\n    {sn:'c81846e6-7266-479c-9230-a3dd71280e02', kind:'switch', label:'Tablet Şarjı', icon:'battery', cool:true, onText:'Şarj açık', light:false},\n  ]},\n  {id:'kamera', name:'Kamera Prizleri', items:[\n    {sn:'dcfa9ba7-fc8c-4948-af1e-19663249598b', kind:'switch', label:'Dış Kamera', icon:'cam', cool:true, onText:'Kamera açık', offText:'Kamera kapalı', light:false, cam:true},\n    {sn:'e14e86ee-9a88-496a-bc18-8bf4afb65fe2', kind:'switch', label:'Üst Kat Kamera', icon:'cam', cool:true, onText:'Kamera açık', offText:'Kamera kapalı', light:false, cam:true},\n    {sn:'0228eab4-fd97-481b-a6e2-d8fdc0ed0946', kind:'switch', label:'Yatak Odası Kamera', icon:'cam', cool:true, onText:'Kamera açık', offText:'Kamera kapalı', light:false, cam:true},\n    {sn:'9c02188d-f044-4ae3-bdfa-308a549a3828', kind:'switch', label:'Çocuk Odası Kamera', icon:'cam', cool:true, onText:'Kamera açık', offText:'Kamera kapalı', light:false, cam:true},\n  ]},\n];\nconst CLIMATE = {temp:'853304f3-2ee2-4047-881d-40ee10f7168a', boiler:'ce3580fe-d4b5-413c-af65-773b7978d5aa', mode:'d450a6e4-2168-4295-8702-ae33804154da'};\nconst isLight = it => (it.kind==='group'||it.kind==='dimmer'||it.kind==='switch') && it.light!==false && it.icon!=='fan';\n\nlet devs = {};           // sn -> device\nlet filter = 'all';\nconst pending = new Map(); // sn -> zaman (optimistik güncelleme sırasında yoklamayı ezme)\nlet dragging = false;\n\nconst $ = id => document.getElementById(id);\nconst esc = s => String(s).replace(/[&<>\"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[c]));\nfunction toast(t){const el=$('toast');el.textContent=t;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,4000);}\n\n// --- Durum okuma\nconst powerOn = d => d && d.state && d.state.power && d.state.power.powerState==='on';\nconst chOn = (d,k) => !!(d && d.state && d.state.toggle && d.state.toggle[k] && d.state.toggle[k].toggleState==='on');\nfunction itemOn(it){const d=devs[it.sn];if(!d)return false;if(it.kind==='group')return chOn(d,'1')||chOn(d,'2');return powerOn(d);}\nfunction lightCount(){let n=0;for(const r of ROOMS)for(const it of r.items){if(!isLight(it))continue;const d=devs[it.sn];if(!d)continue;if(it.kind==='group')n+=(chOn(d,'1')?1:0)+(chOn(d,'2')?1:0);else if(powerOn(d))n++;}return n;}\nconst roomOn = r => r.items.filter(it=>isLight(it)&&itemOn(it)).length;\n\n// --- API\nasync function load(){\n  try{\n    const r = await fetch(API+'/devices',{cache:'no-store'});\n    if(r.status===401){$('connect').hidden=false;return;}\n    const j = await r.json();\n    if(j.error!==0) throw new Error(j.message||'iHost hata');\n    $('connect').hidden=true;\n    const now=Date.now();\n    for(const d of j.data.device_list){\n      const p=pending.get(d.serial_number);\n      if(p && now-p<4000) continue; // komut yeni gönderildi; birkaç saniye eski durumu gösterme\n      devs[d.serial_number]=d;\n    }\n    $('foot').textContent='Son güncelleme '+new Date().toLocaleTimeString('tr-TR')+' · iHost';\n    if(!dragging) render();\n  }catch(e){ $('foot').textContent='iHost\\'a ulaşılamıyor — tekrar deneniyor'; }\n}\nasync function send(sn, state){\n  pending.set(sn, Date.now());\n  try{\n    const r = await fetch(API+'/devices/'+encodeURIComponent(sn),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({state})});\n    const j = await r.json().catch(()=>({}));\n    if(!r.ok || j.error!==0){ toast('Komut gönderilemedi'+(j.message?': '+j.message:'')); pending.delete(sn); load(); }\n  }catch(e){ toast('Bağlantı hatası, komut gönderilemedi'); pending.delete(sn); load(); }\n}\n// Optimistik yerel güncelleme\nfunction patch(sn, state){const d=devs[sn];if(!d)return;for(const k in state){if(k==='toggle'){d.state.toggle=d.state.toggle||{};for(const c in state.toggle)d.state.toggle[c]=Object.assign({},d.state.toggle[c],state.toggle[c]);}else d.state[k]=Object.assign({},d.state[k],state[k]);}}\nfunction act(sn, state){patch(sn,state);render();send(sn,state);}\n\nfunction setPower(it,on){act(it.sn,{power:{powerState:on?'on':'off'}});}\nfunction setGroup(it,on){act(it.sn,{toggle:{'1':{toggleState:on?'on':'off'},'2':{toggleState:on?'on':'off'}}});}\nfunction setCh(it,k,on){act(it.sn,{toggle:{[k]:{toggleState:on?'on':'off'}}});}\nfunction curtain(it,cmd){act(it.sn,{'motor-control':{motorControl:cmd}});}\nfunction allLightsOff(){\n  for(const r of ROOMS)for(const it of r.items){\n    if(!isLight(it)||!itemOn(it))continue;\n    if(it.kind==='group')setGroup(it,false);else setPower(it,false);\n  }\n}\nconst allItems = () => ROOMS.flatMap(r=>r.items);\nconst SCENES = [\n  {name:'Işıkları kapat', icon:'off', run:allLightsOff},\n  {name:'Perdeleri aç', icon:'curtain', run:()=>allItems().filter(i=>i.kind==='curtain').forEach(i=>curtain(i,'open'))},\n  {name:'Perdeleri kapat', icon:'curtain', run:()=>allItems().filter(i=>i.kind==='curtain').forEach(i=>curtain(i,'close'))},\n  {name:'Perdeleri durdur', icon:'curtain', run:()=>allItems().filter(i=>i.kind==='curtain').forEach(i=>curtain(i,'stop'))},\n  {name:'Kameraları aç', icon:'cam', run:()=>allItems().filter(i=>i.cam&&!itemOn(i)).forEach(i=>setPower(i,true))},\n  {name:'Kameraları kapat', icon:'cam', run:()=>allItems().filter(i=>i.cam&&itemOn(i)).forEach(i=>setPower(i,false))},\n];\n\n// --- Çizim\nfunction card(it){\n  const d=devs[it.sn];\n  const off = !d || d.online===false;\n  const offCls = off?' offline':'';\n  const sub = off ? 'Çevrimdışı' : null;\n  if(it.kind==='contact'){\n    const open = d && d.state.contact && d.state.contact.contact===true;\n    const bat = d && d.state.battery ? d.state.battery.battery : null;\n    return `<div class=\"card sensor${open?' open':''}${offCls}\"><div class=\"top\"><div class=\"ico\">${I.window}</div><span class=\"pill ${open?'bad':'ok'}\"><span class=\"dot\"></span>${open?'Açık':'Kapalı'}</span></div>\n      <div class=\"name\">${esc(it.label)}</div><div class=\"state\">${sub||((bat!==null&&bat<=20)?`<span class=\"batt\">Pil %${bat} · değiştirin</span>`:`Pil %${bat??'–'}`)}</div></div>`;\n  }\n  if(it.kind==='curtain'){\n    const p = d && d.state.percentage ? d.state.percentage.percentage : null;\n    return `<div class=\"card${p>0?' on cool':''}${offCls}\"><div class=\"top\"><div class=\"ico\">${I.curtain}</div><span class=\"state\">${p===null?'–':'%'+p}</span></div>\n      <div class=\"name\">${esc(it.label)}</div><div class=\"bar\"><i style=\"width:${p||0}%\"></i></div>\n      <div class=\"seg\"><button type=\"button\" data-c=\"${it.sn}\" data-cmd=\"close\">Kapat</button><button type=\"button\" data-c=\"${it.sn}\" data-cmd=\"stop\">Durdur</button><button type=\"button\" data-c=\"${it.sn}\" data-cmd=\"open\">Aç</button></div>\n      <div class=\"state\">${sub||('Konum %'+(p??'–'))}</div></div>`;\n  }\n  if(it.kind==='group'){\n    const on=itemOn(it), n=(chOn(d,'1')?1:0)+(chOn(d,'2')?1:0);\n    const st = sub || (n===0?'Hepsi kapalı':n===2?'Hepsi açık':'1 açık · 1 kapalı');\n    return `<div class=\"card wide${on?' on':''}${offCls}\"><div class=\"top\"><div class=\"ico\">${I.group}</div><button type=\"button\" class=\"toggle\" data-g=\"${it.sn}\" aria-label=\"${esc(it.label)} tümünü ${on?'kapat':'aç'}\"></button></div>\n      <div class=\"name\">${esc(it.label)}</div><div class=\"state\">${st}</div>\n      <div class=\"minis\">${['1','2'].map(k=>`<button type=\"button\" class=\"mini${chOn(d,k)?' on':''}\" data-ch=\"${it.sn}\" data-k=\"${k}\" aria-pressed=\"${chOn(d,k)}\">${I.bulb}${esc(it.ch[k])}</button>`).join('')}</div></div>`;\n  }\n  if(it.kind==='dimmer'){\n    const on=powerOn(d), b=d&&d.state.brightness?d.state.brightness.brightness:100;\n    return `<div class=\"card wide${on?' on':''}${offCls}\"><div class=\"top\"><div class=\"ico\">${I[it.icon]}</div><button type=\"button\" class=\"toggle\" data-p=\"${it.sn}\" aria-label=\"${esc(it.label)} ${on?'kapat':'aç'}\"></button></div>\n      <div class=\"name\">${esc(it.label)}</div><div class=\"state\">${sub||(on?'Açık · %'+b:'Kapalı')}</div>\n      <div class=\"dim\"><input type=\"range\" min=\"1\" max=\"100\" value=\"${b}\" data-b=\"${it.sn}\" style=\"--p:${b}%\" aria-label=\"${esc(it.label)} parlaklık\"><span class=\"pct\">%${b}</span></div></div>`;\n  }\n  const on=powerOn(d);\n  return `<button type=\"button\" class=\"card${on?' on':''}${it.cool?' cool':''}${offCls}\" data-p=\"${it.sn}\" aria-pressed=\"${on}\"${off?' disabled':''}>\n    <div class=\"top\"><div class=\"ico${it.icon==='fan'?' spin':''}\">${I[it.icon]}</div><span class=\"toggle\" aria-hidden=\"true\"></span></div>\n    <div class=\"name\">${esc(it.label)}</div><div class=\"state\">${sub||(on?(it.onText||'Açık'):(it.offText||'Kapalı'))}</div></button>`;\n}\n// Kompakt görünüm: sadece ışıklar ve vantilatör, kanal başına bir düğme\nfunction renderMini(){\n  const tiles=[];\n  for(const r of ROOMS)for(const it of r.items){\n    const d=devs[it.sn], off=!d||d.online===false?' offline':'';\n    if(it.kind==='group'){\n      for(const k of ['1','2']){const on=chOn(d,k);tiles.push(`<button type=\"button\" class=\"mt${on?' on':''}${off}\" data-ch=\"${it.sn}\" data-k=\"${k}\" aria-pressed=\"${on}\">${I.bulb}<span>${esc(it.ch[k])}</span></button>`);}\n    }else if((it.kind==='dimmer'||it.kind==='switch')&&(isLight(it)||it.icon==='fan')){\n      const on=powerOn(d);\n      tiles.push(`<button type=\"button\" class=\"mt${on?' on':''}${it.cool?' cool':''}${off}\" data-p=\"${it.sn}\" aria-pressed=\"${on}\">${I[it.icon]}<span>${esc(it.label)}</span></button>`);\n    }\n  }\n  $('mini').innerHTML=tiles.join('');\n}\nfunction render(){\n  if(MINI) return renderMini();\n  const n=lightCount();\n  $('summary').innerHTML = n?`Şu an <b>${n} ışık açık</b>`:'Tüm ışıklar kapalı';\n  $('chips').innerHTML = `<button type=\"button\" class=\"chip\" data-f=\"all\" aria-pressed=\"${filter==='all'}\">Tümü</button>`+\n    ROOMS.map(r=>{const c=roomOn(r);return `<button type=\"button\" class=\"chip\" data-f=\"${r.id}\" aria-pressed=\"${filter===r.id}\">${esc(r.name)}${r.id!=='kamera'?`<span class=\"n${c?' on':''}\">${c} açık</span>`:''}</button>`}).join('');\n  $('rooms').innerHTML = ROOMS.filter(r=>filter==='all'||filter===r.id).map(r=>{\n    const c=roomOn(r);\n    return `<section class=\"room\"><div class=\"room-h\"><h2>${esc(r.name)}</h2><span class=\"meta\">${r.id==='kamera'?'Kamera güç prizleri':(c?c+' ışık açık':'Işıklar kapalı')}</span></div><div class=\"grid\">${r.items.map(card).join('')}</div></section>`;\n  }).join('');\n  // İklim (salt okunur — Cosa ayarlarına dokunulmaz)\n  const t=devs[CLIMATE.temp];\n  if(t&&t.state.temperature){$('cTemp').innerHTML=String(t.state.temperature.temperature).replace('.',',')+'<small>°C</small>';}\n  if(t&&t.state.humidity){$('cHum').innerHTML=t.state.humidity.humidity+'<small>%</small>';}\n  const b=devs[CLIMATE.boiler];\n  if(b){const on=b.state.detect&&b.state.detect.detected;$('cBoiler').className='pill'+(on?' warm':'');$('cBoiler').innerHTML=`<span class=\"dot\"></span>${on?'Yakıyor':'Beklemede'}`;}\n  const m=devs[CLIMATE.mode];\n  if(m){const on=powerOn(m);$('cMode').className='pill'+(on?' warm':'');$('cMode').innerHTML=`<span class=\"dot\"></span>${on?'Açık':'Kapalı'}`;}\n}\n$('scenes').innerHTML = SCENES.map((s,i)=>`<button type=\"button\" class=\"scene\" data-s=\"${i}\">${I[s.icon]}${s.name}</button>`).join('');\n\n// --- Dokunma\ndocument.addEventListener('click',e=>{\n  const t=e.target.closest('button');if(!t||t.disabled)return;\n  const ds=t.dataset;\n  const find=sn=>allItems().find(i=>i.sn===sn);\n  if(t.id==='allOff')return allLightsOff();\n  if(t.id==='connectBtn')return connect();\n  if(ds.s!==undefined)return SCENES[+ds.s].run();\n  if(ds.f){filter=ds.f;return render();}\n  if(ds.g){const it=find(ds.g);return setGroup(it,!itemOn(it));}\n  if(ds.ch){const it=find(ds.ch);return setCh(it,ds.k,!chOn(devs[it.sn],ds.k));}\n  if(ds.c)return curtain(find(ds.c),ds.cmd);\n  if(ds.p){const it=find(ds.p);if(!devs[it.sn])return;return setPower(it,!powerOn(devs[it.sn]));}\n});\ndocument.addEventListener('pointerdown',e=>{if(e.target.matches('input[type=range]'))dragging=true;});\ndocument.addEventListener('input',e=>{\n  if(!e.target.dataset.b)return;\n  e.target.style.setProperty('--p',e.target.value+'%');\n  e.target.nextElementSibling.textContent='%'+e.target.value;\n});\ndocument.addEventListener('change',e=>{\n  if(!e.target.dataset.b)return;\n  dragging=false;\n  const sn=e.target.dataset.b, v=+e.target.value;\n  act(sn, powerOn(devs[sn]) ? {brightness:{brightness:v}} : {power:{powerState:'on'},brightness:{brightness:v}});\n});\ndocument.addEventListener('pointerup',()=>{setTimeout(()=>{dragging=false;},300);});\n\nasync function connect(){\n  const btn=$('connectBtn');btn.disabled=true;\n  $('connectMsg').textContent='iHost web arayüzünde çıkan pencerede Allow\\'a basın. Bekleniyor…';\n  for(let i=0;i<60;i++){\n    try{const j=await (await fetch(API+'/connect',{cache:'no-store'})).json();if(j.ok){btn.disabled=false;return load();}}catch(e){}\n    await new Promise(r=>setTimeout(r,5000));\n  }\n  $('connectMsg').textContent='Süre doldu. Tekrar deneyin.';btn.disabled=false;\n}\n\n// --- Saat\nfunction tick(){\n  const now=new Date(),p=n=>String(n).padStart(2,'0');\n  $('clock').innerHTML=`${p(now.getHours())}:${p(now.getMinutes())}<span class=\"sec\">:${p(now.getSeconds())}</span>`;\n  $('date').textContent=now.toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric',weekday:'long'});\n  const h=now.getHours();\n  $('greet').textContent=h<6?'İyi geceler':h<12?'Günaydın':h<18?'İyi günler':'İyi akşamlar';\n}\n\n// --- Hava durumu (Open-Meteo, anahtarsız; konum ~10 km hassasiyete yuvarlandı)\nconst WMO = c => c===0?['Açık','sun']:c<=2?['Parçalı bulutlu','part']:c===3?['Kapalı','cloud']:c<=48?['Sisli','cloud']:c<=67?['Yağmurlu','rain']:c<=77?['Karlı','snow']:c<=82?['Sağanak','rain']:c<=86?['Kar sağanağı','snow']:['Gök gürültülü','rain'];\nconst WI = {\n  sun:'<circle cx=\"24\" cy=\"24\" r=\"9\" fill=\"currentColor\"/><g stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"round\"><path d=\"M24 5v5M24 38v5M5 24h5M38 24h5M10.6 10.6l3.5 3.5M33.9 33.9l3.5 3.5M10.6 37.4l3.5-3.5M33.9 14.1l3.5-3.5\"/></g>',\n  part:'<circle cx=\"18\" cy=\"18\" r=\"8\" fill=\"currentColor\"/><path d=\"M14 38h22a8 8 0 0 0 0-16 11 11 0 0 0-21 3 6.5 6.5 0 0 0-1 13z\" fill=\"#c9d3df\"/>',\n  cloud:'<path d=\"M12 36h24a9 9 0 0 0 0-18 12 12 0 0 0-23 3 7.5 7.5 0 0 0-1 15z\" fill=\"#c9d3df\"/>',\n  rain:'<path d=\"M12 30h24a8 8 0 0 0 0-16 11 11 0 0 0-21 3 6.5 6.5 0 0 0-3 13z\" fill=\"#c9d3df\"/><g stroke=\"#7cc4ff\" stroke-width=\"3\" stroke-linecap=\"round\"><path d=\"M16 35l-2 5M24 35l-2 5M32 35l-2 5\"/></g>',\n  snow:'<path d=\"M12 30h24a8 8 0 0 0 0-16 11 11 0 0 0-21 3 6.5 6.5 0 0 0-3 13z\" fill=\"#c9d3df\"/><g fill=\"#eef1f5\"><circle cx=\"16\" cy=\"38\" r=\"2\"/><circle cx=\"24\" cy=\"40\" r=\"2\"/><circle cx=\"32\" cy=\"38\" r=\"2\"/></g>',\n};\nasync function weather(){\n  try{\n    const u='https://api.open-meteo.com/v1/forecast?latitude=40.9&longitude=29.3&current=temperature_2m,relative_humidity_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=Europe%2FIstanbul&forecast_days=5';\n    const j=await (await fetch(u)).json();\n    const [desc,ic]=WMO(j.current.weather_code);\n    $('wIcon').innerHTML=WI[ic];\n    $('wTemp').textContent=Math.round(j.current.temperature_2m)+'°';\n    $('wDesc').textContent=desc+' · Nem %'+j.current.relative_humidity_2m;\n    $('forecast').innerHTML=j.daily.time.slice(1,5).map((d,i)=>`<div>${new Date(d+'T12:00').toLocaleDateString('tr-TR',{weekday:'short'})}<b>${Math.round(j.daily.temperature_2m_max[i+1])}°</b><small>${Math.round(j.daily.temperature_2m_min[i+1])}°</small></div>`).join('');\n    $('weather').hidden=false;\n  }catch(e){/* internet yoksa hava kartı gizli kalır */}\n}\n\ntick();setInterval(tick,1000);\nload();setInterval(()=>{if(!document.hidden)load();},3000);\nif(!MINI){weather();setInterval(weather,30*60*1000);}\ndocument.addEventListener('visibilitychange',()=>{if(!document.hidden)load();});\n</script>\n</body>\n</html>\n",
+  "output": "str",
+  "x": 400,
+  "wires": [
+   [
+    "evp0000000000001"
+   ]
+  ],
+  "id": "evp0000000000002",
+  "z": "evpanel0tab00001",
+  "y": 40
+ },
+ {
+  "type": "http in",
+  "name": "GET /panel",
+  "url": "/panel",
+  "method": "get",
+  "upload": false,
+  "swaggerDoc": "",
+  "x": 160,
+  "wires": [
+   [
+    "evp0000000000002"
+   ]
+  ],
+  "id": "evp0000000000003",
+  "z": "evpanel0tab00001",
+  "y": 40
+ },
+ {
+  "type": "http in",
+  "name": "GET /panel/mini",
+  "url": "/panel/mini",
+  "method": "get",
+  "upload": false,
+  "swaggerDoc": "",
+  "x": 160,
+  "wires": [
+   [
+    "evp0000000000002"
+   ]
+  ],
+  "id": "evp0000000000004",
+  "z": "evpanel0tab00001",
+  "y": 120
+ },
+ {
+  "type": "http response",
+  "name": "html",
+  "statusCode": "",
+  "headers": {
+   "content-type": "text/html; charset=utf-8",
+   "cache-control": "no-store"
+  },
+  "x": 620,
+  "wires": [],
+  "id": "evp0000000000005",
+  "z": "evpanel0tab00001",
+  "y": 200
+ },
+ {
+  "type": "template",
+  "name": "hava.html",
+  "field": "payload",
+  "fieldType": "msg",
+  "format": "html",
+  "syntax": "plain",
+  "template": "<!doctype html>\n<html lang=\"tr\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>Hava Durumu</title>\n<style>\n/* CAST kutusu (~432×276, Custom text 6×4) için ayrıntılı hava durumu. Veri: Open-Meteo (anahtarsız), konum ~10 km yuvarlatılmış. */\n:root{--bg:linear-gradient(180deg,#627b8f,#688599);--card:rgba(255,255,255,.12);--line:rgba(255,255,255,.16);--fg:#ffffff;--muted:#d3dde7;--dim:#a9b8c6;--amber:#ffb547;--cool:#7cc4ff;--rain:#5aa9ff;--font:\"Segoe UI\",Roboto,system-ui,sans-serif}\n*{box-sizing:border-box}\nhtml,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:var(--font);overflow:hidden;-webkit-user-select:none;user-select:none}\n.w{height:100%;display:grid;grid-template-rows:auto auto 1fr;gap:6px;padding:8px 10px}\n.top{display:flex;align-items:center;gap:10px}\n.top svg{width:46px;height:46px;flex:none}\n.t{font-size:40px;font-weight:300;line-height:1;letter-spacing:-.02em}\n.d{font-size:13px;font-weight:600}\n.f{font-size:11px;color:var(--muted);margin-top:2px}\n.hl{margin-left:auto;text-align:right;font-size:11px;color:var(--muted);line-height:1.5}\n.hl b{color:var(--fg);font-weight:600}\n.chips{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}\n.c{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:4px 6px;min-width:0}\n.c .l{font-size:9px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n.c .v{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n.c .v small{font-size:10px;color:var(--muted);font-weight:400}\n.hours{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;min-height:0}\n.h{display:flex;flex-direction:column;align-items:center;justify-content:space-between;background:var(--card);border-radius:9px;padding:4px 0;font-size:11px;min-width:0}\n.h .hh{color:var(--muted);font-size:10px}\n.h svg{width:20px;height:20px}\n.h .ht{font-weight:600}\n.h .pp{font-size:9px;color:var(--rain);font-weight:600}\n.h .pp.z{color:var(--dim)}\n.h.now{outline:1px solid var(--amber)}\n.err{display:grid;place-items:center;height:100%;color:var(--muted);font-size:12px;text-align:center;padding:10px}\n/* Küçük kare kutu (iHost Cast özel kartı ~134×136) */\n.sm{display:none}\n@media (max-width:260px){\n  .w>*:not(.sm){display:none!important}\n  .w{display:block;padding:6px 8px}\n  .sm{display:flex;flex-direction:column;height:100%;justify-content:space-between}\n  .sm .r1{display:flex;align-items:center;gap:4px}\n  .sm .r1 svg{width:34px;height:34px;flex:none}\n  .sm .tt{font-size:30px;font-weight:300;line-height:1}\n  .sm .ds{font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n  .sm .ln{font-size:10.5px;color:var(--muted);display:flex;justify-content:space-between;gap:4px;white-space:nowrap}\n  .sm .ln b{color:var(--fg);font-weight:600}\n  .sm .ln .rn{color:var(--rain)}\n}\n/* Daha yüksek kutularda 4 günlük tahmin de görünsün */\n.days{display:none}\n@media (min-height:330px){.w{grid-template-rows:auto auto 1fr auto}.days{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}.dy{background:var(--card);border-radius:9px;padding:4px;text-align:center;font-size:11px}.dy b{display:block;font-size:13px}.dy span{color:var(--muted)}}\n/* iHost Cast anahtar kutusu gibi: rgba(255,255,255,.3) + zemin rengi, 12px köşe, ince beyaz çerçeve */\nhtml{background:transparent}body{border-radius:12px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}\n</style>\n</head>\n<body>\n<div class=\"w\" id=\"w\"><div class=\"err\">Hava durumu yükleniyor…</div></div>\n<script>\n'use strict';\nconst LAT=40.9, LON=29.3;\nconst WMO=c=>c===0?['Açık','sun']:c<=2?['Parçalı bulutlu','part']:c===3?['Kapalı','cloud']:c<=48?['Sisli','fog']:c<=57?['Çisenti','rain']:c<=67?['Yağmurlu','rain']:c<=77?['Karlı','snow']:c<=82?['Sağanak','rain']:c<=86?['Kar sağanağı','snow']:['Gök gürültülü fırtına','storm'];\nconst ICON={\n  sun:'<circle cx=\"24\" cy=\"24\" r=\"9\" fill=\"#ffb547\"/><g stroke=\"#ffb547\" stroke-width=\"3\" stroke-linecap=\"round\"><path d=\"M24 5v5M24 38v5M5 24h5M38 24h5M10.6 10.6l3.5 3.5M33.9 33.9l3.5 3.5M10.6 37.4l3.5-3.5M33.9 14.1l3.5-3.5\"/></g>',\n  moon:'<path d=\"M32 30a13 13 0 0 1-14-18 14 14 0 1 0 18 17 13 13 0 0 1-4 1z\" fill=\"#c9d3df\"/>',\n  part:'<circle cx=\"18\" cy=\"18\" r=\"8\" fill=\"#ffb547\"/><path d=\"M14 38h22a8 8 0 0 0 0-16 11 11 0 0 0-21 3 6.5 6.5 0 0 0-1 13z\" fill=\"#c9d3df\"/>',\n  partn:'<path d=\"M24 16a9 9 0 0 1-10-12 10 10 0 1 0 12 12 9 9 0 0 1-2 0z\" fill=\"#c9d3df\" opacity=\".7\"/><path d=\"M14 38h22a8 8 0 0 0 0-16 11 11 0 0 0-21 3 6.5 6.5 0 0 0-1 13z\" fill=\"#c9d3df\"/>',\n  cloud:'<path d=\"M12 36h24a9 9 0 0 0 0-18 12 12 0 0 0-23 3 7.5 7.5 0 0 0-1 15z\" fill=\"#c9d3df\"/>',\n  fog:'<path d=\"M12 28h24a8 8 0 0 0 0-16 11 11 0 0 0-21 3 6.5 6.5 0 0 0-3 13z\" fill=\"#c9d3df\"/><g stroke=\"#8a95a5\" stroke-width=\"3\" stroke-linecap=\"round\"><path d=\"M10 34h28M14 40h20\"/></g>',\n  rain:'<path d=\"M12 30h24a8 8 0 0 0 0-16 11 11 0 0 0-21 3 6.5 6.5 0 0 0-3 13z\" fill=\"#c9d3df\"/><g stroke=\"#5aa9ff\" stroke-width=\"3\" stroke-linecap=\"round\"><path d=\"M16 35l-2 5M24 35l-2 5M32 35l-2 5\"/></g>',\n  snow:'<path d=\"M12 30h24a8 8 0 0 0 0-16 11 11 0 0 0-21 3 6.5 6.5 0 0 0-3 13z\" fill=\"#c9d3df\"/><g fill=\"#eef1f5\"><circle cx=\"16\" cy=\"38\" r=\"2\"/><circle cx=\"24\" cy=\"40\" r=\"2\"/><circle cx=\"32\" cy=\"38\" r=\"2\"/></g>',\n  storm:'<path d=\"M12 28h24a8 8 0 0 0 0-16 11 11 0 0 0-21 3 6.5 6.5 0 0 0-3 13z\" fill=\"#8a95a5\"/><path d=\"M25 30l-6 9h5l-3 8 8-11h-5l3-6z\" fill=\"#ffb547\"/>',\n};\nconst svg=(k,night)=>`<svg viewBox=\"0 0 48 48\" aria-hidden=\"true\">${ICON[night&&k==='sun'?'moon':night&&k==='part'?'partn':k]}</svg>`;\nconst DIRS=['K','KD','D','GD','G','GB','B','KB'];\nconst dir=d=>DIRS[Math.round(d/45)%8];\nconst hm=s=>s.slice(11,16);\nconst uvTxt=u=>u<3?'Düşük':u<6?'Orta':u<8?'Yüksek':'Çok yüksek';\nfunction aqTxt(a){return a==null?'–':a<=20?'İyi':a<=40?'Makul':a<=60?'Orta':a<=80?'Kötü':'Çok kötü';}\n\nasync function load(){\n  try{\n    const u=`https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&timezone=Europe%2FIstanbul&forecast_days=5`+\n      '&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation,is_day,pressure_msl'+\n      '&hourly=temperature_2m,weather_code,precipitation_probability,is_day'+\n      '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset,uv_index_max';\n    const j=await (await fetch(u)).json();\n    let aq=null;\n    try{const a=await (await fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${LAT}&longitude=${LON}&current=european_aqi&timezone=Europe%2FIstanbul`)).json();aq=a.current.european_aqi;}catch(e){}\n    const c=j.current, d=j.daily, h=j.hourly;\n    const [desc,ic]=WMO(c.weather_code);\n    // Saatlik: şimdiki saatten itibaren 8 saat\n    const nowKey=c.time.slice(0,13);\n    let start=h.time.findIndex(t=>t.slice(0,13)===nowKey); if(start<0)start=0;\n    const hours=[];\n    for(let i=start;i<start+8&&i<h.time.length;i++){\n      const p=h.precipitation_probability[i];\n      hours.push(`<div class=\"h${i===start?' now':''}\"><span class=\"hh\">${i===start?'Şimdi':hm(h.time[i])}</span>${svg(WMO(h.weather_code[i])[1],!h.is_day[i])}<span class=\"ht\">${Math.round(h.temperature_2m[i])}°</span><span class=\"pp${p<10?' z':''}\">%${p??0}</span></div>`);\n    }\n    const days=d.time.slice(1,5).map((t,k)=>{const i=k+1;return `<div class=\"dy\">${new Date(t+'T12:00').toLocaleDateString('tr-TR',{weekday:'short'})}<b>${Math.round(d.temperature_2m_max[i])}° <span>${Math.round(d.temperature_2m_min[i])}°</span></b><span>%${d.precipitation_probability_max[i]??0} yağış</span></div>`}).join('');\n    document.getElementById('w').innerHTML=`\n      <div class=\"top\">${svg(ic,!c.is_day)}\n        <div><div class=\"t\">${Math.round(c.temperature_2m)}°</div></div>\n        <div><div class=\"d\">${desc}</div><div class=\"f\">Hissedilen ${Math.round(c.apparent_temperature)}°</div></div>\n        <div class=\"hl\">Bugün <b>${Math.round(d.temperature_2m_max[0])}°</b> / ${Math.round(d.temperature_2m_min[0])}°<br>Yağış ihtimali <b>%${d.precipitation_probability_max[0]??0}</b></div>\n      </div>\n      <div class=\"chips\">\n        <div class=\"c\"><div class=\"l\">Rüzgâr</div><div class=\"v\">${Math.round(c.wind_speed_10m)} <small>km/s ${dir(c.wind_direction_10m)}</small></div></div>\n        <div class=\"c\"><div class=\"l\">Nem · Basınç</div><div class=\"v\">%${c.relative_humidity_2m} <small>${Math.round(c.pressure_msl)}</small></div></div>\n        <div class=\"c\"><div class=\"l\">UV · Hava</div><div class=\"v\">${Math.round(d.uv_index_max[0])} <small>${aqTxt(aq)}</small></div></div>\n        <div class=\"c\"><div class=\"l\">Güneş ↑ ↓</div><div class=\"v\">${hm(d.sunrise[0])} <small>${hm(d.sunset[0])}</small></div></div>\n      </div>\n      <div class=\"hours\">${hours.join('')}</div>\n      <div class=\"days\">${days}</div>\n      <div class=\"sm\">\n        <div class=\"r1\">${svg(ic,!c.is_day)}<span class=\"tt\">${Math.round(c.temperature_2m)}°</span></div>\n        <div class=\"ds\">${desc}</div>\n        <div class=\"ln\"><span>Hissedilen</span><b>${Math.round(c.apparent_temperature)}°</b></div>\n        <div class=\"ln\"><span>↑${Math.round(d.temperature_2m_max[0])}° ↓${Math.round(d.temperature_2m_min[0])}°</span><span class=\"rn\">☂ %${d.precipitation_probability_max[0]??0}</span></div>\n        <div class=\"ln\"><span>${Math.round(c.wind_speed_10m)} km/s ${dir(c.wind_direction_10m)}</span><span>%${c.relative_humidity_2m}</span></div>\n      </div>`;\n  }catch(e){\n    document.getElementById('w').innerHTML='<div class=\"err\">Hava durumu alınamadı. İnternet bağlantısı gelince yenilenecek.</div>';\n  }\n}\nload(); setInterval(load,15*60*1000);\n</script>\n</body>\n</html>\n",
+  "output": "str",
+  "x": 400,
+  "wires": [
+   [
+    "evp0000000000005"
+   ]
+  ],
+  "id": "evp0000000000006",
+  "z": "evpanel0tab00001",
+  "y": 200
+ },
+ {
+  "type": "http in",
+  "name": "GET /panel/hava",
+  "url": "/panel/hava",
+  "method": "get",
+  "upload": false,
+  "swaggerDoc": "",
+  "x": 160,
+  "wires": [
+   [
+    "evp0000000000006"
+   ]
+  ],
+  "id": "evp0000000000007",
+  "z": "evpanel0tab00001",
+  "y": 200
+ },
+ {
+  "type": "http response",
+  "name": "html",
+  "statusCode": "",
+  "headers": {
+   "content-type": "text/html; charset=utf-8",
+   "cache-control": "no-store"
+  },
+  "x": 620,
+  "wires": [],
+  "id": "evp0000000000008",
+  "z": "evpanel0tab00001",
+  "y": 280
+ },
+ {
+  "type": "template",
+  "name": "saat.html",
+  "field": "payload",
+  "fieldType": "msg",
+  "format": "html",
+  "syntax": "plain",
+  "template": "<!doctype html>\n<html lang=\"tr\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>Saat ve Takvim</title>\n<style>\n/* Saat + ay takvimi. İki düzen: geniş kutu (CAST ~432×276) ve küçük kare (iHost Cast ~134×136). Veri yok, tamamen yerel saat. */\n:root{--bg:linear-gradient(180deg,#627b8f,#688599);--card:rgba(255,255,255,.12);--line:rgba(255,255,255,.16);--fg:#ffffff;--muted:#d3dde7;--dim:#a9b8c6;--amber:#ffb547;--cool:#7cc4ff;--font:\"Segoe UI\",Roboto,system-ui,sans-serif}\n*{box-sizing:border-box}\nhtml,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:var(--font);overflow:hidden;-webkit-user-select:none;user-select:none}\n.big,.sm{display:none;height:100%}\n.big{grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:10px;padding:10px 12px;align-items:center}\n.sm{flex-direction:column;justify-content:space-between;padding:7px 9px}\n@media (min-width:261px){.big{display:grid}}\n@media (max-width:260px){.sm{display:flex}}\n\n/* Geniş düzen */\n.clock{font-size:clamp(40px,13vw,64px);font-weight:300;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap}\n.clock .s{font-size:.38em;color:var(--dim);margin-left:3px;letter-spacing:0}\n.dow{margin-top:8px;font-size:15px;font-weight:600;color:var(--amber);text-transform:capitalize}\n.full{font-size:12.5px;color:var(--muted);margin-top:1px}\n.meta{margin-top:10px;display:flex;gap:6px;flex-wrap:wrap}\n.pill{font-size:10.5px;padding:3px 8px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--muted);white-space:nowrap}\n.pill b{color:var(--fg);font-weight:600}\n.cal{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 8px}\n.cal .hd{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:3px}\n.cal .mo{font-size:13px;font-weight:700;text-transform:capitalize}\n.cal .yr{font-size:11px;color:var(--muted)}\n.cal .g{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;gap:1px 0}\n.cal .w{font-size:9px;color:var(--dim);letter-spacing:.04em;padding-bottom:2px}\n.cal .d{font-size:11.5px;line-height:21px;border-radius:7px;color:var(--fg);font-variant-numeric:tabular-nums}\n.cal .d.o{color:var(--dim);opacity:.45}\n.cal .d.we{color:var(--cool)}\n.cal .d.o.we{color:var(--dim)}\n.cal .d.t{background:var(--amber);color:#1a1408;font-weight:800;box-shadow:0 0 12px rgba(255,181,71,.45)}\n\n/* Küçük düzen */\n.sm .tm{font-size:34px;font-weight:300;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap}\n.sm .tm .s{font-size:12px;color:var(--dim);margin-left:2px;letter-spacing:0}\n.sm .day{display:flex;align-items:center;gap:8px}\n.sm .num{font-size:36px;font-weight:700;line-height:1;color:var(--amber);font-variant-numeric:tabular-nums}\n.sm .tx{min-width:0}\n.sm .tx b{display:block;font-size:12px;text-transform:capitalize;white-space:nowrap}\n.sm .tx span{font-size:10.5px;color:var(--muted);text-transform:capitalize;white-space:nowrap}\n.sm .wk{font-size:10px;color:var(--muted);display:flex;justify-content:space-between}\n/* Kare kutu (iHost Cast 4×4 ≈ 292×296): saat üstte büyük, takvim altta tam genişlikte, rakamlar büyük */\n@media (min-width:261px) and (max-width:400px) and (min-height:230px){\n  .big{grid-template-columns:1fr;grid-template-rows:auto 1fr;gap:6px;align-items:stretch;padding:8px 10px 10px}\n  .big>div:first-child{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline}\n  .clock{flex-basis:100%;text-align:center;font-size:clamp(46px,20vw,60px)}\n  .dow,.full{margin:0;font-size:15px}\n  .dow::after{content:\",\"}\n  .full{margin-left:5px}\n  .meta{display:none}\n  .cal{display:flex;flex-direction:column;padding:6px 8px;min-height:0}\n  .cal .hd{margin-bottom:2px}\n  .cal .mo{font-size:15px}.cal .yr{font-size:13px}\n  .cal .g{flex:1;align-content:space-evenly}\n  .cal .w{font-size:11.5px;font-weight:600}\n  .cal .d{font-size:15.5px;line-height:22px;border-radius:8px}\n}\n/* iHost Cast anahtar kutusu gibi: rgba(255,255,255,.3) + zemin rengi, 12px köşe, ince beyaz çerçeve */\nhtml{background:transparent}body{border-radius:12px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}\n</style>\n</head>\n<body>\n<div class=\"big\" id=\"big\">\n  <div>\n    <div class=\"clock\" id=\"c1\">--:--</div>\n    <div class=\"dow\" id=\"dw\"></div>\n    <div class=\"full\" id=\"fl\"></div>\n    <div class=\"meta\"><span class=\"pill\" id=\"p1\"></span><span class=\"pill\" id=\"p2\"></span></div>\n  </div>\n  <div class=\"cal\" id=\"cal\"></div>\n</div>\n<div class=\"sm\" id=\"sm\">\n  <div class=\"tm\" id=\"c2\">--:--</div>\n  <div class=\"day\"><div class=\"num\" id=\"n2\"></div><div class=\"tx\"><b id=\"w2\"></b><span id=\"m2\"></span></div></div>\n  <div class=\"wk\"><span id=\"k2\"></span><span id=\"y2\"></span></div>\n</div>\n<script>\n'use strict';\nconst L='tr-TR', p2=n=>String(n).padStart(2,'0');\nconst DAYS=['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'];\nfunction isoWeek(d){const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const n=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-n);const y0=new Date(Date.UTC(t.getUTCFullYear(),0,1));return Math.ceil(((t-y0)/864e5+1)/7);}\nfunction dayOfYear(d){return Math.floor((d-new Date(d.getFullYear(),0,0))/864e5);}\nfunction buildCal(now){\n  const y=now.getFullYear(), m=now.getMonth();\n  const first=new Date(y,m,1), start=(first.getDay()+6)%7; // Pazartesi başlangıç\n  const dim=new Date(y,m+1,0).getDate(), prev=new Date(y,m,0).getDate();\n  let cells='';\n  for(const d of DAYS) cells+=`<div class=\"w\">${d}</div>`;\n  const total=Math.ceil((start+dim)/7)*7;\n  for(let i=0;i<total;i++){\n    let n,cls='d';\n    if(i<start){n=prev-start+i+1;cls+=' o';}\n    else if(i>=start+dim){n=i-start-dim+1;cls+=' o';}\n    else{n=i-start+1;if(n===now.getDate())cls+=' t';}\n    if(i%7>=5)cls+=' we';\n    cells+=`<div class=\"${cls}\">${n}</div>`;\n  }\n  return `<div class=\"hd\"><span class=\"mo\">${now.toLocaleDateString(L,{month:'long'})}</span><span class=\"yr\">${y}</span></div><div class=\"g\">${cells}</div>`;\n}\nlet lastDay='';\nfunction tick(){\n  const now=new Date(), hm=p2(now.getHours())+':'+p2(now.getMinutes()), s=p2(now.getSeconds());\n  document.getElementById('c1').innerHTML=`${hm}<span class=\"s\">:${s}</span>`;\n  document.getElementById('c2').innerHTML=`${hm}<span class=\"s\">:${s}</span>`;\n  const key=now.toDateString();\n  if(key!==lastDay){\n    lastDay=key;\n    const wd=now.toLocaleDateString(L,{weekday:'long'}), mo=now.toLocaleDateString(L,{month:'long'});\n    document.getElementById('dw').textContent=wd;\n    document.getElementById('fl').textContent=now.toLocaleDateString(L,{day:'numeric',month:'long',year:'numeric'});\n    document.getElementById('p1').innerHTML=`Hafta <b>${isoWeek(now)}</b>`;\n    document.getElementById('p2').innerHTML=`Yılın <b>${dayOfYear(now)}.</b> günü`;\n    document.getElementById('cal').innerHTML=buildCal(now);\n    document.getElementById('n2').textContent=now.getDate();\n    document.getElementById('w2').textContent=wd;\n    document.getElementById('m2').textContent=mo+' '+now.getFullYear();\n    document.getElementById('k2').textContent='Hafta '+isoWeek(now);\n    document.getElementById('y2').textContent=dayOfYear(now)+'. gün';\n  }\n}\ntick(); setInterval(tick,1000);\n</script>\n</body>\n</html>\n",
+  "output": "str",
+  "x": 400,
+  "wires": [
+   [
+    "evp0000000000008"
+   ]
+  ],
+  "id": "evp0000000000009",
+  "z": "evpanel0tab00001",
+  "y": 280
+ },
+ {
+  "type": "http in",
+  "name": "GET /panel/saat",
+  "url": "/panel/saat",
+  "method": "get",
+  "upload": false,
+  "swaggerDoc": "",
+  "x": 160,
+  "wires": [
+   [
+    "evp0000000000009"
+   ]
+  ],
+  "id": "evp0000000000010",
+  "z": "evpanel0tab00001",
+  "y": 280
+ },
+ {
+  "type": "http response",
+  "name": "svg",
+  "statusCode": "",
+  "headers": {
+   "content-type": "image/svg+xml",
+   "cache-control": "max-age=86400"
+  },
+  "x": 620,
+  "wires": [],
+  "id": "evp0000000000011",
+  "z": "evpanel0tab00001",
+  "y": 360
+ },
+ {
+  "type": "template",
+  "name": "bg.svg",
+  "field": "payload",
+  "fieldType": "msg",
+  "format": "html",
+  "syntax": "plain",
+  "template": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1920\" height=\"1200\" viewBox=\"0 0 1920 1200\"><defs><radialGradient id=\"a\" cx=\"85%\" cy=\"-5%\" r=\"70%\"><stop offset=\"0\" stop-color=\"#ffb547\" stop-opacity=\".16\"/><stop offset=\"1\" stop-color=\"#ffb547\" stop-opacity=\"0\"/></radialGradient><radialGradient id=\"b\" cx=\"0%\" cy=\"105%\" r=\"60%\"><stop offset=\"0\" stop-color=\"#7cc4ff\" stop-opacity=\".12\"/><stop offset=\"1\" stop-color=\"#7cc4ff\" stop-opacity=\"0\"/></radialGradient></defs><rect width=\"1920\" height=\"1200\" fill=\"#0d1014\"/><rect width=\"1920\" height=\"1200\" fill=\"url(#a)\"/><rect width=\"1920\" height=\"1200\" fill=\"url(#b)\"/></svg>",
+  "output": "str",
+  "x": 400,
+  "wires": [
+   [
+    "evp0000000000011"
+   ]
+  ],
+  "id": "evp0000000000012",
+  "z": "evpanel0tab00001",
+  "y": 360
+ },
+ {
+  "type": "http in",
+  "name": "GET /panel/bg.svg",
+  "url": "/panel/bg.svg",
+  "method": "get",
+  "upload": false,
+  "swaggerDoc": "",
+  "x": 160,
+  "wires": [
+   [
+    "evp0000000000012"
+   ]
+  ],
+  "id": "evp0000000000013",
+  "z": "evpanel0tab00001",
+  "y": 360
+ },
+ {
+  "type": "http response",
+  "name": "jpg",
+  "statusCode": "",
+  "headers": {
+   "content-type": "image/jpeg",
+   "cache-control": "max-age=86400"
+  },
+  "x": 620,
+  "wires": [],
+  "id": "evp0000000000014",
+  "z": "evpanel0tab00001",
+  "y": 440
+ },
+ {
+  "type": "function",
+  "name": "bg.jpg",
+  "func": "msg.payload = Buffer.from(\"/9j/4AAQSkZJRgABAQEAYABgAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCASwB4ADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDw+iiirJCiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiikMKKKKBC0UUUDCiiigApaSloAKKKKAClpKWkAUUUUAFFFFABS0lLQAUUUUAFFFFABQKKKAFooopDCiiigApKWkoAWiiigAooooAKKKKAFooooAKKKKACiiigBaKKKACiiigAooopDFooooEFFFFAwooooAWikFLQAUUUUAFFFFABS0lLSAKKKKACiiigApaSloAKKKKACiiigBRRQKKACiiigAooooAKWkpaQBRRRQAUUUUDClpKWgAooopAFFFFAC0UUUAFFFFABRRRQAUUUUDFooooEFFFFAwooooAWiiigAooooAKKKKBi0UUUCCiiigAooooGLRSCloAKKKKACiiigApaSlpAFFFFABRRRQAUUUUCFooooGFFFFABS0lLSAKKKKACiiigAooooAKWkooAWiiigAooooAWiiigAooooAKKKKAClpKWkAUUUUAFFFFABRRRQAUtJRQAtFJS0AFFFFABRRRQAUUUUAFFFFABRRSUAFFFFABRRRQAUUUUAFFFJQAUUUUwCiiigAoopKACiiigAoopKAMmiiiukxCiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiikMKKKKBC0UgpaBhRRRQAUtJS0AFFFFABS0lLQAUUUUgCiiigApRSUUALRRRQAUUUUAFFFFAC0UUUhhRRRQAUlLSUALRRRQAUUUUAFFFFAxaKKKBBRRRQAUUUUALRRRQAUUUUAFFFFIYtFAooEFFFFAwooooAKWkpaACiiigAooooAKWkpaACiiikAUUUUAFLSUtABRRRQAUUUUAFLSUtABRRRQAUUUUAFLSUCkMWiiigQUUUUDClpKKAFooopAFFFFAC0UUUAFFFFABRRRQAUUUUDFooooEFFFFAwooooAWiiigAooooAKKKKBiiikpaBBRRRQAUUUUDClpKWgAooooAKKKKAClpKWkAUUUUAFFFFABRRRQIWikpaACiiigYUUUUALRRRSAKKKKACiiigAooooAWikpaACiiigApaSloAKKKKACiiigAooooAWikpaQBRRRQAUUUUAFFFFABRRRQAUuaSigBaKSigBaKSigAooooAKKKKACiiigAooooAKKKKAEooopgFFFFABRRRQAUlFFABRRRQAUlLSUAZNFFFdJiFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFIYUUUUCClpKWgYUUUUAFLSUtABRRRQAUCigUALRRRSAKKKKACiiigBaKKKACiiigAooooAWiiikMKKKKACkpaSgBaKKKACiiigAooooGLRRRQIKKKKACiiigBaKQUtABRRRQAUUUUhhS0lLQIKKKKBhRRRQAUtJS0AFFFFABRRRQAUtJS0AFFFFIAooooAKWkpaACiiigAooooAKWkpaACiiigAooooAKKKKQxaKKKBBRRRQMKKKKAFooooAKKKKQBS0lLQAUUUUAFFFFABRRRQMWigUUCCiiigYUUUUAFLSUtABRRRQAUUUUAFLSUtABRRRQAUUUUDClpKWgAooooAKKKKAClpKKQC0UUUAFFFFABRRRQAUtJS0CCiiigYUUUUALRSUtIAooooAKKKKACiiigApaSigBaKKKACiiigBaKSloAKKKKACiiigAooooAWikpaQBRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUlFFMAooooAKKKKACiikoAKKKKACiikoAKKKKAMmiiiukxCiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiikMKKKKBBS0lLQMKKKKAClpKWgAooooAKKKKAFooopAFFFFABRRRQAtFFFABRRRQAUUUUALRRRSGFFFFABSUtJQAtFFFABRRRQAUUUUDFooFFAgooooAKKKKAClpKWgAooooAKKKKQwpaSloEFFFFABRRRQMKWkpaACiiigAooooAKWkpaACiiikAUUUUAFAoooAWiiigAooooAKWkpaACiiigAooooAKKKKQxaKKKBBRRRQMKKKKAFooooAKKKKQBS0lLQAUUUUAFFFFABRRRQMKWkpaBBRRRQMKKKKAClpKWgAooooAKKKKAClpKKAFooooAKKKKBhRRRQAtFFFABRRRQAUUUUALRRRSAKKKKACiiigAooooELRRRQMKKKKAClpKKQC0UUUAFFFFABRRRQAUUUUALRSUtABRRRQAUtJRQAtFFFABRRRQAUUUUAFFFFAC0UlFIBaKKKACiiigAooooAKKKKACiiigAooooAKKKKACikooAKKKKYBRRRQAUUUUAFFFJQAUUUUAFFFFABSUUUAFFFFAGTRRRXSYhRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRSGFFFFAgpaSloGFFFFABS0lLQAUUUUAFFFFAC0UUUgCiiigAooooAWiiigAooooAKKKKAFooopDCiiigApKWkNAC0UlLQAUUUUAFFFFAwpaSloEFFFFABRRRQAUtJS0AFFFFABRRRQAUtJS0gCiiigAooooGFLSUtABRRRQAUUUUAFKKSigBaKKKQBRRRQAUUUUALRRRQAUUUUAFKKSigBaKKKACiiigAooopDFopBS0CCiiigYUUUUAKKKSloAKKKKQBS0lFAC0UUUAFFFFABRRRQMKWkpaBBRRRQAUUUUDCiiigBaKKKACiiigAooooGLRRRQIKKKKBhRRRQAtFJS0AFFFFABRRRQAUtJS0gCiiigAooooAKKKKBC0UlLQAUUUUDCiiigBaKSlpAFFFFABRRRQAUUUUAFFFFAC0UUUAFFFFABS0lFAC0UUUAFFFFABRRRQAUUUUAFFFFABS0lFAC0UlFIBaKSigBaKSigBaKSigAooopgFFFFABRRRQAUUUUAFFFJQAtJRRQAUUUUAFFFJQAUUUUAFFFFAGTRRRXSYhRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRSGFFFFAgpaSloGFFFFABS0lFAhaKKKBhRRRQAtFFFIAooooAKKKKAFooooAKKKKACiiigAFLSUtABRRRSGFFFFACUtJS0AFFFFABRRRQMKWkpaBBRRRQAUUUUAFLSUtABRRRQAUUUUAFLSUopDCiiigQUUUUDCiiigBaKKKACiiigAooooAWiiikAUUUUAFFFFAC0UUUAFFFFABRRRQAtFFFABRRRQAUUUUDClpKWkIKKKKACiiigYUtJS0AFFFFIAooooAWiiigAooooAKKKKACiiigYtFFFAgooooGFFFFAC0UUUAFFFFABRRRQMWikpaBBRRRQAUUUUDClpKWgAooooAKKKKACiiikAtFFFABRRRQAUUUUAFLSUUCFooooGFFFFABS0lFAC0UUUgCiiigAooooAKKKKAClpKKAFooooAKKKKACiiigBaKSloAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAoopKACiiigAooooAKKKSgAooooAKKKKACiiigDJooorpMQooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooopDCiiigQUtJQKAFooooGFFFFAhaKKKBhRRRQAtFIKWkAUUUUAFFFFACiikpaACiiigAooooAKWkpaACiiikMKKKKAEpaSloAKKKKACiiigYUtJS0CCiiigAooooAKBRRQAtFFFABRRRQAUUUUhi0UUUCCiiigYUUUUALRRRQAUUUUAFFFFAC0UUUgCiiigAooooABS0lLQAUUUUAFFFFAC0UCigAooooAKKKKAClpKWkAUUUUAFFFFAwpaSigBaKKKQBRRRQAtFJS0AFFFFABRRRQAUUUUDFooooEFFFFAwooooAKWkpaACiiigAooooAKWkooAWiiigAooooGFFFFAC0UUUAFFFFABRRRQAtFJS0gCiiigAooooAKKKKBBS0lLQAUUUUDCiiigApaSlpAFFFFABRRRQAUUUUAFFFFABS0lFAC0UlLQAUUUUAFFFFABS0lFAC0UlLQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFJQAtJRRQAUUUUAFFFFABRRSUAFFFFABRRRQAUUUUAFFFFAGTRRRXSYhRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRSGFFFFAgooooAWiiigYUUUUCFooooGFFFFABS0lLSAKKKKACiiigApaSloAKKKKACiiigApaSloAKKKKQwooooASlpKBQAtFFFABRRRQMKWkooELRRRQAUUUUAFFFFAC0UUUAFFFFABRRRSGLRRRQIKKKKBhRRRQAtFJS0AFFFFABRRRQAUtJS0AFFFFIAooooAKWkpaACiiigAooooAKWkpaACiiigAooooAKKKKQxaKKKBBRRRQMKKKKAFooooAKKKKQBS0lLQAUUUUAFFFFABRRRQMKWkpaBBRRRQMKKKKAClpKKAFooooAKKKKACiiigYtFFFAgooooAKKKKBhS0lLQIKKKKBhRRRQAUUUUgFooooAKKKKACiiigAooooELRSUtABRRRQMKKKKAFopKWkAUUUUAFFFFABRRRQAUUUUAFFFFAC0UlFAC0UUUAFFFFABRRRQAUUUUAFLSUUALRSUUALRSUUALRSUUALmkoooAKKKKACiiigAooooAKKKKACkoooAKKKKACiiigAooooAKKKKACiikoAyqKKK6TEKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKQBRRRQAUUUUALRRRQMKKKKAFooFFABRRRQAUtJS0gCiiigAooooAKWkpaACiiigAooooAKWkooAWiiikMKKKKACkpaSgBaKKKACiiigAooooGLRRRQIKKKKACiiigBaKKKACiiigAooopDFopKWgQUUUUAFFFFAwpaSloAKKKKACiiigApaSloAKKKKQBRRRQAUtJRQAtFFFABRRRQAUtJRQAtFFFABRRRQAUUUUhi0UlLQIKKKKBhRRRQAUtJS0AFFFFIAooooAWiiigAooooAKKKKBhRRRQAtFFFAgooooGFFFFAC0UlLQAUUUUAFFFFABS0lLQAUUUUAFFFFAwooooAWiiigAooooAKKKKAClpKWkAUUUUAFFFFABRRRQAUtJRQIWiiigYUUUUAFFFFAC0UlLSAKKKKACiiigAooooAKKKKACiiigApaSigBaKSigBaKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAoopKAFopKKACiiigAooooAKKKKACiiigAooooAKKKSgAooopgZVFFFdBiFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRSGFFFFAhaKQUtAwooooAKWkpaACiiigApaSloAKKKKQBRRRQAUopKKAFooooAKKKKACiiigBaKKKQwooooAKSlpKAFooooAKKKKACiiigYtFFFAgooooAKKKKAClpKWgAooooAKKKKAClpKWkAUUUUAFFFFAwpaSigBaKKKACiiigAooooAWiiikAUUUUAFFFFAC0UUUAFFFFABRRRQAtFFFABRRRQAUUUUDClpKWkIKKKKACiiigYUtJRQAtFFFIAooooAWikpaACiiigAooooAKKKKBi0UlLQIKKKKBhRRRQAUtJRQAtFFFABRRRQAUUUUDFooooEFFFFABRRRQMKWkooAWiiigAooooAKKKKAFopKWkAUUUUAFFFFABRRRQAUtJRQIWiiigYUUUUAFFFFAC0UlFIBaKKKACiiigAooooAKKKKACiiigAooooAKKKKACjNFFAC0UlFAC0UlFAC0UlFAC0UlFAC0maKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAopKKACiiimAUUUUAZVFFFdBiFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRSGFFFFAgpaSloGFFFFABS0lLQAUUUUAFFFFAC0UUUgCiiigAooooAWiiigAooooAKKKKAFooopDCiiigApKWigBBS0lLQAUUUUAFFFFAwpaSloEFFFFABRRRQAUtJS0AFFFFABRRRQAUtJRSGLRRRQIKKKKBhRRRQAtFFFABRRRQAUUUUALRRRSAKKKKACiiigApaSloAKKKKACiiigBaKSloAKKKKACiiigAooopDFooooEFFFFAwooooAWiiigAooopAFLSUtABRRRQAUUUUAFFFFAwpaSigQtFFFABRRRQMKKKKAFopKWgAooooAKKKKAClpKWgAooooAKKKKBhRRRQAtFJS0AFFFFABRRRQAUUUUgFooooAKKKKACiiigAooooEFLSUUALRRRQMKKKKACiiigApaSikAtFJS0AFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRSUALSUUUAFFFFMAooooAKKKSgRl0UUV0GQUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFIYUUUUCClpKWgYUUUUAFLSUUCFooooGFFFFAC0UUUgCiiigAooooAWiiigAooooAKKKKAClpKWgAooopDCiiigBKWkpaACiiigAooooGFLSUtAgooooAKKKKACgUUUALRRRQAUUUUAFFFFIYtFFFAgooooGFFFFAC0UlLQAUUUUAFFFFABS0lLQAUUUUgCiiigApaSigBaKKKACiiigApaSloAKKKKACiiigAooopDFopKWgQUUUUDCiiigApaSloAKKKKQBRRRQAtFFFABRRRQAUUUUAFFFFAxaKSloEFFFFAwooooAKWkooAWiiigAooooAKKKKBi0UlLQIKKKKACiiigYUUUUALRRRQAUUUUAFFFFABS0lFIBaKKKACiiigAooooAKKKKAClpKKBC0UlLQAUUUUDCiiigAooooAWikopALRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFJRQAUUUUwCiiigAooooAKKKSgQUUUUAZdFLRXQZCUUtFACUUtFACUUtFACUUtFACUUtFACUUtFACUUYooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKQwooooEFLSUUALRRRQMKKKKBC0UUUDCiiigBaKSlpAFFFFABRRRQAUtJS0AFFFFABRRRQAUtJS0AFFFFIYUUUUAJS0hooAWiiigAooooGFFFFAhaKKKACiiigAooooAWiiigAooooAKKKKQxaKSloEFFFFABRRRQMKWkpaACiiigAooooAKWkooAWiiikAUUUUAFFFFAC0UUUAFFFFABRRRQAtFFFABRRRQAUUUUAFLSUtIAooooAKKKKBhRRRQAtFFFABRRRSAKWkpaACiiigAooooAKKKKBhS0lFAhaKKKACiiigYUUUUALRSUtABRRRQAUUUUAFLSUUALRRRQAUUUUAFFFFAwpaSigBaKKKACiiigAooooAKWkopALRRRQAUUUUAFFFFABRRRQAUUUUCFopKKAFooooGFFFFABRRRQAUUUUAFLSUUgFopKKAFoozRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFJRQAtJRRQAUUUUwCiiigAooooAKKKKBBSUUUAFFFFABRRRQMzKKKK6DEKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKTFLRQAlFLRQAlFLRQAlFLSUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFIAooooAKKKKAFooooGFFFFAC0UCigAooooAKWkpaQBRRRQAUUUUAFLSUtABRRRQAUUUUAFFFFAC0UUUhhRRRQAUlLSUALRRRQAUUUUAFFFFAxaKSloEFFFFABRRRQAUtJS0AFFFFABRRRQAUtJS0hhRRRQIKKKKBhRRRQAtFFFABRRRQAUUUUALRRRSAKKKKACiiigApaSloAKKKKACiiigApaSloAKKKKACiiigAooopDFooooEFFFFAwooooAWikpaACiiikAUUUUALRRRQAUUUUAFFFFABRRRQMWikpaBBRRRQMKKKKACiiigBaKKKACiiigAooooAKWkooAWiiigAooooGFFFFABS0lFAC0UUUAFFFFABRRRQAUtJRSAWiiigAooooAKKKKACiiigAooooEFLSUUALRSUtABRRRQMKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooEFFJRQAUUUUAFFFFAwooooAKKKKAMyiiiugxCiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKSlooASilooASilpKACiiigAooooAKKKKACiiigAooooAKKKKACiiikMKKKKBC0UlLQMKKKKAClpKWgAooooAKWkooAWiiikAUUUUAFFFFAC0UUUAFFFFABRRRQAtFFFIYUUUUAFJS0UAJS0lLQAUUUUAFFFFAwpaSloEFFFFABRRRQAUtJRQAtFFFABRRRQAUUUUhi0UUUCCiiigYUUUUALRSUtABRRRQAUUUUAFLSUtABRRRSAKKKKAClpKKAFooooAKKKKAClpKKAFooooAKKKKACiiigYUtJS0hBRRRQAUUUUDClpKKAFooooAKKKKQBS0lLQAUUUUAFFFFABRRRQMKWkooAWiiigQUUUUDCiiigApaSigBaKKKACiiigAooooGLRSUtAgooooAKKKKBhRRRQAUtJRQIWiiigYUUUUAFFFFABRRRSAWikpaACiiigAooooAKKKKACiiigAooooEFFFFAC0UlFAC0UlLQAUUUUDCiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiikoELRSUUAFFFFABRRRQMKKKKACiiigAooooAKKKSgDNoooroMQooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigApKWigBKKWigBKKKKACiiigAooooAKKKKQwooooEFLSUtAwooooAKWkpaACiiigAooooAWiiikAUUUUAFFFFAC0UUUAFFFFABRRRQAUtJS0AFFFFIYUUUUAJS0lLQAUUUUAFFFFAwpaSigQtFFFABRRRQAUUUUALRRRQAUUUUAFFFFIYtFJS0CCiiigAooooGFLSUtABRRRQAUUUUAFFFFAC0UUUgCiiigAooooAWikpaACiiigAooooAWikpaACiiigAooooAKKKKQxaKKKBBRRRQMKKKKAFopKWgAooopAFFFFAC0UlLQAUUUUAFFFFABRRRQMKWkpaBBRRRQAUUUUDCiiigBaKSloAKKKKACiiigAooooGLRSUtAgooooAKKKKBhRRRQAUtJRQAtFFFABRRRQAUUUUAFFFFAC0UlFIBaKKKACiiigAooooAKKKKACiiigAooooAKKKKBBRRRQAZpaSigBaKSigBaKSigBaKSigBaKSigBaKSigBaKSigAzRRRQAUUUUAFFFFABRRRQMKKKKACiiigAooooAKKKKACikooAKKKKYGbRRRW5iFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFJS0UAJRS0UAJS0lLQAUUUUgEpaKKACiiigYUUUUCFooooGFFFFAC0UlLSAKKKKACiiigApaSloAKKKKACiiigApaSigBaKKKQwooooASilpKAFooooAKKKKACiiigYtFFFAgooooAKKKKAClpKWgAooooAKKKKAClpKKQxaKKKBBRRRQMKKKKAFooooAKKKKACiiigBaKSlpAFFFFABRRRQAUtJRQAtFFFABRRRQAUtJRQAtFFFABRRRQAUUUUDClpKWkIKKKKACiiigYUUUUALRRRQAUUUUgClpKKAFooooAKKKKACiiigAooooGLRSUtAgooooGFFFFABRRRQAtFJS0AFFFFABRRRQAUUUUDFopKWgQUUUUAFFFFAwooooAKWkooAWiiigAooooAKKKKACiiigAooooAWikopALRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUlFABRRRQAUUUUwCiiigDOooorcxCiiigAooooAKKKKACjFFFACUUtFACUUtFACUUtFACUUtFACUUtFACUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRSAKKKKACiiigAoopaBiUUtFAgooooGFFFFABS0lLSAKKKKACiiigApaSigBaKKKACiiigAooooAWiiikMKKKKACkpaKACikpaACiiigAooooGFLSUtAgooooAKKKKAClpKKAFooooAKKKKACiiikMWiiigQUUUUDCiiigApaSloAKKKKACiiigApaSigBaKKKQBRRRQAUUUUALRSUtABRRRQAUUUUALRSUtABRRRQAUUUUAFFFFIYtFFFAgooooGFFFFABS0lLQAUUUUgCiiigBaKSloAKKKKACiiigAooooGFFFFAC0UUUCCiiigYUUUUAFFFFAC0UlLQAUUUUAFFFFABRRRQMWikpaBBRRRQAUUUUDCiiigAooooAWikpaACiiigAooooAKKKKACiiigAooooAWikopALRSUtABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUlAC0UlFABRRRTAKKKKACiiigAooooAKKKKAM6iiitzEKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigApKWigBKKWigBKKWigBKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiilpDEooooEFLSUtAwooooEFFFFABRRRQMKKKKAFooopAFFFFABRRRQAtFFFABRRRQAUUUUAFLSUtABRRRSGFFFFACUtJS0AFFFFABRRRQMKWkooELRRRQAUUUUAFFFFAC0UlLQAUUUUAFFFFIYUtJS0CCiiigAooooGFLSUUALRRRQAUUUUAFFFFAC0UlLSAKKKKACiiigApaSigBaKKKACiiigApaSigBaKKKACiiigAooooAKWkopALRRRQAUUUUDCiiigBaKSloAKKKKQBRRRQAtFJS0AFFFFABRRRQAUUUUDClpKKAFooooEFFFFAwooooAKKKKAFopKWgAooooAKKKKACiiigYtFJRQIWiiigAooooAKKKKBhRRRQAUtJRQAtFJS0AFFFFABRRRQAUUUUAFFFFABRRRQAUUUUALRSUUgFopKKAFopKKAFoozRQAUUUUAFFFFABRRRQAUUUZoAKKSigBaKSigBaM0lFABRRRQAUUUUwCiiigAooooAKKKKACiiigAopKKACiiigDPooorcxCiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigBKKWigBKKWkoAKKKKACiiigAooooAKKKKACiiigAooooAKWkpaBhRRRQIKKKKQwooooAKKKKBBRS0lAwooooELRSUtIYUUUUAFFFFABS0lLQAUUUUAFFFFABS0lFAC0UUUhhRRRQAUlLSUALRRRQAUUUUAFFFFAxaKSloEFFFFABRRRQAUtJS0AFFFFABRRRQAUUUUhi0UUUCCiiigYUUUUALRSUtABRRRQAUUUUAFLSUUALRRRSAKKKKACiiigBaKSloAKKKKACiiigBaKSloAKKKKACiiigAooopDFopKWgQUUUUAFFFFAwpaSigBaKKKACiiikAUtJRQAtFFFABRRRQAUUUUAFFFFAwpaSigQtFFFABRRRQMKKKKACiiigBaKSloAKKKKACiiigAooooAKWkooAWiiigAooooAKKKKBhRRRQAUUUUAFLSUUALRSUtABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUlFABRRRQAUUUUAFFFFAGfRS0VuYiUUtFACUUtFACUUtFACUUtFACUUtFACUUYoxQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAJRS0UAJRS0lABRRRQAUUUUAFFFFABS0lLQAUUUUgCiiigAooooGFFFLQIKKKKBhSUtFACUtFFAgooooGFFFFIApaSigBaKKKACiiigAooooAWiiikMKKKKACkpaKAEpaSloAKKKKACiiigYUtJS0CCiiigAooooAKKKKAFooooAKKKKACiiikMWikpaBBRRRQAUUUUDClpKKAFooooAKKKKACiiigBaKSlpAFFFFABRRRQAUtJRQAtFFFABRRRQAUUUUALRRRQAUUUUAFFFFABRRRSGLRRRQIKKKKBhRRRQAUtJRQAtFFFIAooooAKWkooAWiiigAooooAKKKKACiiigYUtJRQIWiiigAooooGFFFFABRRRQAtFJS0AFFFFABRRRQAUUUUAFFFFAxaKSigQtFFFABRRRQAUUUUDCiiigAooooAKKKKAFopKKAFopKWgAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKSigBaKSigAooooAKKKKACiiigAooooEFFFFAFCiiitzIKKKKACiiigQUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAJiilooGJRS0UAJRS0UAJRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAlFLRQAlFFFABRRRQAtFFFIAooooAKKKKACloopgFFFFIYUUUUAFFFFAC0lLRSASilpKYgopaKQwooooAKKKKACiiigApaSloAKKKKQwooooASlopKAFooooAKKKKACiiigYtFFFAgooooAKKKKAClpKWgAooooAKKKKAClpKKQxaKKKBBRRRQMKKKKAFopKWgAooooAKKKKAClpKKAFooopAFFFFABRRRQAtFJS0AFFFFABRRRQAUtJRQAtFFFABRRRQAUUUUDClpKKQhaKKKACiiigYUUUUAFLSUtABRRRSAKKKKAClpKKAFooooAKKKKACiiigAooooGFLSUUCFooooAKKKKBhRRRQAUUUUAFLSUUALRRRQAUUUUAFFFFABRRRQAUtJRQAtFJS0AFFFFABRRRQAUUUUDCiiigAooooAKKKKACiiigApaSigBaKSigBaKSigBaKSigBaKSigBaKTNGaAFopKKAFopKKAFopKKAFopKKADNFFFABRRRQAUUUUAFFFFABRRRQAUUUUCCiiigAoopKAFpKKKAKNFFFbmQUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQIKKKKACiiigBKKWigYlFLRQAlFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUlLRQAUUUUAFFFFABRRS0gCiiimAUUUUgCiiigYUUUUALRSUtIAooooASloooAKKKKACiiigAooooAKKKKAFooopDCiiigApKWkoAWikpaACiiigAooooGFLSUtAgooooAKKKKACiiigBaKKKACiiigAooopDFopKWgQUUUUAFFFFAwpaSigBaKKKACiiigAooooAWikpaACiiikAUUUUAFFFFAC0UUUAFFFFABRRRQAtFJS0AFFFFABRRRQAUUUUhi0UlLQIKKKKACiiigYUUUUALRSUtABRRRSAKKKKAFopKWgAooooAKKKKACiiigAooooGFLSUUALRRRQIKKKKBhRRRQAUUUUAFLSUUALRSUtABRRRQAUUUUAFFFFABRRRQMKWkooELRSUUALRRRQAUUUUAFFFFABRRRQAUUUUDCiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigQUUUUAFFFFABRSUUALSUUUAFFFFABRRRQBRopaK3MhKKWigBKKWigBKKWigBKKWigBKKWigBKKWjFACUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUCCiiigApKWigYlFLRQAlFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFLQAUlLRSASilpKYC0UUUAFFFFIAooooAKKKKAClpKWgYUUUUAFFFFIAooooAKKKKBBRRS0DEooooAWikpaACiiikMKKKKAEpaSigBaKKKACiiigYUUUUALRRRQIKKKKACiiigApaSloAKKKKACiiigApaSikMWiiigQUUUUDCiiigApaSloAKKKKACiiigAooooAWiiikAUUUUAFFFFABS0lFAC0UUUAFFFFABRRRQAtFFFABRRRQAUUUUAFFFFIYtFJS0CCiiigAooooGFFFFAC0UlLQAUUUUgCiiigBaKSigBaKKKACiiigAooooAKKKKBhRRRQAtFJS0CCiiigAooooGFFFFABRRRQAUtJRQAtFFFABRRRQAUUUUAFFFFABRRRQAUUUUDClpKKBC0UlFAC0UUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRSUUALRSUUAFFFFAwooooEFFFFABRRRQAUUUUAUqKKK3MQooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigApKWigYlFLRQAlFLRQAlFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFAgooooAKSlooGJRS0lABRRRQAUUUUAFFFFABRRRQAtFFFIAooooAKKKKBhRRRTEFLSUtACUUtFIBKKKKAFooooGFFFFABRRRSAKWkpaAEpaKKACkpaKAEpaSigBaKKKQwooooAKSlpKAFooooAKKKKACiiigYUtJS0CCiiigAooooAKKKKAFooooAKKKKACiiikMKWkpaBBRRRQAUUUUDCiiigBaKKKACiiigAooooAKWkpaACiiikAUUUUAFFFFAC0UlLQAUUUUAFFFFABS0lFAC0UUUAFFFFABRRRQAUUUUhi0UlLQIKKKKACiiigYUUUUALRSUtABRRRSAKKKKAClpKKAFooooAKKKKACiiigAooooGFFFFAC0UlFAhaKKKACiiigYUUUUAFFFFABRRRQAtFJRQAtFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFAwooooAKXNJRQIWikooAWikooAWikooAWikooAWikooAWikooAWikooAWikooAWkoooAKKKKBhRRRQAUUUUCCiiigAooooAKKKKACiiigAoopKAFpKKKAKdFFFbmIUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFACUUtFAxKKWigBKKKKACiiigAooooAKKKKACiiigAooooEFFFFACUUtFAxKKKKACiiigApaSloAKKKKACiiikAUUtFACUUtFMAooooAKKKKAEpaKKQBRRRQAUUUUDClpKKAFooopAFFFFABRRRQAUUUUAFFFFIYUUUUAJS0lLQAUUUUAFFFFAwooooAWiiigQUUUUAFFFFABS0lLQAUUUUAFFFFABRRRSGLRRRQIKKKKBhRRRQAUtJRQAtFFFABRRRQAUUUUALRSUtABRRRSAKKKKACiiigBaKSloAKKKKACiiigApaSigBaKKKACiiigAooooAKKKKQxaKKKBBRRRQAUUUUDCiiigBaKSloAKKKKQBRRRQAUtJRQAtFFFABRRRQAUUUUAFFFFABRRRQMKWkooAWikpaBBRRRQAUUUUDCiiigAooooAKKKKAClpKKAFopKKAFooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACikooAWkoooAKKKKACiiigCnRS0VuYiUUtFACUUtFACUUtFACUUtFACUUtFACUUtFACUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABSUtFAxKKWigBKKKKACiiigAooooAKKKKACiiigQUUUUAJRS0UDEpaSigBaKKKACiiigBaKKKACiiikAUUUUAFFFFAwooopiCiiikAUUUUAFFFLSGFFJS0AFFFFABRRRQAUUUUAFFFFIAooooGFJS0lAC0UlLQAUUUUAFFFFAwpaSloEFFFFABRRRQAUUUUALRSUtABRRRQAUUUUgClpKKBi0UUUCCiiigYUUUUALRSUtABRRRQAUUUUAFFFFAC0UUUgCiiigAooooAKWkooAWiiigAooooAKKKKAFopKWgAooooAKKKKACiiigApaSikMWiiigQUUUUAFFFFAwooooAWikpaACiiikAUUUUAFFFFAC0UlLQAUUUUAFFFFABRRRQAUUUUDCiiigApaSigQtFJS0AFFFFABRRRQMKKKKACiiigAooooAKKKKAClpKKAFopKKAFopKWgAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAoopKAFopKKAFpKKKACiiigAooooAKKKKACiiigAooooAp5ozRRW5kGaM0UUAGaM0UUAGaM0UUALRSUUALRSUUALRSUUALRSUUALRSUZoAWiiigQUlLRQAlFLRQAlFLRQAlFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUlLRQMSilpKACiiigAooooAKKKKACiiigQUUUUAFFFFAwooooAKWkpaACiiigAooooAKKWkpAFFFFAwooooEFFFFABS0lFAC0UUUhhRRRQAUUUUAFFFFABRRRQAUUUUgCiiigYlLSUUALRRRQAUUUUAFFFFAxaKSloEFFFFABRRRQAUtJRQAtFFFABRRRQAUUUUhi0UlLQIKKKKACiiigYUUUUALRRRQAUUUUAFFFFABS0lFAC0UUUgCiiigAooooAKWkooAWiiigAooooAKKKKAFopKWgAooooAKKKKACiiigAooopDFopKWgQUUUUAFFFFAwooooAKWkooAWiiigAooopAFFFFAC0UlFAC0UUUAFFFFABRRRQAUUUUAFFFFAwooooAKWkooELRSUtABRRRQAUUUUDCiiigAooooAKKKKACiiigAooooAKKKKACiiigAzS0lFAC0UlFAC0UlFAC0UlFAC0UlFAC0UlFAC0UlFABmiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKBBRRSUALRSUUAVKKKK6DMKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACjNFFIBaKSigBaKSjNAC0UUUCEopaKAEopaSgAooooAKKKKACiiigAooooAKKKKACiiigApKWigYlFLRQAlFFFABRRRQAUUUUAFFFFAC0UUUCEopaKBhRRRQAUUUUAFLSUtABSUtFIBKKKKBhRS0lAgooooAWikpaQwooooEFFFFAwooopgFLSUUgFpKWikAlFFFABSUtJQMWikpaACiiigAooooGFLSUUCFooooAKKKKACiiigBaKSloAKKKKACiiigAooopDFooooEFFFFAwooooAKWkooAWiiigAooooAKKKKAClpKWgAooopAFFFFABRRRQAUtJRQAtFFFABRRRQAUUUUALRSUtABRRRQAUUUUAFFFFABRRRSGLRSUtAgooooAKKKKBhRRRQAUtJRQAtFFFABRRRSAKKKKAClpKKAFopKWgAooooAKKKKACiiigAooooAKKKKBhRRRQAUUUUALRSUUCFopKWgAooooAKKKKACiiigYUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUCCiiigAopKKAFpKKKACiiigYUUUUAVKKWitzISilopgJRS0UgEopaKAEopaKAEopaKAEopaKAEooxRQAUUUUAFFFFMAooooAKKKKACiiigAooooAKKKKACiiikAtFJRQAtFJS0AJRS0UCEopaSgAooooAKKKKACiiigAooooAKKKKACiiigBKKWigYlFFFABRRRQAUtFFABRRRQIKKKKBhRRRQAUtJRQAtFFFABSUtFABRRRSAKSlooGJS0lFAC0UUUgCiiigQtJRS0DEooopgLRSUtIApKWikMSiiigQlLRSUDFooooAKKKKACiiigYtFJS0CCiiigAooooAKKKKAFooooAKKKKACiiikMKWkooAWiiigQUUUUDCiiigApaSloAKKKKACiiigAooooAWikpaACiiikAUUUUAFFFFAC0UlLQAUUUUAFFFFABRRRQAtFJS0AFFFFABRRRQAUUUUAFFFFIYtFJS0CCiiigAooooGFFFFABRRRQAtFJS0AFFFFABRRRSAKKKKAClpKKAFopKWgAooooAKKKKACiiigAooooAKKKKACiiigYUUUUAFFFFAC0UlFAhaKSigBaKSloAKKKKACiiigAooooAKKKKACiiigAooooGFFFFAgooooAKKKKACiiigAooooAKKKM0AFFJRQAtFJRQAtJRRQMKKKKACiiigAooooEFFFFABRRRQBVoooroMgooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiikAUlLRQMSilooASilooASiiigAooopgFFFFABRRRQAUUUUAFFFFIBaKSigBaKKKBCUUtFACUUUUAFFFFABRRRQAUUUUAFFFFABSUtFACUUtJQMKWkpaACiiigAooooAKKKKACiiloAKKSloAKKKKACiiikAUUUUAFJS0UDCiiigAooooEFLSUUgFpKWigYlLSUUwFoooqRhSUtFACUUUUCCiiigYUUUUAFFFFAwooooELRRRQAUUUUAFFFFABS0lFAC0UUUAFFFFABRRRSGLRSUtAgooooAKKKKBhRRRQAtFJS0AFFFFABRRRQAUUUUALRSUtIAooooAKKKKACiiigBaKSloAKKKKACiiigAooooAWikpaACiiigAooooAKKKKACiiikMKWkooELRRRQAUUUUAFFFFAwooooAKWkooAWikpaACiiikAUUUUAFFFFABS0lFAC0UlLQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUDCiiigAooooAKKKKACiiigAooooAXNGaSigQuaKSigBaKSigBaKSigBc0ZpKKACiiigYUUUUAFFFFABRRRQAUUUUAFFFFABRRRQIKKKKACiiigAooooAKKKKACiiigCrRRRXQZhRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFAgooooAKKKKACiiigAooooAKSlopAJRS0UDEopaSgAooopgFFFFABRRRQAUUUUAFLSUUgFopKWgBKKWigQlFLSUAFFFFABRRRQAUUUUAFFFFABSUtFAwooooAKKKKACiiloASiiigBaKKKACiiigAooooAKKKKQBRRRQAUUUUDCiiigAooooELRSUtIYUlLRQAUUlLQAUUUUhhSUtFACUUUUwCiiikAUUUUAFFFFAwpaSigQtFFFABRRRQAUUUUALRSUtABRRRQAUUUUAFFFFIYtFJS0CCiiigAooooGFFFFAC0UlLQAUUUUAFFFFABRRRQAtFJS0gCiiigAooooAKKKKAFopKWgAooooAKKKKACiiigApaSigBaKKKACiiigAooooAKKKKBhS0lFIBaKSloEFFFFABRRRQMKKKKACiiigBaKSigBaKKKACiiikAUUUUAFFFFABS0lFAC0UlFAC0UUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQMKKKKACiiigAooooEFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRSUUAFFFFAFailoroMhKKWigBKKWigBKKWigBKKWigBKKWigBKKWigBKKXFJQAUUUUDCiiigAooooAKKKKACiiigAooooAKKKKBBRRRQAUUUUAFFFFACUUtFIYlFLSUAFFFFMAooooAKKKKAClpKKQC0UlLQAlFLRQISiiigAooooAKKKKACiiigAooooGFFLSUAFFFFAC0lLRQAlLRRQAUUUUAFFFFABRRRQAUUUUgCiiigAoopaQxKKKKYBS0lFAhaKKKQwooooAKKKKACiiikMKSlooASiiimAUUUUgCiiigAooooGLRSUtAgooooAKKKKACiiigBaKSloAKKKKACiiigAooopDFooooEFFFFABRRRQMKKKKAFooooAKKKKACiiigAooooAWikpaQBRRRQAUUUUAFFFFABS0lFAC0UUUAFFFFABRRRQAUtJRQAtFFFABRRRQAUUUUAFFFFABRRRSGLRSUUCFooooAKKKKACiiigYUUUUAFFFFAC0UlFAC0UlLQAUUUUgCiiigAooooAKKKKAClpKKAFopKKAFopKWgAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiikoAWikooAKKKKACiiigAooooAKKKKAK9FFFdBkFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFACUUtFACUUtFACUUUUDCiiigAooooAKKKKACiiigQUUUUAFFFFABSUtFIYlFLSUAFFFFMAooooAKKKKAClpKKQC0UlLQAlFLRQISiiigAooooAKKKKAClpKWgYUlLRQAlLSUtABRRRQAUUUUAFFFFABRRRQAUUUUgCiiigAooooAWiiikMSilooASlpKWmAUUUUgCiiigAooooAKKKKQwpKWigApKKWgBKKKKACiiigYUUUUALRRRQIKKKKACiiigApaSigBaKKKACiiigAooooAKWkopDFooooEFFFFAwooooAKWkooAWiiigAooooAKKKKACiiigBaKSlpAFFFFABRRRQAUUUUAFLSUUALRRRQAUUUUAFFFFABRRRQAtFJS0AFFFFABRRRQAUUUUAFFFFAwooopALRSUtAgooooAKKKKACiiigYUUUUAFFFFABS0lFAC0UlFAC0UUUAFFFFIAooooAKKKKACiiigAooooAKM0UUALRSUUALRSUUALRSUUALRSZozQAtFFFABRRRQAUUUUAFFFFABRRRQAUUmaKAFopKKAFopKKAFopKKADNFFFABRRRQAUUUUAFFFFABRRRQAUUUUwCiikoAWikooAgooorcyCiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooASilooASilpKBhRRRQAUUUUAFFFFABRRRQIKKKKACiiigBKKWikMSiiimAUUUUAFFFFABS0lFIBaKKKBCUUtJQAUUUUAFFFFAxaKKKBBRRRQAUUUUDCiiigAoopaAEooooAKKKKACiiikAUUUUAFLSUtAwooopAFJS0UAFFJS0wCiiikAUUUUAFFFFABRRRSGJRS0lAC0lLRQAlFFFABRRRQMKWkooELRRRQAUUUUAFFFFABS0lFAC0UUUAFFFFABRRRSGFLSUUALRRRQIKKKKBhRRRQAUtJRQAtFFFABRRRQAUUUUAFFFFAC0UlLQAUUUUgCiiigAooooAKWkooAWikpaACiiigAooooAKKKKAClpKKAFooooAKKKKACiiigAooooAKKKKQwpaSigBaKSloEFFFFABRRRQAUUUUDCiiigAooooAKKKKAClpKKAFopKKAFooooAKKKKACiiikAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFMAoopKAFopKKACiiigAooooAKKKKAIKKWitzESilooASilooASilooASilooASilooASilooASilpMUAFFFFABRRRQAUUUUAFFFFAwooooAKKKKACiiigAooooAKKKKACiiigBKKWigBKKKKBhRRRQAUUUUAFFFFAgooooAKKKKAEopaSkMKKKKYBRRRQAUUUUALRSUUgFpKWigQlFFFABS0lFAxaKKKBBRRRQMKKKKACiiigBaSlooASilpKAClpKKQBRS0lABRRRQAtFJS0DCiiikAUUUUAFFFFMAooopAFFFFABRRRQAUUUUhiUtFJQAtJS0UAJRRRQAUUUUDClpKKBC0UUUAFFFFABRRRQAUtJRQAtFFFABRRRQAUUUUhhS0lFAC0UUUCCiiigYUUUUAFLSUUALRRRQAUUUUAFFFFABRRRQAtFJS0AFFFFIAooooAKKKKACiiigBaKSloAKKKKACiiigAooooAKKKKAFopKWgAooooAKKKKACiiigAooooAKKKKQwooooAWikooELRRRQAUUUUAFFFFABRRRQMKKKKACiiigAooooAKKKKAFzRSUUALRSUUALRSUUALRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRmgAopKKAFopKKAFopKKAFzSUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUCIaKKK3MwooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigApMUtFACUUtFAhKKWigBKKKKACiiigAooooGFFFFABRRRQAUUUUAFFFFABSUtFACUUtJQAUUUUDCiiigAooooEFFFFABSUtFIYlFLSUAFFFFMAooooAKWkopALRRRQISilpKBi0UlLQAUUUUCCiiigYUUUUAFLSUUALRRRQAlFLSUALRSUtIBKKWkoAKWkooAWiiigYUUUUhBRRRTGFFFFABRRRSAKKKKQBRRRTAKSlopDEpaSloAKSlpKACiiigAooooGLRSUtAgooooAKKKKACiiigBaKSloAKKKKACiiigAooopDClpKKAFooooEFFFFAwooooAKWkooAWikpaACiiigAooooAKKKKAClpKKAFooopAFFFFABRRRQAUUUUAFLSUUALRRRQAUUUUAFFFFABRRRQAUtJRQAtFJS0AFFFFABRRRQAUUUUAFFFFABRRRQMKKKKQBS0lFAhaKSloAKKKKACiiigAooooAKKKKBhRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUCCiiigAooooAKKKSgBaSiigCKiiitzIKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooGFFFFABRRRQAUUUUAFFFFABSUtFACUUtFAhKKKKACiiigAooooGFFFFABRRRQAUUUUAFJS0UAJRS0lABRRRQMKKKKACiiigQUUUUAJRS0UhiUUUUwCiiigAooopALRSUtACUtFFABRRRQIKKKKBhRRRQAtJRS0AFFFFABRRRQAlLRSUALRRRSASilpKAClpKWgYUUUUAFFFFIQUUUUxhRRRQAUUUUgCiiikAUUUUwCkpaKQwopKWgBKKWkoAKKKKBhRRRQAtFJS0CCiiigAooooAKKKKAFopKWgAooooAKKKKACiiikMKWkooAWiiigQUUUUDCiiigAooooAWikpaACiiigAooooAKKKKAClpKKAFopKWkAUUUUAFFFFABRRRQAUUUUALRSUUALRRRQAUUUUAFFFFABRRRQAUtJRQAtFJS0AFFFFABRRRQAUUUUAFFFFABRRRQAUUUUhhRRRQAUtJRQAtFJRQIWikpaACiiigAooooAKKKKACiiigAooooAKKKKBhRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFAgooooAKKKKACiiigAoopKAFopKKAFpKKKACiiigYUUUUwCiiigRFRS0VsZCUUtFACUUtFACUUtFACUUtFACUUtFACUUtFACUUtGKAEooooAKKKKACiiigAooooAKKKKACiiigAooooGFFFFABRRRQAUlLRQAlFLSUCCiiigAooooGFFFFABRRRQAUUUUAFJS0UAJRRRQMKKKKACiiigQUUUUAFJS0UgEopaSgYUUUUwCiiigBaKSikAtFFLQAlFFFAgooooGFFFFAC0UUUAFFFFABRRRQAlLRRSAKKKKAEopaSgBaKSloGFFFFABRRRSEFFFFMYUUUUAFFFFIAooopAFFFFMApKWkpDFopKWgBKKKKACiiigYUUUUALRSUtAgooooAKKKKACiiigBaKSloAKKKKACiiigAooopDClpKKAFooooEFFFFAwooooAKKKKAFopKWgAooooAKKKKACiiigAooooAWikpaACiiikAUUUUAFFFFABRRRQAUtJRQAtFJS0AFFFFABRRRQAUUUUAFFFFABS0lFAC0UlFAC0UUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUDCiiikAUUUUAFGaKKAFopKKBC0UlFAC0UlFAC0UmaM0ALRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRSZozQAtFJRQAtFJRQAtFJRQAZooooGFFFFABRRRQAUUUUxBRRRQAUUUUAFFFFABRRRQBHRRRWxkFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFACUUtFACUUtFACUUUUAFFFFABRRRQAUUUUAFFFFAwooooAKKKKAEopaKBCUUUUAFFFFAwooooAKKKKACiiigBKKWigBKKKKBhRRRQAUUUUCCiiigBKKWkpDCiiimAUUUUAFLSUtIBaSlopCEooopgFFFFAwpaSigBaKKKACiiigAooooAKKKKQBRRRQAlFLSUALRRRQMKKKKBBRRRSGFFFFMAooooAKKKKkAooopgFFFFIYlFLSUALSUtFACUUUUAFFFFAwooooAWikpaBBRRRQAUUUUAFFFFAC0UlLQAUUUUAFFFFABRRRSGFLSUUALRRRQIKKKKACiiigYUUUUAFLSUUALRRRQAUUUUAFFFFABRRRQAUtJRQAtFFFIAooooAKKKKACiiigAooooAKWkooAWikpaACiiigAooooAKKKKACiiigAooooAWikooAWikpaACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigYUUUUAFFFFIAooooAKKKKACiiigAooooAKKKKACiiimAUUUUAFFFFAgooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACikooAZRRRWxkFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABSUtFACUUtFACUUUUAFFFFABRRRQAUUUUDCiiigAooooASilooEJRRRQAUUUUDCiiigAooooAKSlooASilpKBhRRRQAUUUUCCiiigApKWikMSiiimAUUUUALS02lpALRRRSEJRS0lMYUUUUALRSUtABRRRQAUUUUAFFFFABRRRSAKKKKAEpaSigBaKKKBhRRRQIKKKKBhRRRQAUUUUgCiiikAUUUUwCiiikMSlopKAFpKWkoAKKKKACiiigYUUUUALRSUtAgooooAKKKKACiiigBaKSloAKKKKACiiigAooooAKWkopDFopKWgQUUUUAFFFFAwooooAKWkooAWikpaACiiigAooooAKKKKACiiigBaKSigBaKKKQBRRRQAUUUUAFFFFABRRRQAUtJRQAtFJS0AFFFFABRRRQAUUUUAFFFFABRRRQAUUUUALRSUUALRSUUALRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRmkoAWikooAWkoooAKKKKACiiigBlFLRWxkJRS0UAJRS0UAJRS0UAJRS0UAJRS0UAJRS0UAJRS0UAJRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABSUtFACUUtJQAUUUUAFFFFABRRRQMKKKKACkpaKAEopaSgQUUUUAFFFFAwooooAKKKKAEopaSgAooooGFFFFABRRRQIKSlopDEooopgFLSUUALS0lFIBaKKKQhKKWkpjCiiigBaKKKBBRRRQMKKKKACiiikAUUUUAFJS0UAJS0lLQMKKKKACiiikIKKKKYwooooAKKKKQBRRRSAKKKKYBRRRSGJS0UlMAooopAFFFFABRRRQMKKKKAFopKWgQUUUUAFFFFABRRRQAUtJRQAtFFFABRRRQAUUUUAFFFFIYtFJS0CCiiigAooooGFFFFABRRRQAtFJRQAtFFFABRRRQAUUUUAFFFFABRRRQAtFJS0AFFFFIAooooAKKKKACiiigAooooAKKKKAFopKKAFooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKAClpKKAFopKKAFopKKAFopKWgAoozRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRmigAopKKAFopKKAFopKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigBtFFFbGQUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUmKWigBKKWigBKKWkoAKKKKACiiigAooooAKKKKACiiigAooooAKSlooASilpKACiiigAooooAKKKKBhRRRQAUlLRQAlFFFAgooooGFFFFABRRRQAUlLRQAlFFFAwooooAKKKKBBSUtFIBKKKKBhS0lLTAKWkopALRRRSEJRS0lMYUtJRQAtFFFABRRRQAUUUUAFFFFIAooooAKSlooAKKSloGFFFFABRRRSEFFFFMYUUUUAFFFFIAooooAKKKKACkpaKQxKKKKYBRRRSAKKKKACiiigYUUUUALRSUtAgooooAKKKKACiiigApaSigBaKKKACiiigAooooAKKKKQwpaSigBaKKKBBRRRQAUUUUDCiiigApaSigBaKSloAKKKKACiiigAooooAKKKKAClpKKAFopKKAFooopAFFFFABRRRQAUUUUAFFFFABRRRQAUtJRQAtFJRQAtFJS0AFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUlFAC0lFFACUUUVsZBRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAlFLRQAlFLSUAFFFFABRRRQAUUUUAFFFFABRRRQAUlLRQAlFLSUAFFFFABRRRQAUUUUDCiiigBKKWkoEFFFFABRRRQMKKKKACkpaKAEooooGFFFFABRRRQIKKKKAEopaSgYtFJS0gClpKKAFooopAJRRRTAKWkooAWiiigAooooAKKKKACiiikAUUUUAJRS0lAC0UlLQMKKKKACiiikIKKKKYwooopAFFFFABRRRQAUUUUhhSUtJQAUUUUwCiiikAUUUUAFFFFAwooooAWikpaBBRRRQAUUUUAFFFFABS0lFAC0UlLQAUUUUAFFFFABRRRSGFLSUUALRSUtAgooooAKKKKBhRRRQAUUUUAFLSUUALRSUtABRRRQAUUUUAFFFFABRRRQAUUUUALRSUUALRRRSAKKKKACiiigAooooAKKKKACiiigAooooAKKKKAFopKKAFopKKAFopKWgAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiikzQAtFJRQAtFJRQAUUUUAFFFFABRRRQAUUUUAJRRRWxkFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFACUUtFACUUUUAFFFFABRRRQAUUUUAFFFFABSUtFACUUUUAFFFFABRRRQMKKKKAEopaKBCUUUUAFFFFAwooooAKKKKAEopaSgYUUUUAFFFFAgooooASilpKBi0UUUgClpKKAFpKWikAlFFFMBaKSloAKKKKACiiigAooooAKKKKQBRRRQAlFLSUALRSUtAwooooAKKKKQBRRRTAKKKKQBRRRQAUUUUAFFFFIYlFLSUCEpaKSgYtFFFABRRRQAUUUUDCiiigBaKSloEFFFFABRRRQAUUUUAFFFFAC0UlLQAUUUUAFFFFABRRRQAUUUUhi0UlFAC0UUUCCiiigAooooGFFFFABRRRQAtFJRQAtFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFLSUUALRSUtABRRRSAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKM0UUALRSUUALRSUUALRSUUALRSUUALRSUUALRSUUALRSUUALRSUUALRSUUALRSUUALRSUUALSUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAJRS0VsZCUUtFACUUtFACUUtFACUUtFACUUtFACUUtFACUUtGKAEooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKAEopaKAEooooAKKKKACiiigAooooAKKKKAEopaSgAooooAKKKKACiiigYUlLRQAlFFFAgooooGFFFFABRRRQAlFLSUDCiiigAooooEFJS0UgEpaSimMWiiikAUtJRSAWkpaKAEooopgLRSUtABRRRQAUUUUAFFFFABRRRSAKSlooASiiigBaKKKBhRRRSAKKKSgBaKKKYBRRRSAKKKSgBaKKKQwpKWigBKKKKBCUUtJQMWikpaACiiigAooooAKKKKBhS0lFAhaKKKACiiigAooooAKKKKAClpKKAFooooAKKKKACiiigAooopDCiiigBaKSloEFFFFABRRRQAUUUUDCiiigAooooAKWkooAWikpaACiiigAooooAKKKKACiiigAooooAKKKKAFopKKAFopKKAFooopAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRSUALRSUUwFpKKKAFooorUyCiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACkpaKAEopaKAEopaSgAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKAEopaKAEooooAKKKKACiiigAooooAKSlooASiiigAooooAKKKKBhSUtFACUUtJQIKKKKBhRRRQAUUUUAJRS0lAwooooAKKKKBBSUtFIYlLSUUALRRRQAUtJS0gCkpaSgAooopgLRRRQAUUUUAFFFFABRRRQAUUUUgCkpaSgApaSigBaKKKBhRRRSASlopKYhaKKKQwooooASlpKKAFooopDEopaSgQUUUUDEopaSgBaKSloAKKKKACiiigAooooGFLSUUCFopKWgAooooAKKKKACiiigAooooAWikpaACiiigAooooAKKKKACiiikMKWkooAWikpaBBRRRQAUUUUAFFFFAwooooAKKKKAClpKKAFopKKAFooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKAFopKKAFopKKAFopKXNIAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACikopgLRSUUALSUUUAFFFFABRRRQAUUUUAFFFFAC0UUVqZBRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAlFLRQAlFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABSUtFACUUtJQAUUUUAFFFFABRRRQAUlLRQAlFFFABRRRQAUUUUDCiiigBKKWkoEFFFFAwooooAKKKKAEopaSgYUUUUAFFFFAgpKWikMKKSloAKKKKAFopKWkAlFLSUAFLSUUwFooooEFFFFAwooooAKKKSgBaKKKQCUUtJQAUtJRQAtFFFAwpKWikAlFFFMQtFJS0hhSUtJQAUtJRQAtJS0UhiUUUUCCiiigYlFLRQAUUlFAC0UUUAFFFFABRRRQMKKKKAFopKWgQUUUUAFFFFABRRRQAUUUUAFLSUUALRSUtABRRRQAUUUUAFFFFABRRRSGFLSUUALRSUtAgooooAKKKKACiiigYUUUUAFFFFABRRRQAtFJRQAtFJS0AFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAuaM0lFAC0UlFAC0UlFAC0UlFAC0UlFAC0UlFAC0UlFAC0UlFAC0UlFAC0UlFAC5pKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigB1FFFamQUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAJRS0UAJRS0UAJRS0lABRRRQAUUUUAFFFFABRRRQAUUUUAFJS0UAJRS0lABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFACUUtFACUUUUAFFFFABRRRQAUlLRQAlFLSUAFFFFABRRRQMKKKKAEopaSgQUUUUDCiiigApKWigBKKKKBhRRRQAUUUUCCkpaSkMWikpaACiiigBaKKKQCUUUUwClpKKAFooooAKKKKACiiigBKWikoAWkpaKQCUUUUAFLSUUALRRRSGJRRRTAKKKKBC0UlLSGJRS0lMApaSikAUUtJSAKKKKBhRRRQAUlLRQAlLSUUALRRRQAUUUUAFFFFAwooooAKWkooELRRRQAUUUUAFFFFABRRRQAUUUUALRSUUALRRRQAUUUUAFFFFABRRRQAUUUUhhS0lFAC0UlLQIKKKKACiiigAooooGFFFFABRRRQAUUUUAFFFFABS0lFAC0UlFAC0UUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRSUUALRSUUAFFFFAD6KKK1MgooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKAEopaKAEopaSgAooooAKKKKACiiigAooooAKSlooASilpKACiiigAooooAKKKKACiiigAooooAKSlooASiiigAooooAKKKKACiiigBKKWkoAKKKKACiiigYUUUUAJRRRQIKKKKBhRRRQAUlLRQAlFFFAwooooEFFFFACUUtJSGLRSUtABS0lFIBaSlooEJRRRTGFLSUUALRRRQAUUUUAFJS0UAJS0lFAC0lLSUgCiiigAooooAWkoooGFFFFABRRRSELSUUUDCiiigAooooAKKKKACiiikMKKKKACiiigBKWikoAWikpaACiiigAooooAKKKKBhRRRQAtFJS0CCiiigAooooAKKKKACiiigAooooAWikooAWiiigAooooAKKKKACiiigAooopDCiiigBaKSigBaKKKBBRRRQAUUUUAFFFFAwooooAKKKKACiiigAooooAKKKKADNLSUUALRSUUALRSUUALRSZpaACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACikzRQAtFJRQAtFJRQAUUUUAFFFFABRRRQAUUUUAFFFFAD6KWitjISilooASilooASilooASilooASilooASilooASilooASilxSUAFFFFABRRRSAKKKKACiiigAooooAKKKKAEopaKAEooooAKKKKACiiigAooooASilooASiiigAooooAKKKKACiiigAooooAKSlooASiiigAooooAKKKKACiiigBKKWkoAKKKKACiiigYUlLRQAlFFFAgooooGFFFFABSUtJQAUUUUDCiiigQUUUUgEpaSimMWiiikAUtJS0gEopaSgQUUUUxhS0lFAC0UUUAFFFFABSUtJQAUUUUAFFFFIAooooAKKKKACiiigYUUUUAFFFFIQUUUUxhRRRSAKKKKACiiigAooopDCiiigAooooASilooAKKSigBaKKKACiiigAooooGFFFFABS0lFAhaKSloAKKKKACiiigAooooAKKKKACiiigBaKSigBaKKKACiiigAooooAKKKKACiiigAooopDClpKKAFopKKBC0UUUAFFFFABRRRQAUUUUAFFFFAwooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACjNFFABmlpKKAFopKKAFopKKAFopKKAFopKKAFpM0UUAGaKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigQUUUUAFFFFAElFFFamYUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUlLRTASilooASilpKACiiikAUUUUAFFFFABRRRQAlFLRQAlFFFABRRRQAUUUUAFJS0UAJRS0lABRRRQAUUUUAFFFFABRRRQAUUUUAJRS0lABRRRQAUUUUAFFFFACUUtJQAUUUUAFFFFAwpKWigBKKKKBBRRRQMKKKKAEopaSgAooooGFFFFAgpKWikMSlpKKYC0UUUgFooopCEooopjCiiigApaSigApaKSgBaKKKAEooooAKKKKACiiikAUUUUAFFFFAwopKWgAooopAFFFFABRRRQAUUUUAFJS0lABS0lFAC0UUUhhRRRQAUUUUAFJS0UAJS0UlAC0UlLQAUUUUAFFFFABRRRQMKKKKAClpKKBC0UUUAFFFFABRRRQAUUUUAFFFFABRRRQAtFJRQAtFJS0AFFFFABRRRQAUUUUAFFFFABRRRQAUUUUhhRRRQAtFJRQAtFJRQIWiiigAooooAKKKKACiiigAooooAKKKKBhRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQIKKKKACiiigAooooAKKKKACikooAWikooGFFFFAEtFFFbGQUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRSAKKKKACiiigAooooAKSlopgJRS0UAJRRRQAUUUUgCiiigAooooASilpKACiiigAooooAKKKKAEopaSgAooooAKKKKACiiigAooooAKKKKAEopaSgAooooAKKKKACkpaKAEooooAKKKKACiiigYUlLSUCCiiigYUUUUAFFFFACUUUUDCiiigAooooEJRS0lIYUtJRTAWlpKKTAWkpaSkIKKKKYBRRRQMKKKKAClpKKAFpKWkoAKKKKACiiigAooopAFFFFABSUtJQMKWkooAWiiikAUUUUAFFFFABRRRQAlFFFABRRRQAtFJS0AFFFFIYUUUUAFFFFACUUtFABRSUUALRRRQAUUUUAFFFFABRRRQMKKKKAFopKKBC0UUUAFFFFABRRRQAUUUUAFFFFABRRRQAUtJRQAtFJRQAtFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFIYUUUUAFFFFABS0lFAC0UlFAC0UlFAhaKSlzQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRSUALRSUUALRSUUDFzSUUUAFFFFABRRRQAUUUUxBRRRQAUUUUAS0UUVqZhRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFIAooooAKKKKACiiimAlFLRQAlFFFIAooooAKKKKACkpaKAEooooAKKKKACiiigApKWigBKKKKACiiigAooooAKKKKACiiigBKKWkoAKKKKACiiigApKWigBKKKKACiiigAooooGJRS0lAgooooGFFFFABSUtFACUUUUDCiiigQUUUUgEooopjClpKKAHUUlLSASilpKBBRRRQAUUUUDCiiigAooooAKKKKACiiigAooooAKKKKQBSUtFAxKKKKBBS0lFAC0lLSUhi0UlLQAUlLSUAFFFFABRRRQAUUUUALRSUUALRRRSGFFFFABRRRQAUUUUAJRS0lAC0UlFAC0UUUAFFFFABRRRQAUUUUDCiiigApaSigQtFJS0AFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFLSUUALRSUUALRSUtABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUhhRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUxBRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQBLRRRWpmFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUgCiiigApKWimAlFLSUAFFFFIAooooAKSlooASilpKACiiigAooooAKSlooASiiigAooooAKKKKACiiigApKWigBKKKKACiiigAooooAKSlooASiiigAooooGFFFFACUUUUCCiiigYUUUUAJRS0lABRRRQMKKKKBBSUtJSGFFFFMApaSikAtFFFABRRRQIKKKKACiiigYUUUUAFFFFABRRRQAUUUUAFFFFABRRSUgCiiigAooooAKKKKACiiigYUtJRSAKKKKBBRRRQMKKKKACiiigAooooAWikpaACiiikMKKKKACiiigApKWigBKWikoAWikpaACiiigAooooAKKKKACiiigYUUUUAFLSUUCFopKKAFooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKAFopKKAFopKKAFooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKSigBaKSigBaSiigAooooAnooorQzCiiigAooooAKKKKACiiigAooooAKKKKACiiimAlFLRQAlFLRQAlFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRSAKKKKACkpaKYCUUUUAFFFFIAooooASilpKACiiigAooooAKSlooASiiigAooooAKKKKACiiigApKWigBKKKKACiiigAooooASilpKACiiigAooooGFJS0lABRRRQAUUUUAFFFFACUUUUDCiiigQUUUUAJRRRQMKKKKAClpKWkAlLRSUALRRRQIKKKKACiiigYUUUUAFFJS0AFFFJQAtFFFABSUtFIBKKKKBhRRRQIKKKKACiiigYUUUUgCiiigAooooAKKKKACiiigAooooAKKKKAClpKKAFopKWkMKKKKACiiigAooooAKSlooASlopKAFopKKAFooooAKKKKACiiigAooooGFFFFABRRRQAtFJRQIWikpaACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACjNFFAC0UlFAC0UlFAC0UlFAC0UmaWgAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiikzQAtFJRQAtFJRQAtFJRQAtJRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQBPRRRWhmFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABSUtFMBKKWigBKKKKACiiigAooooAKKKKACiiigAooopAFFFFABSUtFMBKKKKACiiikAUUUUAJRS0lABRRRQAUUUUAFJS0UAJRRRQAUUUUAFFFFABRRRQAUlLSUAFFFFABRRRQAUUUUAJRRRQAUUUUAFFFFAxKKWkoEFFFFAwooooAKSlpKACiiigYUUUUCCkpaSkMKKKKYBRRRSAWkpaKBCUtJRQMWiiigQUlLRQMKKSloASilpKAFpKKKAClpKKAFooooASiiikAUUUUwCiiikAUUUUAFFFFAwooopAFJRRQAUtJRQAtFFFABRRRQAUUUUAFFFFABRRRQAtFJRQAtFFFIYUUUUAFFFFABRRRQAUlLRQAlFLSUALRSUUALRRRQAUUUUAFFFFABRRRQAUUUUDCiiigAooooAWikooELRSUUALRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFAE9FFFamYUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUgCiiigAooooAKKKKYCUUtFACUUUUAFFFFABRRRQAUUUUAFFFFABRRRSAKKKKAEopaSmAUUUUgCiiigBKKWkoAKKKKACiiigApKWkoAKKKKACiiigAooooAKKKKAEopaSgAooooAKKKKACkpaKAEooooAKKKKBhSUtFACUUUUCCiiigYUUUUAJRRRQMKKKKACiiigQlFFFAwooooAWikpaQCUUUUCClpKKBi0UUUCEooooGFFFFABRRRQAUUUUAFFFFAC0lFFIAooooGFFFFAhKWkooAWiiigYUUUUgEooopiCiiikMKKKKAFopKWgAooooAKKKKACiiigAooooAKKKKAFopKKAFooopDCiiigAooooAKKKKACiiigBKKWigBKWkooAWikpaACiiigAooooAKKKKACiiigAooooGFFFFABRRRQAUUUUCFopKKAFopKKAFoozRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRmgAopKKAFopKKACiiigAooooGWKKKK1MgooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooopAFFFFABRRRTASilpKACiiigAooooAKKKKACiiigAooopAFFFFACUUtJTAKKKKQBRRRQAlFLSUAFFFFABRRRQAlFLSUAFFFFABRRRQAUUUUAFJS0UAJRRRQAUUUUAFFFFACUUtJQAUUUUAFFFFAxKKWkoEFFFFAwooooAKSlpKACiiigYUUUUCCkpaSkMKKKKYBS0lFIBaSlpKBBRRRQAUUUUDFpKKKACiiigAooooAKKKKACiiigAooooAKKKKQBRRRTASilpKQBRRRQMWikpaQBSUtJQAUUUUAFFFFABRRRQAUtJRQAtFJS0AFFFFABRRRQAUUUUAFFFFABRRRQAtFJRQAtFJS0hhRRRQAUUUUAFFFFABRRRQAUlLRQAlFLRQAUUlFAC0UlLQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQMKKKKACiiigAooooAKKKKBC5opKKAFopKKAFopKKAFopKKAFopKXNABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRmkoAWikooAWikooAWikooAWjNJRQAUUUUAFFFFAwooooAKKKKACiiigAooooEFFFFAFiilorUyEopaKAEpcUUUAGKMUUUAGKMUUUAFJS0UAJRS0UAJRS0UAJRS0lABRRRQMKKKKACiiigAooooAKKKKACiiigAooopAFFFFABSUtFMBKKKKACiiigAooooAKKKKACiiikAUUUUwEopaSgAooopAFFFFACUUtJQAUUUUAFFFFACUUUUAFFFFABRRRQAUUUUAFJS0lABRRRQAUUUUAFJS0UAJRRRQAUUUUDCkpaKAEooooEFFFFAwooooASiiigYUUUUCCiiigBKKKKBhRRRQAtFJS0hCUUUUAFFFFABRRRQMKKKKACiiigAooooEFFJS0DCiiigAooopAJS0UlMBaSlpKQBRRRQAUUUUDCiiigAopKWgAooopAFFFFABRRRQAUUUUAFLSUUALRSUtABRRRQAUUUUAFFFFABRRRQAUUUUAFLSUUALRSUtABRRRSGFFFFABRRRQAUUUUAFFFFABSUtFACUUtFABRSUUALRSUUALRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUDCiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigQUUUUAFFFFABRRRQAUUUUAFFFFABRRSUAWqKKK1MwooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKBBRRRQAlFLRQAlFLSUAFFFFAwooooAKKKKACiiigAooopAFFFFABSUtFMBKKKKACiiigAooooAKKKKACiiikAUUUUwEooooAKKKKQBSUtFACUUUUAFFFFABSUtFACUUUUAFFFFABRRRQAUUUUAJRRRQAUUUUAFFFFACUUtJQAUUUUAFFFFAxKKWkoEFFFFAwooooAKSlpKACiiigYUUUUCEopaSkMKKKKYBS0lLSASilpKBBRRRQAUUUUAFFFJQMWikpaACiiigQlFLSUDFopKKAFoopKACiiigYUUUUCCiiikAUUUUDCiiigBKKKKBC0UlFIYtFFFABRRRQAUUUUAFFFFABRRRQAUtJRQAtFJS0AFFFFABRRRQAUUUUAFFFFABRRRQAUUUUALRSUUALRSUtIYUUUUAFFFFABRRRQAUUUUAFFFFABSUtFACUUtFACUUtFABRSUUALRSUUALRSUtABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUmaAFopKKAFopKKAFpKKWgBKKWigBKWiigCzRRRWpmFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQIKSlooASilpKACiiigYUUUUAFFFFABRRRQAUUUUgCiiimAlFLSUAFFFFABRRRQAUUUUAFFFFIApKWimAlFFFABRRRSAKSlpKACiiigAooooASilpKACiiigAooooAKKKKACkpaKAEooooAKKKKACkpaKAEooooAKKKKBhSUtFACUUUUCCiiigYUlLRQAlFFFAwooooEFJS0UhiUUUUwCiiigBaSlopCEooooAKKKKACkpaKBiUUUUAFLSUUALSUUUAFFFFABRRRQAUUUUhhRRRTEFFFFIAooooAKKKKBiUUtJQAUUUUAFFFFAC0UlFIBaKKKACiiigAooooAKKKKACiiigApaSigBaKSloAKKKKACiiigAooooAKKKKACiiigAooooAKWkooAWikooAWikpaQwooooAKKKKACiiigAooooAKKKKACiiigAooooAKSlooASilooASilooASjNLSYoAWikooAWikooAWikooAWikooAWikooAWikzRmgBaKTNGaAFopM0tABRRRQAUUmaM0ALRSZozQAtFJmigBaKSigBaKSigBaKSigBaKSigBaTNFGKACilooASilooASjFLRQAUUUUAFFFFABRRRQAUUUUAFFFFAFmilorUyEopaKAEoxS0UAJiloooAKTFLRQAmKKWigBKKWigBKKWigBKKKKACiiigYUUUUAFFFFABRRRQAUUUUCCkpaKAEooooGFFFFABRRRQAUUUUAFFFFIAooopgJRS0lABRRRQAUUUUAFFFFABRRRSAKSlpKYBRRRSAKKKKAEopaSgAooooAKKKKAEooooAKKKKACiiigAooooASilpKACiiigAooooASilpKACiiigAooooGJRS0lAgooooGFFFFACUUtJQMKKKKACiiigQlFFFAwooooAWikpaQCUUUUCCiiigAooooASiiigYUUUUAFFFFABRRRQAUUUUAFFFFIBKWkopgLRRSUgFopKKYC0lFFIAooooAKKKKBhRRRQAUUUUAFFFFAC0UlFIBaKKKACiiigAooooAKKKKACiiigAooooAWikooAWiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAWikooAWikooAWiiikMKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooATFGKWigBMUYpaKAExRS0UAJRS0UAJijFLRQAmKMUtFACYpaKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACikopiLdFFFaGYUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAlFLRQAlFFFAwooooAKKKKACiiigApKWigQlFLSUAFFFFAwooooAKKKKACiiikAUlLRTASiiigAooooAKKKKACiiikAUUUUAJRS0lMAooopAFJS0UAJRRRQAUUUUAFJS0lABRRRQAUUUUAFFFFABSUtJQAUUUUAFFFFABSUtFACUUUUAFFFFAwpKWkoAKKKKACiiigApKWkoAKKKKBhRRRQIKSlpKQwooopgFLSUtIApKWkoEFFFFABRRRQAlFLSUDCiiigAooooEJRRRQMWikpaACiiikAUlLSUwCiiikAUUUUAFFFFAwooooAKKKKBBRSUUDFooooAKKKKACiiigAooooAWikopALRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABS0lFAC0UlFAC0UUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAtFJRQAtFJRQAtFJRQAtFFFIYUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUmaKYhaKSigBaKSigAooooAKKKKACiiigC3RSUtamYlFLRQAlFLRQMTFGKWigBMUYpaKAExRS0UAJRS0UCEpaKKACikooAWikpaQBRRRQAUUUUAJRS0UAJRRRQMKKKKACiiigAooooEJRS0lABRRRQMKKKKACiiigAooopAFJS0UwEooooAKKKKACiiigAooopAFJS0UwEooopAFFFFACUUtJQAUUUUAFFFFACUUUUAFFFFABRRRQAUUUUAJRRRQAUUUUAFFFFACUUUUAFFFFABRRRQMSiiigQUUUUDCiiigBKKKKBhRRRQIKSlopDEooopgFFFFIBaSlpKBBRRRQAUUUUAFJS0lAwooooAKKKKBBSUtJQMKKKKAClpKKAFpKKKACiiigAooopAFFFFABRSUtAwopKKBBRRRQMKKKKBC0UlFAxaKKKACiiigAooooAKKKKAFopKKQC0UlLQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUtJRQAtFJRQAtFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFLSUUALRSUUALRSUUALRSUUALRSUUALRSUUALRSUUALRSUUALRSUUALRSUUALRSUUALRSUUALRSUUALRSUUALRSUUALSUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAW6KKK0ICiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKSlopgJS0UlAhaKSlpAFFFFABSUtFACUUUUAFFFFAwooooAKKKKBCUUtJQAUUUUDCiiigAooopAFFFFACUUtJTAKKKKACiiigAooooAKKKKQCUUtJTAKKKKQBRRRQAlFFFABRRRQAUlLSUAFFFFABRRRQAUUUUAFJS0lABRRRQAUUUUAFJS0lABRRRQAUUUUDEopaSgQUUUUDCiiigBKKWkoGFFFFABRRRQISiiigYUUUUALRSUtIBKKKKBBRRRQAUUUUDEooooAKKKKACkpaSgAooooAKKKKACiiigAopKKAFooopAFFFFACUUtJQAUUUUAFFFFAwooooAKKKKACiiigQtFJRQMWiiigAooooAKKKKACiiigApaSigBaKSikAtFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAtFJRQAtFJRQAtFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRSUALRSUUAXKKKK1ICiiigAooooAKKKKACiiigAooooAKKKKACiiigAooopAFFFFABRRRQAUlLRTASlopKBC0UUUgCiiigBKKWkoAKKKKBhRRRQAUUUUCEopaSgAooooGFFFFABRRRSAKKKKAEooopgFFFFABRRRQAUUUUgCiiimAlFFFIAooooASilpKACiiigApKWigBKKKKACiiigAooooAKSlooASiiigAooooAKSlooASiiigAooooGFJS0lABRRRQAUUUUAFJS0lABRRRQMKKKKBCUUtJSGFFFFMApaSlpAJRRRQIKKKKACiiigBKKKKBhRRRQAUUUUCEooooGFFFFABRRRQAlFFFABRRRQAtFJRQAtJRRSAKKKKACkpaSgApaSigYtFJS0AFFFFABRRRQAUUUUCFopKKBi0UlLQAUUUUAFFFFABRRRQAUUUUALRSUUgFopKWgAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigBaKSigBaKSigBaKSigBaKM0UAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUZpKAFopKKAFopKKAFzSUUUAFFFFABRRRQAUUUUAXKKKK1ICiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooopAFFFFACUtFJTELRRRSAKKKKAEopaSgAooooGFFFFABSUtFAhKKKKBhRRRQAUUUUAFFFFIApKWkpgFFFFABRRRQAUUUUAFFFFIBKKWkpgFFFFIApKWigBKKKKACiiigBKKWkoAKKKKACiiigAooooASiiigAooooAKKKKAEooooAKKKKBhRRRQAlFFFAgooooGFJS0UAJRRRQMKKKKBBSUtJSGFFFFMApaSlpAFJS0lAgooooAKKKKAEopaSgYUUUUAFFFFAhKKKKBhRRRQAUUUUAJRSmkoAKKKKACiiigAooooAKKKKQwpDS0lAgooooAKKKKAClpKKAFopKWgYUUUUAFFFFABRRRQAUtJRQIWikooGLRRRQAUUUUAFFFFABRRRQAUUUUAFLSUUgFopKKAFooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKXNJRQAtFJRQAtFJRQAtFJRQAtFJRQAtFJRQAtFJRQAtFJRQAtFJRQAtFJRQAtFJRQAtFJRQAtGaSigBc0lFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQBcooorUzCilooASilooAMUUUUAFFFFABRiiigBKKWigBKKWigBKKKKBhRRRQAUUUUAFFFFABRRRSAKKKKAEpaKSmIWiiikAUUUUAJRRRQAUUUUDCiiigApKWkoEFFFFAwooooAKKKKQBRRRQAlFFFMAooooAKKKKACiiikAUlLRTASiiikAUUUUAJRRRQAUUUUAFJS0lABRRRQAUUUUAFFFFABSUtJQAUUUUAFFFFABSUtJQAUUUUAFFFFAxKKKKBBRRRQMKKKKAEooooGFFFFAgpKWikMSiiimAUUUUgFpKWkoEFFFFABRRRQAUlLSUDCiiigAooooEJRQaKBhRRRQAUUUUAFJS0lABRRRQAUUUUAFFFFABSGlooASiiigAooopDCiiigAooooEFFFFABS0lFAC0UlFAxaKKKACiiigAooooAKKKKBBS0lFAC0UlFAxaKKKACiiigAooooAKKKKACiiigAooooAWikopALRSUUALRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUlFAC0UlFAF6iiitTMKKKKACiiigAooooGFFFFABRRRQAUUUUCCiiigAooooAKSlooASiiigYUUUUAFFFFABRRRSAKKKKAEpaKSmIWiiikAUlLRQAlFFFAwooooAKKKKBCUUUUAFFFFAwooooAKKKKQBSUtJTAKKKKACiiigAooopAFFFFACUUUUwCiiikAUlLSUAFFFFABRRRQAlFFFABRRRQAUUUUAFJS0UAJRRRQAUUUUAFJS0lABRRRQAUUUUDCkpaSgQUUUUDCiiigBKKU0lAwooooAKKKKBCUUUUDCiiigBaQ0tFIQlFFFABRRRQAUlLSUDCiiigAooooEFJS0lAwooooAKKKKACkpaSgAooooAKKKKACiiigAooooASiiigAooooAKKKKACiiikMKKKKACiiigQUUUUAFFFFAC0UlFAxaKSloAKKKKACiiigAooooAKKKKBBS0lFAC0UlFAxaKKKACiiigAooooAKKKKACiiigAooooAKKKKACjNFFAC0UlFIBaKSigBaKSigBaKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACikzRQAtFJRQAtFJRQAtJRRTAKKKKACiiigAooooAKKKKAL1FFFaEBRRRQAUUUUAFFFFABRRijFABRRiigAooooAKKKKACiiigAooooEFFFFACUUtJQAUUUUDCiiigAooopAFFFFACUtFFMQUUUUgEopaSgAooooGFFFFABSUtJQIKKKKBhRRRQAUUUUgCiiigBKKKKYBRRRQAUUUUAFFFFIApKWkpgFFFFIApKWigBKKKKACiiigBKKKKACiiigAooooAKKKKAEooooAKKKKACg0UUAJRRRQAUUUUDCkpaSgQUUUUDCiiigApKWkoAKKKKBhRRRQISig0UhhRRRTAWikpaQCUUUUCCiiigAoNFFAxKKKKACiiigApKWkoAKKKKACiiigApKWigBKKKKACiiigAooooAKKKKAEooooAKKKKACiiigAooooAKKKKACiiikMKKKKACiiigQUUUUAFFFFABRRRQAtFJRQMWikpaACiiigAooooAKKKKACiiigAooooELRSUUDFopKKAFoozRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABmlpKKAFopKKAFopKKQC0UlFAC0UlFAC0UlFAC0UlFAC0UlFMBaTNFFABmiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKSgBaKSigC/RRRWhAUUtFAgooooAKKKKACiiigAooooAKKKKACkpaKAEopaSgYUUUUAFFFFAgooooASilpKACiiigYUUUUAFFFFIApKWimAUUlLSEFFFFACUUUUDCiiigAooooEJRRRQMKKKKACiiigAooopAJRS0lMAooooAKKKKACiiikAUlLRTASiiikAUUUUAJRRRQAUUUUAFJS0lABRRRQAUUUUAFFFFACUUUUAFFFFABRRRQAlFFFABRRRQMKQ0tFACUUUUAFFFFABSUtJQAUUUUDCiiigQUlLSUhhRRRTAKWkpaQCUUUUCCiiigAooooASiiigYUUUUAFJS0lABRRRQAUUUUAFFFFACUUUUAFFFFABRRRQAUUUUAJRQaKACiiigAooooAKKKKACiiigAooooAKKKKACiiikAUUUUDCiiigAooooEFFFFABRRRQAUUUUALRSUUDFopKKAFooooAKKKKACiiigAooooAKKKKACiiigQUtJRQAtFJRQMWikooAWikooAWijNFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUZoAKKSigBaKSigBaKSigAooooEFFFFABRRRQMKKKKANCiiitDMKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigApKWigBKKKKBhRRRQAUUUUCEopaSgAooooGFFFFABRRRSASlopKYhaKKKQBSUtJQAUUUUDCiiigApKWkoEFFFFAwooooAKKKKQBSUtJTAKKKKACiiigAooopAFFFFMBKKKKQBRRRQAlFLSUAFFFFABSUtJQAUUUUAFFFFABRRRQAUlLSUAFFFFABRRRQAlFFFABRRRQAUUUUDEooooEFFFFAwpKWg0AJRRRQMKKKKBBSUtJQMKKKKAClpKWkAlFLSUCCiiigAooooASiiigYUUUUAFIaWigQlFFFAwooooAKKKKAEooooAKKKKACiiigAooooAKSlpKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiikMKKKKACiiigAooooEFFFFABRRRQAUUUUAFGaKKAFopKKBi0UlFAC0UUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFAgooooAKKKKAClzSUUALmikooAWikooGLRSUUALRSUUALRSUUALRSUUALRSUUALRSUUALRSUUALRSUUALRmkooELmkoooAKKKKACiiigAooooGFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFJmgBaKSigDRooorQzCiiigAooooAKKKWgBKKWigBKKWigBKKKKACiiigAooooAKKKKACkpaKAEooooGFFFFAgpKWigBKKKKBhRRRQAUUUUgCkpaKYBRRRSEFJS0UAJRRRQMKKKKACkpaKBCUUUUDCiiigAooopAFFFFMBKKKKACiiigAooooAKKKKQCUUUUwCiiikAUlLSUAFFFFABSUtBoASiiigAooooAKKKKACkpaSgAooooAKKKKAA0lLSUAFFFFABRRRQMSiiigQUUUUDCiiigBKKKKBhRRRQIKSlpKQwooopgFLSUtIApKWkoEFFFFABRRRQAlFFFAwooooAKKKKBCUUUUDCiiigAooooASiiigAooooAKKKKACiiigApKWkoAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKQBRRRQMKKKKACiiigAooooEFFFFABRRRQAUUUUAFFFFABS0lFAC0UlFAxaKSigBaKSjNAC0UUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUlFAC0UlFAC0UlFABmiiigQUUUUAFFFFABRRRQBo0UUVoQFFFLQAlLRRQAUUUUAFFFFABRRRQAUUUUAFJS0UAJRRRQAUUUUAFFFFABSUtJQAUUUUDCiiigQlFLSUAFFFFAwooooAKKKKQCUtJS0xBRRRSASiiigAooooGFFFFAhKKKKBhRRRQAUUUUgCiiigBKKKKYBRRRQAUUUUAFFFFIANJS0lMAooopAFJS0lABRRRQAUUUUAJRRRQAUUUUAFFFFABSUtJQAUUUUAFFFFABSUtJQAUUUUAFFFFAxKKKKBBRRRQMKKKKAEooooGFFFFAgpKWkoGFFFFABS0lApALSUtJQIKKKKACiiigBKKU0lAwooooAKKKKBCUUUUDCiiigAooooASiiigAooooAKKKKACiiigApKWkoAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiikMKKKKACiiigAooooAKKKKBBRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAGaWkooAWikooGLRSUUALRSUUALRSUUALRSUUALRSUUALRSUUALRSUUALRSUUALRSUUALRSUUCDNFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFAwooooAKKKKAP/9k=\", 'base64');\nreturn msg;",
+  "outputs": 1,
+  "x": 400,
+  "wires": [
+   [
+    "evp0000000000014"
+   ]
+  ],
+  "id": "evp0000000000015",
+  "z": "evpanel0tab00001",
+  "y": 440
+ },
+ {
+  "type": "http in",
+  "name": "GET /panel/bg.jpg",
+  "url": "/panel/bg.jpg",
+  "method": "get",
+  "upload": false,
+  "swaggerDoc": "",
+  "x": 160,
+  "wires": [
+   [
+    "evp0000000000015"
+   ]
+  ],
+  "id": "evp0000000000016",
+  "z": "evpanel0tab00001",
+  "y": 440
+ },
+ {
+  "type": "http response",
+  "name": "png",
+  "statusCode": "",
+  "headers": {
+   "content-type": "image/png",
+   "cache-control": "max-age=86400"
+  },
+  "x": 620,
+  "wires": [],
+  "id": "evp0000000000017",
+  "z": "evpanel0tab00001",
+  "y": 520
+ },
+ {
+  "type": "function",
+  "name": "ikon.png",
+  "func": "msg.payload = Buffer.from(\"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\", 'base64');\nreturn msg;",
+  "outputs": 1,
+  "x": 400,
+  "wires": [
+   [
+    "evp0000000000017"
+   ]
+  ],
+  "id": "evp0000000000018",
+  "z": "evpanel0tab00001",
+  "y": 520
+ },
+ {
+  "type": "http in",
+  "name": "GET /panel/ikon.png",
+  "url": "/panel/ikon.png",
+  "method": "get",
+  "upload": false,
+  "swaggerDoc": "",
+  "x": 160,
+  "wires": [
+   [
+    "evp0000000000018"
+   ]
+  ],
+  "id": "evp0000000000019",
+  "z": "evpanel0tab00001",
+  "y": 520
+ },
+ {
+  "type": "http response",
+  "name": "json",
+  "statusCode": "",
+  "headers": {},
+  "x": 1100,
+  "wires": [],
+  "id": "evp0000000000020",
+  "z": "evpanel0tab00001",
+  "y": 600
+ },
+ {
+  "type": "function",
+  "name": "süz",
+  "func": "const ok = msg.statusCode >= 200 && msg.statusCode < 300;\nconst body = (typeof msg.payload === 'object' && msg.payload) ? msg.payload : {error:-1, message:String(msg.payload||'')};\nmsg.headers = {'content-type':'application/json','cache-control':'no-store'};\nif (body.error === 401) msg.statusCode = 401;\nelse msg.statusCode = ok ? 200 : 502;\nif (body.error === 0 && body.data && Array.isArray(body.data.device_list)) {\n  body.data = { device_list: body.data.device_list.map(d => ({\n    serial_number: d.serial_number, name: d.name, display_category: d.display_category, online: d.online,\n    capabilities: (d.capabilities||[]).map(c => ({capability: c.capability, name: c.name})),\n    state: d.state || {}, toggle_names: (d.tags && d.tags.toggle) || null\n  })) };\n}\nmsg.payload = body;\nreturn msg;",
+  "outputs": 1,
+  "x": 940,
+  "wires": [
+   [
+    "evp0000000000020"
+   ]
+  ],
+  "id": "evp0000000000021",
+  "z": "evpanel0tab00001",
+  "y": 600
+ },
+ {
+  "type": "http request",
+  "name": "iHost GET devices",
+  "method": "use",
+  "ret": "obj",
+  "paytoqs": "ignore",
+  "url": "",
+  "tls": "",
+  "persist": false,
+  "proxy": "",
+  "insecureHTTPParser": false,
+  "authType": "",
+  "senderr": false,
+  "headers": [],
+  "x": 760,
+  "wires": [
+   [
+    "evp0000000000021"
+   ]
+  ],
+  "id": "evp0000000000022",
+  "z": "evpanel0tab00001",
+  "y": 600
+ },
+ {
+  "type": "function",
+  "name": "yetki ekle",
+  "func": "msg.method='GET';\nmsg.url='http://192.168.1.112/open-api/v2/rest/devices';\nmsg.headers={Authorization:'Bearer '+String(msg.payload).trim()};\ndelete msg.payload;\nreturn msg;",
+  "outputs": 1,
+  "x": 580,
+  "wires": [
+   [
+    "evp0000000000022"
+   ]
+  ],
+  "id": "evp0000000000023",
+  "z": "evpanel0tab00001",
+  "y": 600
+ },
+ {
+  "type": "file in",
+  "name": "token oku",
+  "filename": "/data/ev-paneli-token.txt",
+  "filenameType": "str",
+  "format": "utf8",
+  "chunk": false,
+  "sendError": false,
+  "encoding": "utf8",
+  "allProps": false,
+  "x": 400,
+  "wires": [
+   [
+    "evp0000000000023"
+   ]
+  ],
+  "id": "evp0000000000024",
+  "z": "evpanel0tab00001",
+  "y": 600
+ },
+ {
+  "type": "http in",
+  "name": "GET /panel/api/devices",
+  "url": "/panel/api/devices",
+  "method": "get",
+  "upload": false,
+  "swaggerDoc": "",
+  "x": 170,
+  "wires": [
+   [
+    "evp0000000000024"
+   ]
+  ],
+  "id": "evp0000000000025",
+  "z": "evpanel0tab00001",
+  "y": 600
+ },
+ {
+  "type": "http response",
+  "name": "json",
+  "statusCode": "",
+  "headers": {},
+  "x": 620,
+  "wires": [],
+  "id": "evp0000000000026",
+  "z": "evpanel0tab00001",
+  "y": 680
+ },
+ {
+  "type": "function",
+  "name": "401",
+  "func": "msg.statusCode = 401;\nmsg.headers = {'content-type':'application/json','cache-control':'no-store'};\nmsg.payload = {error:'no_token'};\nreturn msg;",
+  "outputs": 1,
+  "x": 420,
+  "wires": [
+   [
+    "evp0000000000026"
+   ]
+  ],
+  "id": "evp0000000000027",
+  "z": "evpanel0tab00001",
+  "y": 680
+ },
+ {
+  "type": "catch",
+  "name": "token yok",
+  "scope": [
+   "evp0000000000024"
+  ],
+  "uncaught": false,
+  "x": 170,
+  "wires": [
+   [
+    "evp0000000000027"
+   ]
+  ],
+  "id": "evp0000000000028",
+  "z": "evpanel0tab00001",
+  "y": 680
+ },
+ {
+  "type": "http response",
+  "name": "json",
+  "statusCode": "",
+  "headers": {},
+  "x": 1100,
+  "wires": [],
+  "id": "evp0000000000029",
+  "z": "evpanel0tab00001",
+  "y": 760
+ },
+ {
+  "type": "function",
+  "name": "temizle",
+  "func": "const ok = msg.statusCode >= 200 && msg.statusCode < 300;\nconst body = (typeof msg.payload === 'object' && msg.payload) ? msg.payload : {error:-1, message:String(msg.payload||'')};\nmsg.headers = {'content-type':'application/json','cache-control':'no-store'};\nif (body.error === 401) msg.statusCode = 401;\nelse msg.statusCode = ok ? 200 : 502;\nmsg.payload = body;\nreturn msg;",
+  "outputs": 1,
+  "x": 940,
+  "wires": [
+   [
+    "evp0000000000029"
+   ]
+  ],
+  "id": "evp0000000000030",
+  "z": "evpanel0tab00001",
+  "y": 760
+ },
+ {
+  "type": "http request",
+  "name": "iHost PUT device",
+  "method": "use",
+  "ret": "obj",
+  "paytoqs": "ignore",
+  "url": "",
+  "tls": "",
+  "persist": false,
+  "proxy": "",
+  "insecureHTTPParser": false,
+  "authType": "",
+  "senderr": false,
+  "headers": [],
+  "x": 760,
+  "wires": [
+   [
+    "evp0000000000030"
+   ]
+  ],
+  "id": "evp0000000000031",
+  "z": "evpanel0tab00001",
+  "y": 760
+ },
+ {
+  "type": "function",
+  "name": "yetki ekle",
+  "func": "msg.method='PUT';\nmsg.url='http://192.168.1.112/open-api/v2/rest/devices/'+encodeURIComponent(msg.devId);\nmsg.headers={Authorization:'Bearer '+String(msg.payload).trim(),'Content-Type':'application/json'};\nmsg.payload=JSON.stringify(msg.cmd);\nreturn msg;",
+  "outputs": 1,
+  "x": 580,
+  "wires": [
+   [
+    "evp0000000000031"
+   ]
+  ],
+  "id": "evp0000000000032",
+  "z": "evpanel0tab00001",
+  "y": 760
+ },
+ {
+  "type": "file in",
+  "name": "token oku",
+  "filename": "/data/ev-paneli-token.txt",
+  "filenameType": "str",
+  "format": "utf8",
+  "chunk": false,
+  "sendError": false,
+  "encoding": "utf8",
+  "allProps": false,
+  "x": 400,
+  "wires": [
+   [
+    "evp0000000000032"
+   ]
+  ],
+  "id": "evp0000000000033",
+  "z": "evpanel0tab00001",
+  "y": 760
+ },
+ {
+  "type": "http response",
+  "name": "json",
+  "statusCode": "",
+  "headers": {},
+  "x": 400,
+  "wires": [],
+  "id": "evp0000000000034",
+  "z": "evpanel0tab00001",
+  "y": 760
+ },
+ {
+  "type": "function",
+  "name": "doğrula",
+  "outputs": 2,
+  "x": 240,
+  "y": 800,
+  "func": "// Yalnızca durum anahtarlarına izin ver\nconst ALLOWED = ['power','toggle','brightness','percentage','motor-control','color-temperature','color-rgb','mode'];\nconst id = msg.req.params.id;\nconst body = msg.payload;\nconst st = body && typeof body === 'object' ? body.state : null;\nif (!/^[A-Za-z0-9_\\-.]{1,64}$/.test(id||'') || !st || typeof st !== 'object' || !Object.keys(st).length || Object.keys(st).some(k => !ALLOWED.includes(k))) {\n  msg.statusCode = 400;\n  msg.headers = {'content-type':'application/json'};\n  msg.payload = {error:'bad_request'};\n  return [null, msg];\n}\nmsg.devId = id;\nmsg.cmd = {state: st};\nreturn [msg, null];",
+  "wires": [
+   [
+    "evp0000000000033"
+   ],
+   [
+    "evp0000000000034"
+   ]
+  ],
+  "id": "evp0000000000035",
+  "z": "evpanel0tab00001"
+ },
+ {
+  "type": "http in",
+  "name": "PUT /panel/api/devices/:id",
+  "url": "/panel/api/devices/:id",
+  "method": "put",
+  "upload": false,
+  "swaggerDoc": "",
+  "x": 120,
+  "wires": [
+   [
+    "evp0000000000035"
+   ]
+  ],
+  "id": "evp0000000000036",
+  "z": "evpanel0tab00001",
+  "y": 760
+ },
+ {
+  "type": "http response",
+  "name": "json",
+  "statusCode": "",
+  "headers": {},
+  "x": 620,
+  "wires": [],
+  "id": "evp0000000000037",
+  "z": "evpanel0tab00001",
+  "y": 920
+ },
+ {
+  "type": "function",
+  "name": "401",
+  "func": "msg.statusCode = 401;\nmsg.headers = {'content-type':'application/json','cache-control':'no-store'};\nmsg.payload = {error:'no_token'};\nreturn msg;",
+  "outputs": 1,
+  "x": 420,
+  "wires": [
+   [
+    "evp0000000000037"
+   ]
+  ],
+  "id": "evp0000000000038",
+  "z": "evpanel0tab00001",
+  "y": 920
+ },
+ {
+  "type": "catch",
+  "name": "token yok",
+  "scope": [
+   "evp0000000000033"
+  ],
+  "uncaught": false,
+  "x": 170,
+  "wires": [
+   [
+    "evp0000000000038"
+   ]
+  ],
+  "id": "evp0000000000039",
+  "z": "evpanel0tab00001",
+  "y": 920
+ },
+ {
+  "type": "http response",
+  "name": "json",
+  "statusCode": "",
+  "headers": {},
+  "x": 1100,
+  "wires": [],
+  "id": "evp0000000000040",
+  "z": "evpanel0tab00001",
+  "y": 1000
+ },
+ {
+  "type": "function",
+  "name": "bağlandı",
+  "func": "msg.headers={'content-type':'application/json','cache-control':'no-store'};\nmsg.statusCode=200;\nmsg.payload={ok:true};\nreturn msg;",
+  "outputs": 1,
+  "x": 940,
+  "wires": [
+   [
+    "evp0000000000040"
+   ]
+  ],
+  "id": "evp0000000000041",
+  "z": "evpanel0tab00001",
+  "y": 1000
+ },
+ {
+  "type": "file",
+  "name": "token yaz",
+  "filename": "/data/ev-paneli-token.txt",
+  "filenameType": "str",
+  "appendNewline": false,
+  "createDir": false,
+  "overwriteFile": "true",
+  "encoding": "utf8",
+  "x": 760,
+  "wires": [
+   [
+    "evp0000000000041"
+   ]
+  ],
+  "id": "evp0000000000042",
+  "z": "evpanel0tab00001",
+  "y": 1000
+ },
+ {
+  "type": "http response",
+  "name": "json",
+  "statusCode": "",
+  "headers": {},
+  "x": 760,
+  "wires": [],
+  "id": "evp0000000000043",
+  "z": "evpanel0tab00001",
+  "y": 1000
+ },
+ {
+  "type": "function",
+  "name": "onay?",
+  "outputs": 2,
+  "x": 580,
+  "func": "const b = msg.payload || {};\nif (b.error === 0 && b.data && b.data.token) { msg.payload = b.data.token; return [msg, null]; }\nmsg.headers={'content-type':'application/json','cache-control':'no-store'};\nmsg.statusCode=200;\nmsg.payload={ok:false, error:b.error, message:b.message};\nreturn [null, msg];",
+  "wires": [
+   [
+    "evp0000000000042"
+   ],
+   [
+    "evp0000000000043"
+   ]
+  ],
+  "id": "evp0000000000044",
+  "z": "evpanel0tab00001",
+  "y": 1000
+ },
+ {
+  "type": "http request",
+  "name": "access_token",
+  "method": "GET",
+  "ret": "obj",
+  "paytoqs": "ignore",
+  "url": "http://192.168.1.112/open-api/v2/rest/bridge/access_token?app_name=Ev%20Paneli",
+  "tls": "",
+  "persist": false,
+  "proxy": "",
+  "insecureHTTPParser": false,
+  "authType": "",
+  "senderr": false,
+  "headers": [],
+  "x": 400,
+  "wires": [
+   [
+    "evp0000000000044"
+   ]
+  ],
+  "id": "evp0000000000045",
+  "z": "evpanel0tab00001",
+  "y": 1000
+ },
+ {
+  "type": "http in",
+  "name": "GET /panel/api/connect",
+  "url": "/panel/api/connect",
+  "method": "get",
+  "upload": false,
+  "swaggerDoc": "",
+  "x": 170,
+  "wires": [
+   [
+    "evp0000000000045"
+   ]
+  ],
+  "id": "evp0000000000046",
+  "z": "evpanel0tab00001",
+  "y": 1000
+ },
+ {
+  "type": "http response",
+  "name": "json",
+  "statusCode": "",
+  "headers": {},
+  "x": 1100,
+  "wires": [],
+  "id": "evp0000000000047",
+  "z": "evpanel0tab00001",
+  "y": 1080
+ },
+ {
+  "type": "function",
+  "name": "temizle",
+  "func": "const ok = msg.statusCode >= 200 && msg.statusCode < 300;\nconst body = (typeof msg.payload === 'object' && msg.payload) ? msg.payload : {error:-1, message:String(msg.payload||'')};\nmsg.headers = {'content-type':'application/json','cache-control':'no-store'};\nif (body.error === 401) msg.statusCode = 401;\nelse msg.statusCode = ok ? 200 : 502;\nmsg.payload = body;\nreturn msg;",
+  "outputs": 1,
+  "x": 940,
+  "wires": [
+   [
+    "evp0000000000047"
+   ]
+  ],
+  "id": "evp0000000000048",
+  "z": "evpanel0tab00001",
+  "y": 1080
+ },
+ {
+  "type": "http request",
+  "name": "iHost ui/cards",
+  "method": "use",
+  "ret": "obj",
+  "paytoqs": "ignore",
+  "url": "",
+  "tls": "",
+  "persist": false,
+  "proxy": "",
+  "insecureHTTPParser": false,
+  "authType": "",
+  "senderr": false,
+  "headers": [],
+  "x": 760,
+  "wires": [
+   [
+    "evp0000000000048"
+   ]
+  ],
+  "id": "evp0000000000049",
+  "z": "evpanel0tab00001",
+  "y": 1080
+ },
+ {
+  "type": "function",
+  "name": "yetki ekle",
+  "func": "msg.method='GET';\nmsg.url='http://192.168.1.112/open-api/v1/rest/ui/cards';\nmsg.headers={Authorization:'Bearer '+String(msg.payload).trim(),'Content-Type':'application/json'};\ndelete msg.payload;\nreturn msg;",
+  "outputs": 1,
+  "x": 580,
+  "wires": [
+   [
+    "evp0000000000049"
+   ]
+  ],
+  "id": "evp0000000000050",
+  "z": "evpanel0tab00001",
+  "y": 1080
+ },
+ {
+  "type": "file in",
+  "name": "token oku",
+  "filename": "/data/ev-paneli-token.txt",
+  "filenameType": "str",
+  "format": "utf8",
+  "chunk": false,
+  "sendError": false,
+  "encoding": "utf8",
+  "allProps": false,
+  "x": 400,
+  "wires": [
+   [
+    "evp0000000000050"
+   ]
+  ],
+  "id": "evp0000000000051",
+  "z": "evpanel0tab00001",
+  "y": 1080
+ },
+ {
+  "type": "http in",
+  "name": "GET /panel/api/uicards",
+  "url": "/panel/api/uicards",
+  "method": "get",
+  "upload": false,
+  "swaggerDoc": "",
+  "x": 170,
+  "wires": [
+   [
+    "evp0000000000051"
+   ]
+  ],
+  "id": "evp0000000000052",
+  "z": "evpanel0tab00001",
+  "y": 1080
+ },
+ {
+  "type": "http response",
+  "name": "json",
+  "statusCode": "",
+  "headers": {},
+  "x": 620,
+  "wires": [],
+  "id": "evp0000000000053",
+  "z": "evpanel0tab00001",
+  "y": 1160
+ },
+ {
+  "type": "function",
+  "name": "401",
+  "func": "msg.statusCode = 401;\nmsg.headers = {'content-type':'application/json','cache-control':'no-store'};\nmsg.payload = {error:'no_token'};\nreturn msg;",
+  "outputs": 1,
+  "x": 420,
+  "wires": [
+   [
+    "evp0000000000053"
+   ]
+  ],
+  "id": "evp0000000000054",
+  "z": "evpanel0tab00001",
+  "y": 1160
+ },
+ {
+  "type": "catch",
+  "name": "token yok",
+  "scope": [
+   "evp0000000000051"
+  ],
+  "uncaught": false,
+  "x": 170,
+  "wires": [
+   [
+    "evp0000000000054"
+   ]
+  ],
+  "id": "evp0000000000055",
+  "z": "evpanel0tab00001",
+  "y": 1160
+ },
+ {
+  "id": "evpterm000000001",
+  "type": "http in",
+  "name": "GET /panel/termostat",
+  "url": "/panel/termostat",
+  "method": "get",
+  "upload": false,
+  "swaggerDoc": "",
+  "x": 170,
+  "wires": [
+   [
+    "evpterm000000002"
+   ]
+  ],
+  "z": "evpanel0tab00001",
+  "y": 1290
+ },
+ {
+  "id": "evpterm000000002",
+  "type": "template",
+  "name": "termostat.html",
+  "field": "payload",
+  "fieldType": "msg",
+  "format": "html",
+  "syntax": "plain",
+  "template": "<!doctype html>\n<html lang=\"tr\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>Cosa Termostat</title>\n<style>\n/* iHost Cast kartı (4×4 ≈ 292×296). Renk: Cast anahtar kutusuyla aynı. Veri: Cosa köprüsü (Homebridge, :8765) → Node-RED /panel/api/termostat */\n:root{--bg:linear-gradient(180deg,#7797ad,#7fa1b8);--card:rgba(255,255,255,.12);--line:rgba(255,255,255,.16);--fg:#fff;--muted:#d3dde7;--amber:#ffb547;--font:\"Segoe UI\",Roboto,system-ui,sans-serif}\n*{box-sizing:border-box}\nhtml{background:transparent}\nhtml,body{margin:0;height:100%;color:var(--fg);font-family:var(--font);overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}\nbody{background:var(--bg);border-radius:12px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}\n.w{height:100%;display:flex;flex-direction:column;justify-content:space-between;padding:10px 12px;gap:6px}\n.top{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:700;letter-spacing:.3px}\n.top span{font-weight:600;color:var(--fg);font-size:15px}\n.oda{text-align:center;font-size:15px;font-weight:600;color:var(--fg)}\n.oda b{display:block;color:var(--fg);font-size:30px;font-weight:400;line-height:1.1}\n.ayar{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px}\n.btn{width:26%;max-width:62px;flex:none;aspect-ratio:1;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.18);color:#fff;font-size:34px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation}\n.btn:active{background:rgba(255,255,255,.35)}\n.btn:disabled{opacity:.35}\n.hedef{text-align:center;flex:1}\n.hedef small{display:block;font-size:15px;font-weight:600;color:var(--fg);white-space:nowrap}\n.hedef b{font-size:36px;font-weight:600}\n.hedef.bekle b{color:var(--amber)}\n.alt{display:flex;justify-content:space-between;align-items:baseline;font-size:15px;font-weight:600;color:var(--fg)}.alt #durum{font-size:12px;font-weight:400;color:var(--muted)}\n.alt .on{color:var(--amber);font-weight:600}\n/* AÇ/KAPA: −/+ ile aynı yuvarlak tuş, bir tık küçük, üst satırın tam ortasında */\n.top{position:relative;min-height:58px}\n#durum.acikyazi{color:var(--amber);font-weight:700}\n.alt #durum{font-weight:700;font-size:14px}\n.guc{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:58px;height:58px;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.18);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation}\n.guc svg{width:55%;height:55%;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}\n.guc:active{background:rgba(255,255,255,.35)}\n.guc.acik{background:var(--amber);border-color:var(--amber);color:#3a2600}\n.guc.bekle{opacity:.6}\n.guc:disabled{opacity:.35}\n/* Küçük kare (2×2 ≈ 134×136): başlık/oda tek satır, tuşlar hedefin altında yan yana */\n@media (max-width:200px),(max-height:200px){\n  .w{padding:6px 7px;gap:3px}\n  .top{font-size:11px}.top span{font-size:11.5px}\n  .oda{font-size:10.5px;white-space:nowrap}.oda b{display:inline;font-size:13px;margin-left:3px}\n  .ayar{flex-wrap:wrap;padding:4px;gap:4px;border-radius:9px}\n  .hedef{order:-1;flex-basis:100%}.hedef small{display:none}.hedef b{font-size:24px}\n  .btn{flex:1;width:auto;max-width:none;aspect-ratio:auto;height:30px;border-radius:9px;font-size:22px}\n  .alt{font-size:11px}.alt #durum{font-size:9px}\n  .top{min-height:26px}.top>span{display:none}.guc{width:26px;height:26px}\n}\n</style>\n</head>\n<body>\n<div class=\"w\">\n  <div class=\"top\">🔥 KOMBİ <button class=\"guc\" id=\"guc\" aria-label=\"Isıtmayı aç/kapat\" disabled><svg viewBox=\"0 0 24 24\"><path d=\"M12 3v8\"/><path d=\"M6.3 6.8a8 8 0 1 0 11.4 0\"/></svg></button><span id=\"mod\">Nem …</span></div>\n  <div class=\"oda\">Oda Sıcaklığı<b id=\"oda\">--°</b></div>\n  <div class=\"ayar\">\n    <button class=\"btn\" id=\"eksi\" aria-label=\"Azalt\">−</button>\n    <div class=\"hedef\" id=\"hk\"><small>Hedef Sıcaklık</small><b id=\"hedef\">--°</b></div>\n    <button class=\"btn\" id=\"arti\" aria-label=\"Arttır\">+</button>\n  </div>\n  <div class=\"alt\"><span id=\"kombi\">Kombi: …</span><span id=\"durum\"></span></div>\n</div>\n<script>\nconst $ = (i) => document.getElementById(i);\nconst MODLAR = { home: 'Ev', away: 'Dışarı', sleep: 'Uyku', custom: 'Özel', frozen: 'Kapalı' };\nlet hedef = null, bekleyen = null, zaman = null, kilit = false;\nlet gucAcik = null, gucBekle = null;\nfunction gucCiz(acik, kontrol) {\n  gucAcik = acik;\n  const b = $('guc'); b.classList.toggle('acik', acik); b.disabled = !kontrol; b.setAttribute('aria-pressed', acik ? 'true' : 'false');\n  $('durum').classList.toggle('acikyazi', acik);\n}\nconst yaz = (v) => (Math.round(v * 10) / 10).toFixed(1).replace('.', ',') + '°';\n\nfunction goster(d) {\n  if (!d || !d.ok) return;\n  $('oda').textContent = typeof d.sicaklik === 'number' ? yaz(d.sicaklik) : '--°';\n  $('mod').textContent = typeof d.nem === 'number' ? 'Nem %' + Math.round(d.nem) : 'Nem --';\n  $('kombi').innerHTML = 'Kombi: ' + (d.kombi ? '<span class=\"on\">yanıyor</span>' : 'beklemede');\n  const kapali = !d.kontrol || !['home', 'away', 'sleep', 'custom'].includes(d.secenek);\n  $('eksi').disabled = $('arti').disabled = kapali;\n  // AÇ/KAPA: açık = Ev/Dışarı/Uyku/Özel, kapalı = donma koruma (frozen). Dokununca ekran hemen değişir;\n  // köprü eski durumu bildirirse 30 sn boyunca yeni (istenen) durum gösterilmeye devam eder.\n  let acik = d.secenek !== 'frozen';\n  if (gucBekle) {\n    if (acik === gucBekle.acik || Date.now() > gucBekle.son) gucBekle = null;\n    else acik = gucBekle.acik;\n  }\n  gucCiz(acik, d.kontrol);\n  if (!d.kontrol) $('durum').textContent = 'kontrol kapalı';\n  else if (!kilit) $('durum').textContent = acik ? 'AÇIK' : 'KAPALI';\n  if (bekleyen === null) { hedef = d.hedef; $('hedef').textContent = yaz(hedef); $('hk').classList.remove('bekle'); }\n}\n\nasync function oku() {\n  if (kilit || bekleyen !== null) return;\n  try { goster(await (await fetch('/panel/api/termostat', { cache: 'no-store' })).json()); }\n  catch { $('durum').textContent = 'bağlantı yok'; }\n}\n\nasync function gonder() {\n  const v = bekleyen; kilit = true; $('durum').textContent = 'gönderiliyor…';\n  try {\n    const r = await fetch('/panel/api/termostat/hedef', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ hedef: v }) });\n    const d = await r.json();\n    if (!r.ok || !d.ok) throw new Error(d.hata || 'hata');\n    bekleyen = null; goster(d); $('durum').textContent = 'kaydedildi';\n    setTimeout(() => { if ($('durum').textContent === 'kaydedildi') $('durum').textContent = ''; }, 2500);\n  } catch (e) {\n    bekleyen = null; $('durum').textContent = 'olmadı: ' + e.message; oku();\n  } finally { kilit = false; }\n}\n\nfunction degistir(adim) {\n  if (hedef === null || kilit) return;\n  const yeni = Math.min(32, Math.max(5, Math.round(((bekleyen ?? hedef) + adim) * 10) / 10));\n  bekleyen = yeni; $('hedef').textContent = yaz(yeni); $('hk').classList.add('bekle'); $('durum').textContent = '';\n  clearTimeout(zaman); zaman = setTimeout(gonder, 1500); // art arda basışları tek seferde gönder\n}\n\n// AÇ/KAPA: tek dokunuşta doğrudan gönderir (turuncu = açık, şeffaf = kapalı).\n$('guc').addEventListener('click', async () => {\n  if (gucAcik === null || kilit) return;\n  const onceki = gucAcik, istenen = !gucAcik;\n  gucCiz(istenen, true); $('durum').textContent = istenen ? 'AÇIK' : 'KAPALI'; // ekranı beklemeden hemen değiştir\n  gucBekle = { acik: istenen, son: Date.now() + 30000 }; kilit = true;\n  try {\n    const r = await fetch('/panel/api/termostat/guc', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ acik: istenen }) });\n    const d = await r.json();\n    if (!r.ok || !d.ok) throw new Error(d.hata || 'hata');\n  } catch (e) { gucBekle = null; gucCiz(onceki, true); $('durum').textContent = 'olmadı: ' + e.message; }\n  finally { kilit = false; }\n});\n$('eksi').addEventListener('click', () => degistir(-0.1));\n$('arti').addEventListener('click', () => degistir(0.1));\noku(); setInterval(oku, 2000); // köprü önbelleğini 2 sn'de bir sorar (yerel, hafif); köprü aç/kapa sonrası önbelleği hemen yeniler\n</script>\n</body>\n</html>\n",
+  "output": "str",
+  "x": 400,
+  "wires": [
+   [
+    "evpterm000000003"
+   ]
+  ],
+  "z": "evpanel0tab00001",
+  "y": 1340
+ },
+ {
+  "id": "evpterm000000003",
+  "type": "http response",
+  "name": "html",
+  "statusCode": "",
+  "headers": {
+   "content-type": "text/html; charset=utf-8",
+   "cache-control": "no-store"
+  },
+  "x": 620,
+  "wires": [],
+  "z": "evpanel0tab00001",
+  "y": 1390
+ },
+ {
+  "id": "evpterm000000004",
+  "type": "http in",
+  "name": "GET /panel/api/termostat",
+  "url": "/panel/api/termostat",
+  "method": "get",
+  "upload": false,
+  "swaggerDoc": "",
+  "x": 170,
+  "wires": [
+   [
+    "evpterm000000005"
+   ]
+  ],
+  "z": "evpanel0tab00001",
+  "y": 1440
+ },
+ {
+  "id": "evpterm000000005",
+  "type": "function",
+  "name": "köprüye sor",
+  "func": "msg.method='GET';\nmsg.url='http://127.0.0.1:8765/termostat';\ndelete msg.payload;\nreturn msg;",
+  "outputs": 1,
+  "x": 400,
+  "wires": [
+   [
+    "evpterm000000006"
+   ]
+  ],
+  "z": "evpanel0tab00001",
+  "y": 1490
+ },
+ {
+  "id": "evpterm000000006",
+  "type": "http request",
+  "name": "Cosa köprüsü",
+  "method": "use",
+  "ret": "obj",
+  "paytoqs": "ignore",
+  "url": "",
+  "tls": "",
+  "persist": false,
+  "proxy": "",
+  "insecureHTTPParser": false,
+  "authType": "",
+  "senderr": false,
+  "headers": [],
+  "x": 620,
+  "wires": [
+   [
+    "evpterm000000007"
+   ]
+  ],
+  "z": "evpanel0tab00001",
+  "y": 1540
+ },
+ {
+  "id": "evpterm000000007",
+  "type": "function",
+  "name": "cevap",
+  "func": "const ok = typeof msg.payload === 'object' && msg.payload;\nmsg.statusCode = ok ? (msg.statusCode || 200) : 502;\nif (!ok) msg.payload = {ok:false, hata:'köprüye ulaşılamadı'};\nmsg.headers = {\"content-type\":\"application/json\",\"cache-control\":\"no-store\"};\nreturn msg;",
+  "outputs": 1,
+  "x": 840,
+  "wires": [
+   [
+    "evpterm000000008"
+   ]
+  ],
+  "z": "evpanel0tab00001",
+  "y": 1590
+ },
+ {
+  "id": "evpterm000000008",
+  "type": "http response",
+  "name": "json",
+  "statusCode": "",
+  "headers": {},
+  "x": 1040,
+  "wires": [],
+  "z": "evpanel0tab00001",
+  "y": 1640
+ },
+ {
+  "id": "evpterm000000009",
+  "type": "http in",
+  "name": "POST /panel/api/termostat/hedef",
+  "url": "/panel/api/termostat/hedef",
+  "method": "post",
+  "upload": false,
+  "swaggerDoc": "",
+  "x": 190,
+  "wires": [
+   [
+    "evpterm000000010"
+   ]
+  ],
+  "z": "evpanel0tab00001",
+  "y": 1690
+ },
+ {
+  "id": "evpterm000000010",
+  "type": "function",
+  "name": "doğrula",
+  "outputs": 2,
+  "x": 400,
+  "wires": [
+   [
+    "evpterm000000006"
+   ],
+   [
+    "evpterm000000008"
+   ]
+  ],
+  "func": "const v = Number(msg.payload && msg.payload.hedef);\nif (!Number.isFinite(v) || v < 5 || v > 32) { msg.statusCode = 400; msg.headers = {\"content-type\":\"application/json\",\"cache-control\":\"no-store\"}; msg.payload = {ok:false, hata:'derece 5-32 arası olmalı'}; return [null, msg]; }\nmsg.method = 'POST';\nmsg.url = 'http://127.0.0.1:8765/termostat/hedef';\nmsg.headers = {'Content-Type':'application/json'};\nmsg.payload = JSON.stringify({hedef: Math.round(v*10)/10});\nreturn [msg, null];",
+  "z": "evpanel0tab00001",
+  "y": 1740
+ },
+ {
+  "id": "evpterm000000011",
+  "type": "http in",
+  "name": "POST /panel/api/termostat/guc",
+  "url": "/panel/api/termostat/guc",
+  "method": "post",
+  "upload": false,
+  "swaggerDoc": "",
+  "x": 190,
+  "wires": [
+   [
+    "evpterm000000012"
+   ]
+  ],
+  "z": "evpanel0tab00001",
+  "y": 1790
+ },
+ {
+  "id": "evpterm000000012",
+  "type": "function",
+  "name": "doğrula (güç)",
+  "outputs": 2,
+  "x": 400,
+  "wires": [
+   [
+    "evpterm000000013"
+   ],
+   [
+    "evpterm000000008"
+   ]
+  ],
+  "func": "const a = msg.payload && msg.payload.acik;\nif (typeof a !== 'boolean') { msg.statusCode = 400; msg.headers = {\"content-type\":\"application/json\",\"cache-control\":\"no-store\"}; msg.payload = {ok:false, hata:'acik true/false olmalı'}; return [null, msg]; }\nmsg.acik = a;\nreturn [msg, null];",
+  "z": "evpanel0tab00001",
+  "y": 1840
+ },
+ {
+  "id": "evpterm000000013",
+  "type": "file in",
+  "name": "token oku",
+  "filename": "/data/ev-paneli-token.txt",
+  "filenameType": "str",
+  "format": "utf8",
+  "chunk": false,
+  "sendError": false,
+  "encoding": "utf8",
+  "allProps": false,
+  "x": 620,
+  "wires": [
+   [
+    "evpterm000000014"
+   ]
+  ],
+  "z": "evpanel0tab00001",
+  "y": 1890
+ },
+ {
+  "id": "evpterm000000014",
+  "type": "function",
+  "name": "iHost: Isıtma Modu",
+  "outputs": 1,
+  "x": 840,
+  "wires": [
+   [
+    "evpterm000000015"
+   ]
+  ],
+  "func": "msg.method = 'PUT';\nmsg.url = 'http://192.168.1.112/open-api/v2/rest/devices/d450a6e4-2168-4295-8702-ae33804154da';\nmsg.headers = {Authorization: 'Bearer ' + String(msg.payload).trim(), 'Content-Type': 'application/json'};\nmsg.payload = JSON.stringify({state: {power: {powerState: msg.acik ? 'on' : 'off'}}});\nreturn msg;",
+  "z": "evpanel0tab00001",
+  "y": 1940
+ },
+ {
+  "id": "evpterm000000015",
+  "type": "http request",
+  "name": "iHost PUT",
+  "method": "use",
+  "ret": "obj",
+  "paytoqs": "ignore",
+  "url": "",
+  "tls": "",
+  "persist": false,
+  "proxy": "",
+  "insecureHTTPParser": false,
+  "authType": "",
+  "senderr": false,
+  "headers": [],
+  "x": 1040,
+  "wires": [
+   [
+    "evpterm000000016"
+   ]
+  ],
+  "z": "evpanel0tab00001",
+  "y": 1990
+ },
+ {
+  "id": "evpterm000000016",
+  "type": "function",
+  "name": "cevap (güç)",
+  "outputs": 1,
+  "x": 1240,
+  "wires": [
+   [
+    "evpterm000000008"
+   ]
+  ],
+  "func": "const b = (typeof msg.payload === 'object' && msg.payload) || {};\nconst ok = b.error === 0;\nmsg.statusCode = ok ? 200 : 502;\nmsg.headers = {\"content-type\":\"application/json\",\"cache-control\":\"no-store\"};\nmsg.payload = ok ? {ok:true, acik: msg.acik} : {ok:false, hata: 'iHost: ' + (b.message || b.error || 'yanıt yok')};\nreturn msg;",
+  "z": "evpanel0tab00001",
+  "y": 2040
+ },
+ {
+  "id": "evpterm000000017",
+  "type": "catch",
+  "name": "token yok (güç)",
+  "scope": [
+   "evpterm000000013"
+  ],
+  "uncaught": false,
+  "x": 190,
+  "wires": [
+   [
+    "evpterm000000018"
+   ]
+  ],
+  "z": "evpanel0tab00001",
+  "y": 2090
+ },
+ {
+  "id": "evpterm000000018",
+  "type": "function",
+  "name": "500",
+  "outputs": 1,
+  "x": 400,
+  "wires": [
+   [
+    "evpterm000000008"
+   ]
+  ],
+  "func": "msg.statusCode = 500;\nmsg.headers = {\"content-type\":\"application/json\",\"cache-control\":\"no-store\"};\nmsg.payload = {ok:false, hata:'iHost anahtarı okunamadı'};\nreturn msg;",
+  "z": "evpanel0tab00001",
+  "y": 2140
+ }
+]
