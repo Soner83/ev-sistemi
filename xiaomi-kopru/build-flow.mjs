@@ -101,12 +101,12 @@ const VACS = [
     p: { durum: [2, 2], pil: [3, 1], mod: [2, 9], sure: [2, 7], ilerleme: [2, 89], filtre: [14, 1], firca: [12, 1], hata: [2, 66] }, sureSn: true,
     a: { baslat: [2, 1], duraklat: [2, 7], devam: [2, 8], sarj: [2, 3], bul: [6, 1] },
     on: [4, 7, 8, 10, 12, 16, 17, 22], duran: [5, 18, 19, 20], sarjda: [2, 3, 9], donen: [6, 13, 21, 24],
-    durumAd: { 1: 'Boşta', 2: 'Şarj oluyor', 3: 'Şarj oluyor', 4: 'Süpürüyor', 5: 'Duraklatıldı', 6: 'Şarja dönüyor', 7: 'Paspas yıkamaya gidiyor', 8: 'Uzaktan kumanda', 9: 'Şarj dolu', 10: 'Harita çıkarıyor', 11: 'Güncelleniyor', 12: 'İstasyon çalışıyor', 13: 'Şarja dönüyor', 14: 'İstasyon çalışıyor', 15: 'Hata', 16: 'Süpürüp siliyor', 17: 'Siliyor', 18: 'Harita duraklatıldı', 19: 'Dönüş duraklatıldı', 20: 'Yıkama duraklatıldı', 21: 'Şarja dönüyor', 22: 'İstasyon yardımı', 23: 'İstasyon yardımı bitti', 24: 'Şarja dönüyor' } },
+    durumAd: { 1: 'Boşta', 2: 'Şarj oluyor', 3: 'Şarj oluyor', 4: 'Süpürüyor', 5: 'Duraklatıldı', 6: 'Şarja dönüyor', 7: 'Paspas yıkamaya gidiyor', 8: 'Uzaktan kumanda', 9: 'Şarj Dolu', 10: 'Harita çıkarıyor', 11: 'Güncelleniyor', 12: 'İstasyon çalışıyor', 13: 'Şarja dönüyor', 14: 'İstasyon çalışıyor', 15: 'Hata', 16: 'Süpürüp siliyor', 17: 'Siliyor', 18: 'Harita duraklatıldı', 19: 'Dönüş duraklatıldı', 20: 'Yıkama duraklatıldı', 21: 'Şarja dönüyor', 22: 'İstasyon yardımı', 23: 'İstasyon yardımı bitti', 24: 'Şarja dönüyor' } },
   { key: 'vac:alt', kind: 'vac', kisa: 'alt', did: '375902119', model: 'zhimi.vacuum.xa2', name: 'XIAOMI ALT KAT SÜPÜRGE', baslik: 'ALT KAT SÜPÜRGE', t3: 'xiaomi-vacuum-375902119',
     p: { durum: [2, 1], pil: [3, 1], mod: [2, 4], sure: [2, 11], filtre: [8, 1], firca: [9, 2], hata: [2, 2] }, sureSn: false,
     a: { baslat: [2, 1], duraklat: [2, 5], devam: [7, 12], sarj: [3, 1], bul: [7, 3] },
     on: [4], duran: [3, 11], sarjda: [6, 9], donen: [5],
-    durumAd: { 1: 'Uykuda', 2: 'Boşta', 3: 'Duraklatıldı', 4: 'Süpürüyor', 5: 'Şarja dönüyor', 6: 'Şarj oluyor', 7: 'Hata', 8: 'Uzaktan kumanda', 9: 'Şarj dolu', 10: 'Kapalı', 11: 'Dönüş duraklatıldı' },
+    durumAd: { 1: 'Uykuda', 2: 'Boşta', 3: 'Duraklatıldı', 4: 'Süpürüyor', 5: 'Şarja dönüyor', 6: 'Şarj oluyor', 7: 'Hata', 8: 'Uzaktan kumanda', 9: 'Şarj Dolu', 10: 'Kapalı', 11: 'Dönüş duraklatıldı' },
     hataAd: { 1: 'Pil zayıf, şarj arıyor', 2: 'Pil bitti', 3: 'Tekerlek sıkıştı', 4: 'Çarpma sensörü', 6: 'Lazer hatası', 8: 'Sensör kirli', 9: 'Ana fırça sıkıştı', 10: 'Yan fırça sıkıştı', 11: 'Fan hatası', 12: 'Lazer kapağı', 13: 'Toz haznesi dolu', 14: 'Toz haznesi takılı değil', 15: 'Hazne dolu/yok', 16: 'Sıkıştı', 17: 'Yerden kaldırıldı', 19: 'Su haznesi boş', 20: 'Hedefe ulaşamıyor', 22: 'Düşme sensörü', 24: 'Şarj istasyonu bulunamadı', 27: 'Lazer hatası', 28: 'Şarj istasyonu hatası', 29: 'Şarj hatası' } },
 ];
 const MODLAR = { 1: 'Sessiz', 2: 'Normal', 3: 'Güçlü', 4: 'Maks' };
