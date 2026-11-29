@@ -2,7 +2,7 @@
 // Yöntem: Google TV kumanda protokolü (TLS 6466, eşleşme bir kez: node esles.mjs <ip>, sertifika gizli\).
 //   GET  /tvac/kart         2×2 Cast kartı (açık/kapalı gösterir, dokununca değiştirir)
 //   GET  /tvac/api/durum    { bagli, acik, ip }
-//   POST /tvac/api/ac       { islem: 'ac' | 'kapat' | 'degistir' }  (güç tuşu 26, duruma göre; bağlantı yoksa Wake-on-LAN)
+//   POST /tvac/api/ac       { islem: 'ac' | 'kapat' | 'degistir' | 'ses+' | 'ses-' | 'sessiz' }  (güç tuşu 26, duruma göre; bağlantı yoksa Wake-on-LAN)
 //   GET  /tvac/api/gunluk   son işlemler
 // Kullanım: node build-flow.mjs [yukle]  → flow.json (sertifikasız); "yukle" ile Node-RED'e sertifikalı gönderilir.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
@@ -103,6 +103,13 @@ const ozet = () => ({ bagli: !!(M && M.bagli), acik: M ? M.acik : null, ip: M ? 
 if (!M) { msg.payload = { ok: false, hata: 'hazır değil' }; return msg; }
 if (msg.req.method === 'GET') { msg.payload = ozet(); return msg; }
 const b = msg.payload || {};
+// Ses tuşları: yalnız TV açık ve bağlıyken (24 ses+, 25 ses−, 164 sessiz)
+const SES = { 'ses+': 24, 'ses-': 25, sessiz: 164 };
+if (SES[b.islem]) {
+  msg.payload = M.bagli && M.acik ? Object.assign({ ok: true, islem: b.islem }, ozet()) : Object.assign({ ok: false, islem: b.islem, hata: M.bagli ? 'TV kapalı' : 'TV bağlantısı yok' }, ozet());
+  if (msg.payload.ok) M.tus(SES[b.islem]);
+  return msg;
+}
 let islem = ['ac', 'kapat', 'degistir'].includes(b.islem) ? b.islem : 'ac';
 const bas = Date.now(); let sonuc;
 try {

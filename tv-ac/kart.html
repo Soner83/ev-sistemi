@@ -3,12 +3,18 @@
 <title>Oturma Odası TV</title>
 <style>
 html,body{margin:0;height:100%;font-family:"Segoe UI",Roboto,system-ui,sans-serif;color:#fff;-webkit-tap-highlight-color:transparent;user-select:none}
-body{background:#193E59;border-radius:14px;overflow:hidden}
-button{all:unset;box-sizing:border-box;cursor:pointer;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:8px;text-align:center;transition:transform .12s}
-button:active{transform:scale(.94)}
-.ic{width:56%;max-width:76px;aspect-ratio:1;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.16);transition:background .25s,box-shadow .25s}
+body{background:#193E59;border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+#d{all:unset;box-sizing:border-box;cursor:pointer;width:100%;flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 8px 4px;text-align:center;transition:transform .12s}
+#d:active{transform:scale(.94)}
+.ses{display:flex;gap:6px;padding:0 8px 8px;flex:none}
+.ses button{all:unset;box-sizing:border-box;cursor:pointer;flex:1;height:34px;border-radius:10px;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;transition:transform .08s}
+.ses button svg{width:22px;height:22px;fill:#fff}
+.ses button.bas-an{transform:scale(.9);filter:brightness(1.25)}
+body.tvkapali .ses button{opacity:.45}
+@media (min-height:240px){.ses button{height:44px}.ses button svg{width:28px;height:28px}}
+.ic{height:52%;max-height:76px;aspect-ratio:1;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.16);transition:background .25s,box-shadow .25s}
 .ic svg{width:58%;height:58%}
-b{font-size:14px;line-height:1.15}
+b{font-size:13px;line-height:1.1;white-space:nowrap}
 small{font-size:12.5px;color:#f1e9f7;min-height:1.2em;font-weight:600;letter-spacing:.3px}
 .acik .ic{background:#2fd98c;box-shadow:0 0 18px rgba(47,217,140,.55)}
 .acik small{color:#7dffc0}
@@ -25,10 +31,14 @@ small{font-size:12.5px;color:#f1e9f7;min-height:1.2em;font-weight:600;letter-spa
   <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 21h8M12 17v4"/><path d="M12 8v3.2M9.6 9.2a3 3 0 1 0 4.8 0" stroke-width="1.6"/></svg></span>
   <b>Oturma Odası TV</b><small id="y">…</small>
 </button>
+<div class="ses">
+  <button data-s="ses-" aria-label="TV sesini kıs"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9H3zM15 11h6v2h-6z"/></svg></button>
+  <button data-s="ses+" aria-label="TV sesini aç"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9H3zM17 8h2v3h3v2h-3v3h-2v-3h-3v-2h3z"/></svg></button>
+</div>
 <script>
 const d = document.getElementById('d'), y = document.getElementById('y');
 let acik = null, mesgulBitis = 0, hataBitis = 0;
-function ciz(sinif, yazi) { d.className = sinif; y.textContent = yazi; }
+function ciz(sinif, yazi) { d.className = sinif; y.textContent = yazi; document.body.classList.toggle('tvkapali', acik !== true); }
 function goster() {
   if (Date.now() < mesgulBitis) return;
   if (Date.now() < hataBitis) return;
@@ -53,6 +63,14 @@ d.onclick = async () => {
   } catch (e) { mesgulBitis = 0; ciz('hata', 'Bağlantı yok'); hataBitis = Date.now() + 5000; }
   goster();
 };
+// Ses −/+: dokununca anında küçülür, tuş TV'ye gider (TV kapalıysa kısa uyarı)
+document.querySelectorAll('[data-s]').forEach((b) => b.onclick = async () => {
+  b.classList.add('bas-an'); setTimeout(() => b.classList.remove('bas-an'), 150);
+  try {
+    const j = await (await fetch('/tvac/api/ac', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ islem: b.dataset.s }) })).json();
+    if (!j.ok) { ciz('hata', j.hata || 'Olmadı'); hataBitis = Date.now() + 3000; }
+  } catch (e) { ciz('hata', 'Bağlantı yok'); hataBitis = Date.now() + 3000; }
+});
 yokla(); setInterval(yokla, 3000);
 </script>
 </body></html>
