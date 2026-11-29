@@ -67,7 +67,7 @@ function goster() {
   else ciz(acik ? 'acik' : 'kapali', acik ? 'AÇIK' : 'KAPALI');
 }
 async function yokla() {
-  try { const j = await (await fetch('/tvac/api/durum', { cache: 'no-store' })).json(); acik = j.bagli ? !!j.acik : (j.acik === null ? null : false); if (Date.now() > sesKilit && j.ses) { ses = j.ses; sesCiz(); } }
+  try { const j = await (await fetch('/tvac/api/durum', { cache: 'no-store' })).json(); acik = j.bagli ? !!j.acik : (j.acik === null ? null : false); if (Date.now() > sesKilit) { ses = j.bagli && j.acik ? (j.ses || null) : null; sesCiz(); } }
   catch (e) {}
   goster();
 }
