@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>iHost Ekran Koruyucu</title>
+<style>
+/* iHost tablet ekran koruyucusu: saat + tarih + hava. Dokununca/her dakika yerini biraz değiştirir (ekran yanmasın). */
+:root{--fg:#fff;--soluk:rgba(255,255,255,.78);--kutu:rgba(255,255,255,.12);--turuncu:#ffb020;--font:"Segoe UI",Roboto,system-ui,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#140f24;color:var(--fg);font-family:var(--font);-webkit-user-select:none;user-select:none;cursor:none}
+body{background:linear-gradient(35deg,#5a3a1c 0%,#5c2640 30%,#311f52 62%,#13294f 100%)}
+body::after{content:"";position:fixed;inset:0;background:rgba(0,0,0,.42);pointer-events:none}
+#sahne{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:2.2vh;transition:transform 2s ease;z-index:1;text-shadow:0 2px 10px rgba(0,0,0,.35)}
+#saat{font-size:min(24vw,34vh);font-weight:200;line-height:.9;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+#saat span{animation:yan 2s steps(1) infinite}
+@keyframes yan{50%{opacity:.25}}
+#tarih{font-size:min(4.2vw,6vh);font-weight:400;color:var(--soluk);letter-spacing:.03em}
+#hava{display:flex;align-items:center;gap:3vw;margin-top:2vh;padding:2vh 3vw;border-radius:28px;background:var(--kutu);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+#hava .simge{font-size:min(8vw,12vh);line-height:1}
+#hava .derece{font-size:min(8vw,12vh);font-weight:300;line-height:1}
+#hava .yazi{white-space:nowrap;display:flex;flex-direction:column;gap:.6vh;font-size:min(2.6vw,4vh);color:var(--soluk)}
+#hava .yazi b{color:#fff;font-weight:600;font-size:min(3vw,4.6vh)}
+#gunler{display:flex;gap:1.6vw}
+#gunler div{display:flex;flex-direction:column;align-items:center;gap:.4vh;padding:1.2vh 1.6vw;border-radius:18px;background:var(--kutu);min-width:9vw;font-size:min(2.2vw,3.4vh);color:var(--soluk)}
+#gunler div i{font-style:normal;font-size:min(4vw,6vh)}
+#gunler div b{color:#fff;font-weight:600}
+@media (orientation:portrait){#saat{font-size:30vw}#tarih{font-size:5.5vw}#hava .simge,#hava .derece{font-size:12vw}#hava .yazi{font-size:3.6vw}#hava .yazi b{font-size:4.2vw}#gunler div{font-size:3.2vw;min-width:17vw}#gunler div i{font-size:6vw}}
+</style></head>
+<body>
+<div id="sahne">
+  <div id="saat">--<span>:</span>--</div>
+  <div id="tarih"></div>
+  <div id="hava" hidden><div class="simge" id="hs"></div><div class="derece" id="hd"></div><div class="yazi"><b id="hy"></b><span id="ha"></span></div></div>
+  <div id="gunler"></div>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+const AY = ['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+const GUN = ['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];
+const KISA = ['Paz','Pzt','Sal','Çar','Per','Cum','Cmt'];
+const iki = (n) => String(n).padStart(2, '0');
+function saat() {
+  const d = new Date();
+  $('saat').innerHTML = iki(d.getHours()) + '<span>:</span>' + iki(d.getMinutes());
+  $('tarih').textContent = d.getDate() + ' ' + AY[d.getMonth()] + ' ' + d.getFullYear() + ', ' + GUN[d.getDay()];
+}
+// Open-Meteo hava kodları
+function kod(c, gece) {
+  if (c === 0) return [gece ? '🌙' : '☀️', 'Açık'];
+  if (c <= 2) return [gece ? '☁️' : '🌤️', 'Parçalı bulutlu'];
+  if (c === 3) return ['☁️', 'Bulutlu'];
+  if (c <= 48) return ['🌫️', 'Sisli'];
+  if (c <= 57) return ['🌦️', 'Çisenti'];
+  if (c <= 67) return ['🌧️', 'Yağmurlu'];
+  if (c <= 77) return ['❄️', 'Karlı'];
+  if (c <= 82) return ['🌧️', 'Sağanak'];
+  if (c <= 86) return ['🌨️', 'Kar sağanağı'];
+  return ['⛈️', 'Gök gürültülü'];
+}
+const der = (x) => Math.round(x) + '°';
+async function hava() {
+  try {
+    const u = 'https://api.open-meteo.com/v1/forecast?latitude=40.9&longitude=29.3&current=temperature_2m,relative_humidity_2m,weather_code,is_day,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Europe%2FIstanbul&forecast_days=5';
+    const j = await (await fetch(u, { cache: 'no-store' })).json();
+    const c = j.current, g = j.daily;
+    const [s, y] = kod(c.weather_code, !c.is_day);
+    $('hs').textContent = s; $('hd').textContent = der(c.temperature_2m); $('hy').textContent = y;
+    $('ha').textContent = '↑' + der(g.temperature_2m_max[0]) + '  ↓' + der(g.temperature_2m_min[0]) + '  · Nem %' + c.relative_humidity_2m + (g.precipitation_probability_max[0] >= 20 ? '  · Yağış %' + g.precipitation_probability_max[0] : '');
+    $('hava').hidden = false;
+    $('gunler').innerHTML = [1, 2, 3, 4].map((i) => { const d = new Date(g.time[i] + 'T12:00'); return '<div>' + KISA[d.getDay()] + '<i>' + kod(g.weather_code[i])[0] + '</i><b>' + der(g.temperature_2m_max[i]) + '</b>' + der(g.temperature_2m_min[i]) + '</div>'; }).join('');
+  } catch (e) { setTimeout(hava, 60000); }
+}
+// Her dakika küçük kayma (ekran yanmasın)
+function kay() { const x = (Math.random() - .5) * 8, y = (Math.random() - .5) * 5; $('sahne').style.transform = 'translate(calc(-50% + ' + x + 'vw), calc(-50% + ' + y + 'vh))'; }
+saat(); hava(); kay();
+setInterval(saat, 1000); setInterval(hava, 15 * 60000); setInterval(kay, 60000);
+</script>
+</body></html>

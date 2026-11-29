@@ -1,6 +1,7 @@
 // Cast Tema sekmesi: iHost Cast duvar kağıdı + bizim kartlar için ortak stil.
 //   GET /tema/arkaplan.svg  (Cast setting.background_color = bu adres)
 //   GET /tema/kart.css      (Saat, Hava, Kombi, Süpürge, Harita, 3D, Kapı kartları)
+//   GET /tema/ekran         (iHost tablet ekran koruyucusu: saat + hava)
 // Kullanım: node build-flow.mjs → flow.json · güncelleme PUT /flow/c99d7ff5f7c5a8d3
 // Başlık: x-otomasyon-token · Geri alma: DELETE /flow/c99d7ff5f7c5a8d3 + Cast arka planını eski renge (#193E59) döndür
 import fs from 'node:fs';
@@ -110,6 +111,7 @@ const flow = {
   nodes: [
     ...dosya('a', '/tema/arkaplan.svg', 'arkaplan.svg', 'image/svg+xml', 60),
     ...dosya('c', '/tema/kart.css', 'kart.css', 'text/css; charset=utf-8', 140),
+    ...dosya('e', '/tema/ekran', 'ekran.html', 'text/html; charset=utf-8', 180),
     n('min', { type: 'http in', name: 'GET /tema/mantar', url: '/tema/mantar', method: 'get', x: 150, y: 220, wires: [['ctmtp']] }),
     n('mtp', { type: 'template', name: 'mantar.html', field: 'payload', fieldType: 'msg', format: 'html', syntax: 'plain', template: oku('mantar.html'), output: 'str', x: 350, y: 220, wires: [['ctmhd']] }),
     n('mhd', { type: 'change', name: 'başlık', rules: [{ t: 'set', p: 'headers', pt: 'msg', to: '{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}', tot: 'json' }], x: 530, y: 220, wires: [['ctout']] }),

@@ -73,13 +73,13 @@ body.tek .m b{white-space:pre-line;font-size:14px;line-height:1.15}
 }
 /* Lambader ayarı */
 .lmb{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-height:0}
-.lp{border-radius:14px;background:var(--satir);padding:8px 10px;display:flex;flex-direction:column;gap:7px;min-width:0}
+.lp{border-radius:14px;background:var(--satir);padding:8px 6px;display:flex;flex-direction:column;gap:7px;min-width:0}
 .lp .m{background:transparent;padding:0;flex:none;height:46px}
 .lp .m.on{background:transparent}
 .ayar{display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:var(--soluk);font-weight:600}
-.ayar input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:30px;border-radius:15px;margin:0;background:rgba(255,255,255,.2);outline:none}
-.ayar input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:30px;height:30px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
-.ayar input.parl{background:linear-gradient(90deg,rgba(255,255,255,.15),var(--sari))}
+.ayar input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:38px;border-radius:19px;margin:0;background:rgba(255,255,255,.2);outline:none}
+.ayar input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:38px;height:38px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.ayar input.parl{background:linear-gradient(90deg,rgba(255,255,255,.15),var(--lamba,var(--sari)))}
 .ayar input.ct{background:linear-gradient(90deg,#ff9a3c,#fff3dc,#9fd0ff)}
 .renkler{display:flex;gap:6px}
 .renkler button{flex:1;aspect-ratio:1;max-height:30px;border-radius:50%;border:2px solid rgba(255,255,255,.7);cursor:pointer;padding:0}
@@ -289,6 +289,19 @@ $('iz').addEventListener('click', (e) => {
 // ---------- Lambader ayarı: aç/kapa, parlaklık, renk sıcaklığı (0 sıcak … 100 soğuk), Smart Life'ta renk ----------
 const RENKLER = [[255,40,40],[255,140,0],[255,220,0],[40,220,90],[40,140,255],[150,70,255],[255,80,180]];
 let lambaKuruldu = false, surukle = false;
+// Lambanın yandığı renk: son seçilen kip (renk / beyaz tonu) telefonda/tablette hatırlanır
+let lambaKip = {}; try { lambaKip = JSON.parse(localStorage.getItem('lambaKip') || '{}'); } catch (e) {}
+const kipYaz = (sn, k) => { lambaKip[sn] = k; try { localStorage.setItem('lambaKip', JSON.stringify(lambaKip)); } catch (e) {} };
+function karis(a, b, t) { return a.map((x, j) => Math.round(x + (b[j] - x) * t)); }
+function lambaRengi(o, s) {
+  const rgb = s['color-rgb'];
+  if (o.rgb && rgb && (lambaKip[o.sn] === 'rgb' || (!lambaKip[o.sn] && !s['color-temperature']))) return 'rgb(' + rgb.red + ',' + rgb.green + ',' + rgb.blue + ')';
+  const ct = s['color-temperature'] ? s['color-temperature'].colorTemperature : null;
+  if (ct == null) return 'var(--sari)';
+  const S = [255, 154, 60], O = [255, 243, 220], M = [159, 208, 255];
+  const c = ct <= 50 ? karis(S, O, ct / 50) : karis(O, M, (ct - 50) / 50);
+  return 'rgb(' + c.join(',') + ')';
+}
 function lambaCiz() {
   const iz = $('iz');
   if (!lambaKuruldu) {
@@ -303,15 +316,18 @@ function lambaCiz() {
       const pr = p.querySelector('.parl'), ct = p.querySelector('.ct');
       [pr, ct].forEach(r => { r.addEventListener('pointerdown', () => surukle = true); r.addEventListener('change', () => setTimeout(() => surukle = false, 1500)); });
       pr.addEventListener('input', () => { p.querySelector('.pv').textContent = '%' + pr.value; gonderGec({ power: { powerState: 'on' }, brightness: { brightness: +pr.value } }); });
-      ct.addEventListener('input', () => gonderGec({ power: { powerState: 'on' }, 'color-temperature': { colorTemperature: +ct.value } }));
-      p.querySelectorAll('.renkler button').forEach(b => b.addEventListener('click', () => { const [r, gg, bb] = b.dataset.c.split(',').map(Number); gonder(o.sn, { power: { powerState: 'on' }, 'color-rgb': { red: r, green: gg, blue: bb } }); }));    });
+      ct.addEventListener('input', () => kipYaz(o.sn, 'ct') || gonderGec({ power: { powerState: 'on' }, 'color-temperature': { colorTemperature: +ct.value } }));
+      p.querySelectorAll('.renkler button').forEach(b => b.addEventListener('click', () => { kipYaz(o.sn, 'rgb'); const [r, gg, bb] = b.dataset.c.split(',').map(Number); gonder(o.sn, { power: { powerState: 'on' }, 'color-rgb': { red: r, green: gg, blue: bb } }); }));    });
     lambaKuruldu = true;
   }
   iz.querySelectorAll('.lp').forEach(p => {
     const i = +p.dataset.l, o = G.ogeler[i], d = cihaz[o.sn];
     p.querySelector('.lt').innerHTML = satir(o, i);
-    if (surukle || !d) return;
+    if (!d) return;
     const s = d.state || {};
+    const renk = lambaRengi(o, s); p.style.setProperty('--lamba', renk);
+    const m = p.querySelector('.lt .m'); if (m) m.style.setProperty('--renk', renk);
+    if (surukle) return;
     if (s.brightness) { p.querySelector('.parl').value = s.brightness.brightness; p.querySelector('.pv').textContent = '%' + s.brightness.brightness; }
     if (s['color-temperature']) p.querySelector('.ct').value = s['color-temperature'].colorTemperature;
   });

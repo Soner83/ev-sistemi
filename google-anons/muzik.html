@@ -25,6 +25,16 @@ button.bas-an{transform:scale(.94);filter:brightness(1.15)}
 .tuslar{display:flex;gap:6px}
 .tuslar button{flex:1;padding:9px 0;display:flex;align-items:center;justify-content:center}
 .tuslar svg{width:22px;height:22px;fill:#fff}
+.ara{display:none;flex:1;flex-direction:column;gap:6px;min-height:48px}
+body.arama .ara{display:flex}body.arama #buyuk{display:none}
+.ara input{width:100%;font:inherit;font-size:16px;color:#fff;background:rgba(0,0,0,.18);border:1px solid rgba(255,255,255,.35);border-radius:10px;padding:9px 10px;outline:none;-webkit-user-select:text;user-select:text}
+.ara input::placeholder{color:rgba(255,255,255,.7)}
+.ara div{display:flex;gap:6px;flex:1}
+.ara button{flex:1;font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;gap:6px;min-height:36px}
+.ara button.cal{background:var(--kirmizi);flex:2}
+.ara button svg{width:20px;height:20px;fill:#fff}
+body.arama #tAra{background:var(--kirmizi)}
+.tel .ara input{font-size:19px;padding:16px 14px;border-radius:14px}.tel .ara button{font-size:18px;border-radius:14px;min-height:56px}
 .ok{color:var(--yesil)}.hata{color:#ffd0d0}
 /* telefon (/muzik) */
 html.tel{background:linear-gradient(160deg,#3a2a4a 0%,#5b3f6e 35%,#2f5d82 100%) fixed;min-height:100%}
@@ -42,10 +52,13 @@ html.tel{background:linear-gradient(160deg,#3a2a4a 0%,#5b3f6e 35%,#2f5d82 100%) 
 </div>
 <div class="hedef" id="hedef"><button data-h="hepsi" class="sec">Hepsi</button><button data-h="ust">Üst Kat</button><button data-h="alt">Alt Kat</button></div>
 <button class="buyuk" id="buyuk"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg><span id="buyukYazi">YouTube Music çal</span></button>
+<form class="ara" id="araForm" autocomplete="off"><input id="araMetin" maxlength="120" placeholder="Şarkı veya sanatçı ara…" enterkeyhint="search">
+  <div><button type="submit" class="cal"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>Ara ve çal</button><button type="button" id="araKapat">Vazgeç</button></div></form>
 <div class="tuslar">
   <button id="tDur" title="Duraklat / Devam"><svg viewBox="0 0 24 24" id="iDur"><path d="M7 4l13 8-13 8z"/></svg></button>
   <button data-k="sonraki" title="Sonraki"><svg viewBox="0 0 24 24"><path d="M5 5l9 7-9 7zM15 5h3v14h-3z"/></svg></button>
   <button data-k="dur" title="Kapat"><svg viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></svg></button>
+  <button id="tAra" type="button" title="Şarkı ara"><svg viewBox="0 0 24 24"><path d="M10 3a7 7 0 0 1 5.6 11.2l5.1 5.1-1.4 1.4-5.1-5.1A7 7 0 1 1 10 3zm0 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/></svg></button>
   <button data-k="ses-" title="Sesi kıs"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9H3zM15 11h6v2h-6z"/></svg></button>
   <button data-k="ses+" title="Sesi aç"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9H3zM17 8h2v3h3v2h-3v3h-2v-3h-3v-2h3z"/></svg></button>
 </div>
@@ -94,6 +107,12 @@ document.querySelectorAll('[data-k]').forEach((b) => b.onclick = () => {
 $('tDur').onclick = (e) => { dokun(e.currentTarget); const d = durum[hedef] || {};
   if (!d.acik) return istek('cal', '/muzik/api/cal', { radyo: true }, { acik: true, duraklatildi: false, baslik: 'başlatılıyor…' });
   const dur = d.acik && !d.duraklatildi; istek('dd', '/muzik/api/komut', { komut: dur ? 'duraklat' : 'devam' }, { duraklatildi: dur }); };
+// Arama: yazılan şarkıyı/sanatçıyı YouTube'da bulup çalar (YouTube linki de olur), sonra YouTube Music benzerleriyle sürdürür
+const araAc = (ac) => { document.body.classList.toggle('arama', ac); if (ac) setTimeout(() => $('araMetin').focus(), 50); else $('araMetin').blur(); };
+$('tAra').onclick = (e) => { dokun(e.currentTarget); araAc(!document.body.classList.contains('arama')); };
+$('araKapat').onclick = (e) => { dokun(e.currentTarget); araAc(false); };
+$('araForm').onsubmit = (e) => { e.preventDefault(); const q = $('araMetin').value.trim(); if (!q) return $('araMetin').focus();
+  araAc(false); $('araMetin').value = ''; istek('cal', '/muzik/api/cal', { ara: q }, { acik: true, duraklatildi: false, baslik: '🔍 ' + q }); };
 ciz(); oku(); setInterval(() => { if (!document.hidden) oku(); }, 5000);
 </script>
 </body></html>
