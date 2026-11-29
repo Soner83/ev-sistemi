@@ -1,0 +1,206 @@
+{
+ "label": "TV Aç",
+ "info": "Oturma Odası TV (TCL) açma kartı: Wake-on-LAN + Cast. Kaynak: tv-ac\\\\",
+ "nodes": [
+  {
+   "type": "http response",
+   "name": "json",
+   "statusCode": "",
+   "headers": {},
+   "x": 640,
+   "y": 60,
+   "wires": [],
+   "id": "tvac000000000001",
+   "z": "46879371bfad03f5"
+  },
+  {
+   "type": "function",
+   "name": "TV aç",
+   "libs": [
+    {
+     "var": "tls",
+     "module": "tls"
+    },
+    {
+     "var": "http",
+     "module": "http"
+    },
+    {
+     "var": "dgram",
+     "module": "dgram"
+    },
+    {
+     "var": "fs",
+     "module": "fs"
+    }
+   ],
+   "outputs": 1,
+   "timeout": 0,
+   "x": 400,
+   "y": 60,
+   "wires": [
+    [
+     "tvac000000000001"
+    ]
+   ],
+   "func": "\nconst MAC = '04:f4:d8:19:45:d3'; // TV Wi-Fi (wlan0)\nconst IP0 = '192.168.1.110';\nconst bekle = (ms) => new Promise((r) => setTimeout(r, ms));\nfunction wol() {\n  return new Promise((ok) => {\n    const m = Buffer.from(MAC.replace(/:/g, ''), 'hex');\n    const p = Buffer.concat([Buffer.alloc(6, 0xff)].concat(Array(16).fill(m)));\n    const s = dgram.createSocket('udp4');\n    s.on('error', () => { try { s.close(); } catch (e) {} ok(false); });\n    s.bind(() => {\n      s.setBroadcast(true);\n      const hedef = [['192.168.1.255', 9], ['255.255.255.255', 9], ['192.168.1.255', 7]];\n      let kalan = hedef.length * 3;\n      for (let i = 0; i < 3; i++) for (const [a, port] of hedef) s.send(p, port, a, () => { if (--kalan === 0) { s.close(); ok(true); } });\n    });\n  });\n}\nfunction eureka(ip, ms) {\n  return new Promise((ok) => {\n    const r = http.get({ hostname: ip, port: 8008, path: '/setup/eureka_info?params=name', timeout: ms || 2500 }, (res) => {\n      let b = ''; res.setEncoding('utf8'); res.on('data', (c) => b += c);\n      res.on('end', () => { try { ok(JSON.parse(b)); } catch (e) { ok(null); } });\n    });\n    r.on('timeout', () => r.destroy()); r.on('error', () => ok(null));\n  });\n}\nconst tvMi = (e) => !!(e && /oturma/i.test(e.name || '') && /\\btv/i.test(e.name || ''));\nasync function tvIp(tara) {\n  const ip = flow.get('ip') || IP0;\n  if (!tara) { if (tvMi(await eureka(ip))) return ip; return null; }\n  let bulunan = null; const ipler = [];\n  for (let i = 2; i < 255; i++) ipler.push('192.168.1.' + i);\n  for (let p = 0; p < ipler.length && !bulunan; p += 40)\n    await Promise.all(ipler.slice(p, p + 40).map(async (x) => { if (tvMi(await eureka(x, 1500))) bulunan = x; }));\n  if (bulunan) flow.set('ip', bulunan);\n  return bulunan;\n}\nfunction varint(v) { const b = []; while (v > 127) { b.push((v & 127) | 128); v >>>= 7; } b.push(v); return Buffer.from(b); }\nfunction str(tag, s) { const v = Buffer.from(s, 'utf8'); return Buffer.concat([Buffer.from([tag]), varint(v.length), v]); }\nfunction paket(src, dst, ns, obj) {\n  const b = Buffer.concat([Buffer.from([8, 0]), str(0x12, src), str(0x1a, dst), str(0x22, ns), Buffer.from([0x28, 0]), str(0x32, JSON.stringify(obj))]);\n  const l = Buffer.alloc(4); l.writeUInt32BE(b.length); return Buffer.concat([l, b]);\n}\nconst NS = { con: 'urn:x-cast:com.google.cast.tp.connection', rcv: 'urn:x-cast:com.google.cast.receiver' };\n// Cast ile uyandır: Default Media Receiver'ı aç, açılınca kapat (TV ana ekrana döner)\nfunction castUyandir(ip) {\n  return new Promise((ok) => {\n    const S = 'sender-tvac'; let rest = Buffer.alloc(0), bitti = false, durdu = false;\n    const son = (r) => { if (bitti) return; bitti = true; clearTimeout(t); try { sock.destroy(); } catch (e) {} ok(r); };\n    const t = setTimeout(() => son({ ok: false, hata: 'zaman aşımı' }), 20000);\n    const sock = tls.connect({ host: ip, port: 8009, rejectUnauthorized: false, timeout: 6000 }, () => {\n      sock.write(paket(S, 'receiver-0', NS.con, { type: 'CONNECT' }));\n      sock.write(paket(S, 'receiver-0', NS.rcv, { type: 'LAUNCH', appId: 'CC1AD845', requestId: 1 }));\n    });\n    sock.on('timeout', () => son({ ok: false, hata: 'Cast yanıt vermedi' }));\n    sock.on('error', (e) => son({ ok: false, hata: 'Cast: ' + (e.code || e.message) }));\n    sock.on('data', (d) => {\n      rest = Buffer.concat([rest, d]);\n      while (rest.length >= 4) {\n        const L = rest.readUInt32BE(0); if (rest.length < 4 + L) break;\n        const m = rest.slice(4, 4 + L); rest = rest.slice(4 + L);\n        const i = m.indexOf('{'); if (i < 0) continue;\n        let j; try { j = JSON.parse(m.slice(i).toString('utf8')); } catch (e) { continue; }\n        if (j.type === 'PING') sock.write(paket(S, 'receiver-0', 'urn:x-cast:com.google.cast.tp.heartbeat', { type: 'PONG' }));\n        if (j.type === 'LAUNCH_ERROR') son({ ok: false, hata: 'LAUNCH_ERROR ' + (j.reason || '') });\n        const app = j.type === 'RECEIVER_STATUS' && ((j.status && j.status.applications) || []).find((a) => a.appId === 'CC1AD845');\n        if (app && !durdu) { durdu = true; setTimeout(() => sock.write(paket(S, 'receiver-0', NS.rcv, { type: 'STOP', sessionId: app.sessionId, requestId: 2 })), 1500); }\n        if (durdu && j.type === 'RECEIVER_STATUS' && !app) son({ ok: true });\n      }\n    });\n  });\n}\n\nif (flow.get('mesgul') && Date.now() - flow.get('mesgul') < 45000) { msg.payload = { ok: false, hata: 'zaten açılıyor' }; return msg; }\nflow.set('mesgul', Date.now());\nconst bas = Date.now(); let sonuc;\ntry {\n  const w = await wol();\n  let ip = await tvIp(false);\n  let c = ip ? await castUyandir(ip) : { ok: false, hata: 'TV bulunamadı' };\n  // Uykudaysa Wi-Fi uyanana kadar bekle, birkaç kez yeniden dene (gerekirse ağı tara)\n  for (let k = 0; !c.ok && k < 4; k++) {\n    await bekle(3000); if (k === 1) await wol();\n    ip = (await tvIp(false)) || (k >= 1 ? await tvIp(true) : null);\n    if (ip) c = await castUyandir(ip);\n  }\n  sonuc = { ok: c.ok, hata: c.ok ? null : c.hata, ip, wol: w, sure: Date.now() - bas };\n} catch (e) { sonuc = { ok: false, hata: String(e.message || e).slice(0, 80) }; }\nfinally { flow.set('mesgul', 0); }\nconst g = flow.get('gunluk') || []; g.unshift(Object.assign({ zaman: new Date().toISOString(), kim: msg.req && msg.req.ip }, sonuc)); flow.set('gunluk', g.slice(0, 15));\nnode.status({ fill: sonuc.ok ? 'green' : 'red', shape: 'dot', text: new Date().toLocaleTimeString('tr-TR') + ' ' + (sonuc.ok ? 'açıldı' : sonuc.hata) });\nmsg.payload = sonuc; return msg;",
+   "id": "tvac000000000002",
+   "z": "46879371bfad03f5"
+  },
+  {
+   "type": "http in",
+   "name": "POST /tvac/api/ac",
+   "url": "/tvac/api/ac",
+   "method": "post",
+   "upload": false,
+   "swaggerDoc": "",
+   "x": 160,
+   "y": 60,
+   "wires": [
+    [
+     "tvac000000000002"
+    ]
+   ],
+   "id": "tvac000000000003",
+   "z": "46879371bfad03f5"
+  },
+  {
+   "type": "http response",
+   "name": "html",
+   "statusCode": "200",
+   "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "cache-control": "no-store"
+   },
+   "x": 640,
+   "y": 120,
+   "wires": [],
+   "id": "tvac000000000004",
+   "z": "46879371bfad03f5"
+  },
+  {
+   "type": "function",
+   "name": "kart",
+   "outputs": 1,
+   "x": 400,
+   "y": 120,
+   "wires": [
+    [
+     "tvac000000000004"
+    ]
+   ],
+   "func": "msg.payload = \"<!doctype html><html lang=\\\"tr\\\"><head><meta charset=\\\"utf-8\\\">\\n<meta name=\\\"viewport\\\" content=\\\"width=device-width,initial-scale=1\\\">\\n<title>Oturma Odası TV</title>\\n<style>\\nhtml,body{margin:0;height:100%;font-family:\\\"Segoe UI\\\",Roboto,system-ui,sans-serif;color:#fff;-webkit-tap-highlight-color:transparent;user-select:none}\\nbody{background:#193E59;border-radius:14px;overflow:hidden}\\nbutton{all:unset;box-sizing:border-box;cursor:pointer;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:8px;text-align:center;transition:transform .12s}\\nbutton:active{transform:scale(.94)}\\n.ic{width:56%;max-width:76px;aspect-ratio:1;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.16);transition:background .25s,box-shadow .25s}\\n.ic svg{width:58%;height:58%}\\nb{font-size:14px;line-height:1.15}\\nsmall{font-size:12.5px;color:#f1e9f7;min-height:1.2em}\\n.calis .ic{background:#ff8a1f;box-shadow:0 0 18px rgba(255,138,31,.6);animation:nb 1s ease-in-out infinite}\\n.ok .ic{background:#2fd98c;box-shadow:0 0 18px rgba(47,217,140,.55)}\\n.hata .ic{background:#ff4d4d}\\n@keyframes nb{50%{transform:scale(.9)}}\\n@media (min-height:240px){b{font-size:17px}small{font-size:14px}}\\n</style>\\n<link rel=\\\"stylesheet\\\" href=\\\"/tema/kart.css\\\">\\n</head><body>\\n<button id=\\\"d\\\" aria-label=\\\"Oturma Odası TV'yi aç\\\">\\n  <span class=\\\"ic\\\"><svg viewBox=\\\"0 0 24 24\\\" fill=\\\"none\\\" stroke=\\\"#fff\\\" stroke-width=\\\"2\\\" stroke-linecap=\\\"round\\\" stroke-linejoin=\\\"round\\\"><rect x=\\\"2.5\\\" y=\\\"4\\\" width=\\\"19\\\" height=\\\"13\\\" rx=\\\"2\\\"/><path d=\\\"M8 21h8M12 17v4\\\"/><path d=\\\"M12 8v3.2M9.6 9.2a3 3 0 1 0 4.8 0\\\" stroke-width=\\\"1.6\\\"/></svg></span>\\n  <b>Oturma Odası TV</b><small id=\\\"y\\\">Açmak için dokun</small>\\n</button>\\n<script>\\nconst d = document.getElementById('d'), y = document.getElementById('y');\\nlet mesgul = false, sayac;\\nfunction durum(sinif, yazi) { d.className = sinif; y.textContent = yazi; }\\nd.onclick = async () => {\\n  if (mesgul) return; mesgul = true; clearTimeout(sayac);\\n  durum('calis', 'Açılıyor…');\\n  try {\\n    const r = await fetch('/tvac/api/ac', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });\\n    const j = await r.json();\\n    if (j.ok) durum('ok', 'Açıldı');\\n    else durum('hata', j.hata || 'Açılamadı');\\n  } catch (e) { durum('hata', 'Bağlantı yok'); }\\n  mesgul = false;\\n  sayac = setTimeout(() => durum('', 'Açmak için dokun'), 8000);\\n};\\n</script>\\n</body></html>\\n\";\nreturn msg;",
+   "id": "tvac000000000005",
+   "z": "46879371bfad03f5"
+  },
+  {
+   "type": "http in",
+   "name": "GET /tvac/kart",
+   "url": "/tvac/kart",
+   "method": "get",
+   "upload": false,
+   "swaggerDoc": "",
+   "x": 160,
+   "y": 120,
+   "wires": [
+    [
+     "tvac000000000005"
+    ]
+   ],
+   "id": "tvac000000000006",
+   "z": "46879371bfad03f5"
+  },
+  {
+   "type": "http response",
+   "name": "json",
+   "statusCode": "",
+   "headers": {},
+   "x": 640,
+   "y": 180,
+   "wires": [],
+   "id": "tvac000000000007",
+   "z": "46879371bfad03f5"
+  },
+  {
+   "type": "function",
+   "name": "günlük",
+   "outputs": 1,
+   "x": 400,
+   "y": 180,
+   "wires": [
+    [
+     "tvac000000000007"
+    ]
+   ],
+   "func": "msg.payload = { ip: flow.get('ip') || null, gunluk: flow.get('gunluk') || [], kart: flow.get('kart') || null }; return msg;",
+   "id": "tvac000000000008",
+   "z": "46879371bfad03f5"
+  },
+  {
+   "type": "http in",
+   "name": "GET /tvac/api/gunluk",
+   "url": "/tvac/api/gunluk",
+   "method": "get",
+   "upload": false,
+   "swaggerDoc": "",
+   "x": 160,
+   "y": 180,
+   "wires": [
+    [
+     "tvac000000000008"
+    ]
+   ],
+   "id": "tvac000000000009",
+   "z": "46879371bfad03f5"
+  },
+  {
+   "type": "function",
+   "name": "Cast kartı oluştur",
+   "libs": [
+    {
+     "var": "tls",
+     "module": "tls"
+    },
+    {
+     "var": "http",
+     "module": "http"
+    },
+    {
+     "var": "dgram",
+     "module": "dgram"
+    },
+    {
+     "var": "fs",
+     "module": "fs"
+    }
+   ],
+   "outputs": 0,
+   "x": 400,
+   "y": 240,
+   "wires": [],
+   "func": "\nconst tok = fs.readFileSync('/data/ev-paneli-token.txt', 'utf8').trim();\nconst cagir = (method, govde) => new Promise((ok, red) => {\n  const s = govde ? JSON.stringify(govde) : null;\n  const r = http.request({ hostname: '192.168.1.112', port: 80, path: '/open-api/v1/rest/ui/cards', method, timeout: 15000,\n    headers: Object.assign({ Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, s ? { 'Content-Length': Buffer.byteLength(s) } : {}) }, (res) => {\n    let b = ''; res.on('data', (d) => b += d); res.on('end', () => { try { ok(JSON.parse(b)); } catch (e) { ok({ ham: b.slice(0, 200) }); } });\n  });\n  r.on('error', red); r.on('timeout', () => r.destroy(new Error('zaman aşımı'))); if (s) r.write(s); r.end();\n});\nconst yol = '/tvac/kart', SRC = 'http://192.168.1.112:1880' + yol;\nconst liste = await cagir('GET');\nconst kartlar = (liste && liste.data && (liste.data.card_list || liste.data.cards || liste.data)) || [];\nconst k = (Array.isArray(kartlar) ? kartlar : []).find((x) => JSON.stringify(x).includes(yol + '\"'));\nif (k) { flow.set('kart', { durum: 'zaten var', id: k.id || k.card_id }); return null; }\nconst r = await cagir('POST', { label: 'OTURMA ODASI TV',\n  web_settings: { default: '1×1', dimensions: [{ size: '1×1', src: SRC }], drawer_component: { src: SRC } },\n  cast_settings: { default: '2×2', dimensions: [{ size: '2×2', src: SRC }] } });\nflow.set('kart', { durum: r && r.error === 0 ? 'oluşturuldu' : 'hata', id: r && r.data && (r.data.id || r.data.card_id), yanit: JSON.stringify(r).slice(0, 200) });\nreturn null;",
+   "id": "tvac000000000010",
+   "z": "46879371bfad03f5"
+  },
+  {
+   "type": "inject",
+   "name": "bir kez",
+   "props": [],
+   "repeat": "",
+   "crontab": "",
+   "once": true,
+   "onceDelay": "5",
+   "topic": "",
+   "x": 150,
+   "y": 240,
+   "wires": [
+    [
+     "tvac000000000010"
+    ]
+   ],
+   "id": "tvac000000000011",
+   "z": "46879371bfad03f5"
+  }
+ ],
+ "id": "46879371bfad03f5"
+}

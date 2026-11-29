@@ -1,0 +1,42 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Oturma Odası TV</title>
+<style>
+html,body{margin:0;height:100%;font-family:"Segoe UI",Roboto,system-ui,sans-serif;color:#fff;-webkit-tap-highlight-color:transparent;user-select:none}
+body{background:#193E59;border-radius:14px;overflow:hidden}
+button{all:unset;box-sizing:border-box;cursor:pointer;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:8px;text-align:center;transition:transform .12s}
+button:active{transform:scale(.94)}
+.ic{width:56%;max-width:76px;aspect-ratio:1;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.16);transition:background .25s,box-shadow .25s}
+.ic svg{width:58%;height:58%}
+b{font-size:14px;line-height:1.15}
+small{font-size:12.5px;color:#f1e9f7;min-height:1.2em}
+.calis .ic{background:#ff8a1f;box-shadow:0 0 18px rgba(255,138,31,.6);animation:nb 1s ease-in-out infinite}
+.ok .ic{background:#2fd98c;box-shadow:0 0 18px rgba(47,217,140,.55)}
+.hata .ic{background:#ff4d4d}
+@keyframes nb{50%{transform:scale(.9)}}
+@media (min-height:240px){b{font-size:17px}small{font-size:14px}}
+</style>
+<link rel="stylesheet" href="/tema/kart.css">
+</head><body>
+<button id="d" aria-label="Oturma Odası TV'yi aç">
+  <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 21h8M12 17v4"/><path d="M12 8v3.2M9.6 9.2a3 3 0 1 0 4.8 0" stroke-width="1.6"/></svg></span>
+  <b>Oturma Odası TV</b><small id="y">Açmak için dokun</small>
+</button>
+<script>
+const d = document.getElementById('d'), y = document.getElementById('y');
+let mesgul = false, sayac;
+function durum(sinif, yazi) { d.className = sinif; y.textContent = yazi; }
+d.onclick = async () => {
+  if (mesgul) return; mesgul = true; clearTimeout(sayac);
+  durum('calis', 'Açılıyor…');
+  try {
+    const r = await fetch('/tvac/api/ac', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+    const j = await r.json();
+    if (j.ok) durum('ok', 'Açıldı');
+    else durum('hata', j.hata || 'Açılamadı');
+  } catch (e) { durum('hata', 'Bağlantı yok'); }
+  mesgul = false;
+  sayac = setTimeout(() => durum('', 'Açmak için dokun'), 8000);
+};
+</script>
+</body></html>
