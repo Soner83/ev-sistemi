@@ -123,9 +123,9 @@ try {
   if (!M.bagli) { M.ipBul().then(() => M.baglan()); throw new Error('TV derin uykuda, kumandayla açın'); }
   if (islem === 'degistir') islem = M.acik ? 'kapat' : 'ac';
   if ((islem === 'ac') !== !!M.acik) {
-    M.tus(26); await M.durumBekle(3500);
+    M.tus(26); await M.durumBekle(1500);
     // Açmada ilk tuş tutmadıysa bir kez "uyan" tuşu (224; aç/kapa gibi tersine çevirmez)
-    if (islem === 'ac' && !M.acik) { M.tus(224); await M.durumBekle(3000); }
+    if (islem === 'ac' && !M.acik) { M.tus(224); await M.durumBekle(5000); }
   }
   sonuc = Object.assign({ ok: (islem === 'ac') === !!M.acik, islem, sure: Date.now() - bas }, ozet());
   if (!sonuc.ok) sonuc.hata = 'TV ' + (islem === 'ac' ? 'açılmadı' : 'kapanmadı');

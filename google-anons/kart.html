@@ -13,15 +13,15 @@ body{margin:0;height:100vh;overflow:hidden;background:var(--bg);border-radius:14
 .bas{display:flex;align-items:center;gap:10px}
 .ikon{width:36px;height:36px;border-radius:50%;background:var(--turuncu);display:flex;align-items:center;justify-content:center;flex:none;box-shadow:0 0 14px rgba(255,138,31,.45)}
 .ikon svg{width:22px;height:22px}
-.baslik{font-size:17px;font-weight:700;letter-spacing:.3px}
+.baslik{font-size:16px;font-weight:700;letter-spacing:.2px;white-space:nowrap}
 .bas{position:relative}.baslik{flex:1}
 .durum{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:2;font-size:14px;font-weight:600;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:rgba(40,30,60,.92);border-radius:10px;padding:8px 10px;pointer-events:none}
 .durum:empty{display:none}
-.ses{display:flex;align-items:center;gap:4px;flex:none}
-.ses button{font:inherit;color:#fff;border:0;border-radius:10px;background:var(--satir);width:40px;height:38px;display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;transition:transform .08s}
+.ses{display:flex;align-items:center;gap:3px;flex:none}
+.ses button{font:inherit;color:#fff;border:0;border-radius:10px;background:var(--satir);width:36px;height:38px;display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;transition:transform .08s}
 .ses button svg{width:22px;height:22px;fill:#fff}
 .ses button{gap:1px;font-size:16px;font-weight:800}.ses button .em{font-size:15px}.tel .ses button{font-size:20px}.tel .ses button .em{font-size:20px}
-.ses span{font-size:13px;min-width:30px;text-align:center;color:var(--soluk);white-space:nowrap}
+.ses span{font-size:12px;min-width:30px;text-align:center;color:var(--soluk);white-space:nowrap}
 button.bas-an{transform:scale(.92);filter:brightness(1.2)}
 .tel .ses button{width:60px;height:52px;border-radius:14px}.tel .ses button svg{width:28px;height:28px}.tel .ses span{font-size:16px;min-width:40px}
 .hedef{display:flex;gap:6px}
@@ -52,6 +52,7 @@ html.tel{background:linear-gradient(160deg,#3a2a4a 0%,#5b3f6e 35%,#2f5d82 100%) 
 .tel .yaz button{font-size:18px;padding:0 22px;border-radius:14px}
 /* küçük kart (6×2): hazır mesajlar tek satır, hedef gizli */
 @media (max-height:200px){body{padding:8px 10px;gap:6px}.hedef{display:none}.ikon{width:30px;height:30px}.ikon svg{width:16px;height:16px}.baslik{font-size:15px}.hazir{grid-template-columns:repeat(3,1fr)}.hazir button:nth-child(n+4){display:none}.hazir button{padding:5px 6px;font-size:13px}.yaz input{padding:6px 8px}}
+.sesik{width:1.4em;height:1.4em;vertical-align:-.35em;margin-right:1px;flex:none}
 </style></head>
 <body>
 <div class="bas">
@@ -66,13 +67,19 @@ html.tel{background:linear-gradient(160deg,#3a2a4a 0%,#5b3f6e 35%,#2f5d82 100%) 
 <div class="hazir" id="hazir"></div>
 <form class="yaz" id="form"><button type="button" class="haber" id="haber" title="Gazete başlıklarını oku"><svg viewBox="0 0 24 24"><path d="M4 4h13v15a1 1 0 0 0 1 1H5a1 1 0 0 1-1-1V4zm2 3v3h9V7H6zm0 5v1.5h9V12H6zm0 3.5V17h9v-1.5H6zM18 8h2v11a1 1 0 0 1-2 0V8z"/></svg>Haber</button><input id="metin" maxlength="180" placeholder="Mesaj…" autocomplete="off"><button id="gonder" type="submit">Gönder</button></form>
 <script>
+// Ses simgesi: 0 / sessiz = hoparlör + ✕; açıldıkça 1–3 dalga
+function sesIkon(v, sessiz) {
+  const d = sessiz || !v ? '<path d="M16 9.5l5 5M21 9.5l-5 5" stroke-width="2.2"/>'
+    : '<path d="M15.5 9.5a3.5 3.5 0 0 1 0 5"/>' + (v >= 34 ? '<path d="M18 7a7 7 0 0 1 0 10"/>' : '') + (v >= 67 ? '<path d="M20.5 4.5a10.5 10.5 0 0 1 0 15"/>' : '');
+  return '<svg class="sesik" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 9v6h4l5 4V5L7 9H3z" fill="currentColor" stroke="none"/>' + d + '</svg>';
+}
 const HAZIR = ['Yemek hazır', 'Sofraya buyurun', 'Kapıya bakın', 'Yukarı gelin', 'Uyku vakti', 'Çıkıyoruz', 'Yatın', 'Kalkın'];
 let hedef = 'hepsi', mesgul = false;
 const $ = (id) => document.getElementById(id);
 const durum = (t, c) => { const d = $('durum'); d.textContent = t; d.className = 'durum ' + (c || ''); };
 // Ses: seçili yere göre (Hepsi = iki hoparlör). Müzik kartıyla aynı adres.
 let ses = {}, sesKilit = 0;
-const sesYaz = () => { const v = ses[hedef]; $('sesD').textContent = v != null ? '%' + v : ''; };
+const sesYaz = () => { const v = ses[hedef]; $('sesD').innerHTML = v != null ? sesIkon(v) + '%' + v : ''; };
 async function sesOku() {
   const h = hedef;
   try { const j = await (await fetch('/muzik/api/durum?h=' + h, { cache: 'no-store' })).json(); if (Date.now() > sesKilit && h === hedef && j.durum) { ses[h] = j.durum.ses; sesYaz(); } } catch (e) {}
