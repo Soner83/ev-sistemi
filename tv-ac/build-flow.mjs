@@ -73,6 +73,8 @@ M.baglan = () => {
       if (m[2]) { M.yolla(by(2, vi(1, 622))); M.bagli = true; }
       if (m[8]) M.yolla(by(9, vi(1, (coz(m[8][0])[1] || [0])[0])));
       if (m[40]) { M.acik = (coz(m[40][0])[1] || [0])[0] === 1; M.bagli = true; M.sonDegisim = Date.now(); const b = M.bekleyen; M.bekleyen = []; b.forEach((f) => f()); }
+      // Ses seviyesi (RemoteSetVolumeLevel): 6 = en yüksek, 7 = seviye, 8 = sessiz
+      if (m[50]) { const v = coz(m[50][0]); M.ses = { seviye: (v[7] || [0])[0], max: (v[6] || [100])[0], sessiz: !!(v[8] || [0])[0] }; }
       M.durumYaz();
     }
   });
@@ -99,7 +101,7 @@ M.ipBul().then(() => M.baglan());
     initialize: KURULUM, finalize: "const M = flow.get('M'); if (M && M.kapat) M.kapat(); flow.set('M', null);",
     func: String.raw`
 const M = flow.get('M');
-const ozet = () => ({ bagli: !!(M && M.bagli), acik: M ? M.acik : null, ip: M ? M.ip : null });
+const ozet = () => ({ bagli: !!(M && M.bagli), acik: M ? M.acik : null, ip: M ? M.ip : null, ses: M ? M.ses || null : null });
 if (!M) { msg.payload = { ok: false, hata: 'hazır değil' }; return msg; }
 if (msg.req.method === 'GET') { msg.payload = ozet(); return msg; }
 const b = msg.payload || {};
@@ -107,7 +109,7 @@ const b = msg.payload || {};
 const SES = { 'ses+': 24, 'ses-': 25, sessiz: 164 };
 if (SES[b.islem]) {
   msg.payload = M.bagli && M.acik ? Object.assign({ ok: true, islem: b.islem }, ozet()) : Object.assign({ ok: false, islem: b.islem, hata: M.bagli ? 'TV kapalı' : 'TV bağlantısı yok' }, ozet());
-  if (msg.payload.ok) M.tus(SES[b.islem]);
+  if (msg.payload.ok) { M.tus(SES[b.islem]); await new Promise((ok) => setTimeout(ok, 350)); msg.payload.ses = M.ses || null; }
   return msg;
 }
 let islem = ['ac', 'kapat', 'degistir'].includes(b.islem) ? b.islem : 'ac';

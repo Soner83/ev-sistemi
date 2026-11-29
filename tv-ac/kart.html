@@ -3,18 +3,12 @@
 <title>Oturma Odası TV</title>
 <style>
 html,body{margin:0;height:100%;font-family:"Segoe UI",Roboto,system-ui,sans-serif;color:#fff;-webkit-tap-highlight-color:transparent;user-select:none}
-body{background:#193E59;border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+body{background:#193E59;border-radius:14px;overflow:hidden;display:flex;flex-direction:column;box-sizing:border-box}
 #d{all:unset;box-sizing:border-box;cursor:pointer;width:100%;flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 8px 4px;text-align:center;transition:transform .12s}
-#d:active{transform:scale(.94)}
-.ses{display:flex;gap:6px;padding:0 8px 8px;flex:none}
-.ses button{all:unset;box-sizing:border-box;cursor:pointer;flex:1;height:34px;border-radius:10px;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;transition:transform .08s}
-.ses button svg{width:22px;height:22px;fill:#fff}
-.ses button.bas-an{transform:scale(.9);filter:brightness(1.25)}
-body.tvkapali .ses button{opacity:.45}
-@media (min-height:240px){.ses button{height:44px}.ses button svg{width:28px;height:28px}}
+#d:active{transform:scale(.96)}
 .ic{height:52%;max-height:76px;aspect-ratio:1;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.16);transition:background .25s,box-shadow .25s}
 .ic svg{width:58%;height:58%}
-b{font-size:13px;line-height:1.1;white-space:nowrap}
+#d b{font-size:13px;line-height:1.1;white-space:nowrap}
 small{font-size:12.5px;color:#f1e9f7;min-height:1.2em;font-weight:600;letter-spacing:.3px}
 .acik .ic{background:#2fd98c;box-shadow:0 0 18px rgba(47,217,140,.55)}
 .acik small{color:#7dffc0}
@@ -23,30 +17,57 @@ small{font-size:12.5px;color:#f1e9f7;min-height:1.2em;font-weight:600;letter-spa
 .bekle .ic{background:#ff8a1f;box-shadow:0 0 18px rgba(255,138,31,.6);animation:nb 1s ease-in-out infinite}
 .hata .ic{background:#ff4d4d}
 @keyframes nb{50%{transform:scale(.9)}}
-@media (min-height:240px){b{font-size:17px}small{font-size:14px}}
+.yz{display:flex;flex-direction:column;align-items:center;gap:2px}
+/* ses satırı: [🔉 −] seviye [🔊 +] */
+.ses{display:flex;align-items:center;gap:6px;padding:0 8px 8px;flex:none}
+.ses button{all:unset;box-sizing:border-box;cursor:pointer;flex:1;height:34px;border-radius:10px;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;gap:2px;font-size:15px;font-weight:800;transition:transform .08s}
+.ses button .em{font-size:15px}
+.ses button.bas-an{transform:scale(.9);filter:brightness(1.25)}
+.ses .sv{min-width:34px;font-size:13px;text-align:center;font-weight:800}
+body.tvkapali .ses button{opacity:.45}
+/* geniş kart (6×2): solda aç/kapa, sağda ses */
+@media (min-width:300px){
+  body{flex-direction:row;align-items:stretch;padding:10px;gap:10px}
+  #d{flex:none;width:48%;flex-direction:row;justify-content:flex-start;gap:10px;padding:6px 8px;border-radius:12px;background:rgba(255,255,255,.1)}
+  .ic{width:auto;height:66%;max-height:84px}
+  #d b{font-size:15px;text-align:left;white-space:normal}
+  #d small{font-size:16px;letter-spacing:.6px}
+  .yz{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+  .ses{flex:1;padding:0;gap:8px;align-self:center;height:72%;max-height:90px}
+  .ses button{height:100%;flex:1;border-radius:12px;font-size:22px;gap:3px}
+  .ses button .em{font-size:24px}
+  .ses .sv{flex:1;font-size:26px;background:rgba(255,255,255,.14);border-radius:12px;height:100%;display:flex;align-items:center;justify-content:center}
+  .ses .sv.sessiz{font-size:17px;color:#ffb3b3}
+}
 </style>
 <link rel="stylesheet" href="/tema/kart.css">
 </head><body>
 <button id="d" aria-label="Oturma Odası TV aç / kapat">
   <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 21h8M12 17v4"/><path d="M12 8v3.2M9.6 9.2a3 3 0 1 0 4.8 0" stroke-width="1.6"/></svg></span>
-  <b>Oturma Odası TV</b><small id="y">…</small>
+  <span class="yz"><b>Oturma Odası TV</b><small id="y">…</small></span>
 </button>
 <div class="ses">
-  <button data-s="ses-" aria-label="TV sesini kıs"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9H3zM15 11h6v2h-6z"/></svg></button>
-  <button data-s="ses+" aria-label="TV sesini aç"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9H3zM17 8h2v3h3v2h-3v3h-2v-3h-3v-2h3z"/></svg></button>
+  <button data-s="ses-" aria-label="TV sesini kıs"><span class="em">🔉</span>−</button>
+  <div class="sv" id="sv"></div>
+  <button data-s="ses+" aria-label="TV sesini aç"><span class="em">🔊</span>+</button>
 </div>
 <script>
-const d = document.getElementById('d'), y = document.getElementById('y');
-let acik = null, mesgulBitis = 0, hataBitis = 0;
+const d = document.getElementById('d'), y = document.getElementById('y'), sv = document.getElementById('sv');
+let acik = null, mesgulBitis = 0, hataBitis = 0, ses = null, sesKilit = 0;
 function ciz(sinif, yazi) { d.className = sinif; y.textContent = yazi; document.body.classList.toggle('tvkapali', acik !== true); }
+function sesCiz() {
+  if (!ses) { sv.textContent = '%–'; sv.className = 'sv'; return; }
+  sv.className = 'sv' + (ses.sessiz ? ' sessiz' : '');
+  sv.textContent = ses.sessiz ? 'Sessiz' : '%' + Math.round(ses.seviye * 100 / (ses.max || 100));
+}
 function goster() {
   if (Date.now() < mesgulBitis) return;
   if (Date.now() < hataBitis) return;
   if (acik === null) ciz('', 'Bağlanıyor…');
-  else ciz(acik ? 'acik' : 'kapali',acik ? 'AÇIK' : 'KAPALI');
+  else ciz(acik ? 'acik' : 'kapali', acik ? 'AÇIK' : 'KAPALI');
 }
 async function yokla() {
-  try { const j = await (await fetch('/tvac/api/durum', { cache: 'no-store' })).json(); acik = j.bagli ? !!j.acik : (j.acik === null ? null : false); }
+  try { const j = await (await fetch('/tvac/api/durum', { cache: 'no-store' })).json(); acik = j.bagli ? !!j.acik : (j.acik === null ? null : false); if (Date.now() > sesKilit && j.ses) { ses = j.ses; sesCiz(); } }
   catch (e) {}
   goster();
 }
@@ -63,14 +84,17 @@ d.onclick = async () => {
   } catch (e) { mesgulBitis = 0; ciz('hata', 'Bağlantı yok'); hataBitis = Date.now() + 5000; }
   goster();
 };
-// Ses −/+: dokununca anında küçülür, tuş TV'ye gider (TV kapalıysa kısa uyarı)
+// Ses −/+: dokununca anında küçülür ve seviye önceden güncellenir; TV'nin bildirdiği değer arkadan gelir
 document.querySelectorAll('[data-s]').forEach((b) => b.onclick = async () => {
   b.classList.add('bas-an'); setTimeout(() => b.classList.remove('bas-an'), 150);
+  if (acik && ses) { const adim = Math.max(1, Math.round((ses.max || 100) / 100)); ses = Object.assign({}, ses, { sessiz: false, seviye: Math.max(0, Math.min(ses.max || 100, ses.seviye + (b.dataset.s === 'ses+' ? adim : -adim))) }); sesCiz(); }
+  sesKilit = Date.now() + 2500;
   try {
     const j = await (await fetch('/tvac/api/ac', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ islem: b.dataset.s }) })).json();
     if (!j.ok) { ciz('hata', j.hata || 'Olmadı'); hataBitis = Date.now() + 3000; }
+    else if (j.ses) { ses = j.ses; sesCiz(); }
   } catch (e) { ciz('hata', 'Bağlantı yok'); hataBitis = Date.now() + 3000; }
 });
-yokla(); setInterval(yokla, 3000);
+sesCiz(); yokla(); setInterval(yokla, 3000);
 </script>
 </body></html>
