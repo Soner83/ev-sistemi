@@ -116,12 +116,17 @@ let islem = ['ac', 'kapat', 'degistir'].includes(b.islem) ? b.islem : 'ac';
 const bas = Date.now(); let sonuc;
 try {
   if (!M.bagli) {
+    // TV derin uykuda olabilir (Wi-Fi kapalı): uyandırmayı dene, en çok ~7 sn bekle
     await M.wol();
-    for (let k = 0; k < 10 && !M.bagli; k++) { if (!M.sock) { await M.ipBul(); M.baglan(); } await new Promise((r) => setTimeout(r, 1500)); if (k === 4) await M.wol(); }
+    for (let k = 0; k < 7 && !M.bagli; k++) { if (!M.sock) M.baglan(); await new Promise((r) => setTimeout(r, 1000)); if (k === 3) await M.wol(); }
   }
-  if (!M.bagli) throw new Error('TV bağlantısı yok');
+  if (!M.bagli) { M.ipBul().then(() => M.baglan()); throw new Error('TV derin uykuda, kumandayla açın'); }
   if (islem === 'degistir') islem = M.acik ? 'kapat' : 'ac';
-  if ((islem === 'ac') !== !!M.acik) { M.tus(26); await M.durumBekle(6000); }
+  if ((islem === 'ac') !== !!M.acik) {
+    M.tus(26); await M.durumBekle(3500);
+    // Açmada ilk tuş tutmadıysa bir kez "uyan" tuşu (224; aç/kapa gibi tersine çevirmez)
+    if (islem === 'ac' && !M.acik) { M.tus(224); await M.durumBekle(3000); }
+  }
   sonuc = Object.assign({ ok: (islem === 'ac') === !!M.acik, islem, sure: Date.now() - bas }, ozet());
   if (!sonuc.ok) sonuc.hata = 'TV ' + (islem === 'ac' ? 'açılmadı' : 'kapanmadı');
 } catch (e) { sonuc = Object.assign({ ok: false, islem, hata: String(e.message || e).slice(0, 80) }, ozet()); }

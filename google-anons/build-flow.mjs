@@ -311,9 +311,20 @@ async function katKomut(k, komut, deger) {
     if (yeni == null) throw new Error('çalan şarkı yok');
     return { konum: Math.round(yeni) };
   }
+  if (komut === 'onceki') {
+    let oldu = false;
+    await medya(ip, async (c, a, m) => {
+      c.yaz(a.transportId, NS2.med, { type: 'QUEUE_UPDATE', mediaSessionId: m.mediaSessionId, jump: -1, requestId: 8 });
+      const x = await c.bekle((x) => x.ns === NS2.med && x.data && /MEDIA_STATUS|INVALID|ERROR/.test(x.data.type), 6000).catch(() => null);
+      oldu = !!(x && x.data.type === 'MEDIA_STATUS');
+    });
+    if (!oldu) throw new Error('önceki şarkıya geçilemedi');
+    const c = flow.get('calan_' + k); if (c) { c.baslik = 'Önceki şarkı'; c.duraklatildi = false; flow.set('calan_' + k, c); }
+    return {};
+  }
   if (['duraklat', 'devam', 'sonraki'].includes(komut)) {
-    await loungeYolla(k, { req0__sc: komut === 'duraklat' ? 'pause' : komut === 'devam' ? 'play' : 'next' });
-    const c = flow.get('calan_' + k); if (c) { c.duraklatildi = komut === 'duraklat'; if (komut === 'sonraki') c.baslik = 'Sıradaki şarkı'; flow.set('calan_' + k, c); }
+    await loungeYolla(k, { req0__sc: komut === 'duraklat' ? 'pause' : komut === 'devam' ? 'play' : komut === 'onceki' ? 'previous' : 'next' });
+    const c = flow.get('calan_' + k); if (c) { c.duraklatildi = komut === 'duraklat'; if (komut === 'sonraki' || komut === 'onceki') c.baslik = komut === 'onceki' ? 'Önceki şarkı' : 'Sıradaki şarkı'; flow.set('calan_' + k, c); }
     return {};
   }
   throw new Error('bilinmeyen komut');
@@ -436,10 +447,10 @@ return msg;` });
 if (!yerelMi(msg)) { msg.statusCode = 403; msg.payload = { ok: false, hata: 'izin yok' }; return msg; }
 const b = msg.payload || {}; const komut = String(b.komut || '');
 try {
-  if (!['ses+', 'ses-', 'dur', 'duraklat', 'devam', 'sonraki', 'ileri', 'geri', 'konum'].includes(komut)) { msg.statusCode = 400; msg.payload = { ok: false, hata: 'bilinmeyen komut' }; return msg; }
+  if (!['ses+', 'ses-', 'dur', 'duraklat', 'devam', 'sonraki', 'onceki', 'ileri', 'geri', 'konum'].includes(komut)) { msg.statusCode = 400; msg.payload = { ok: false, hata: 'bilinmeyen komut' }; return msg; }
   // "hepsi": duraklat/devam/sonraki yalnız çalan hoparlörlere
   let ks = katlar(b.hedef);
-  if (ks.length > 1 && ['duraklat', 'devam', 'sonraki', 'ileri', 'geri', 'konum'].includes(komut)) { const c = ks.filter((k) => flow.get('lounge_' + k)); if (c.length) ks = c; }
+  if (ks.length > 1 && ['duraklat', 'devam', 'sonraki', 'onceki', 'ileri', 'geri', 'konum'].includes(komut)) { const c = ks.filter((k) => flow.get('lounge_' + k)); if (c.length) ks = c; }
   const s = await hepsinde(ks, (k) => katKomut(k, komut, b.deger));
   const ses = s.sonuc.find((x) => x.ses != null);
   msg.payload = Object.assign(s, ses ? { ses: ses.ses } : {});
