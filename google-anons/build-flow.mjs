@@ -176,7 +176,7 @@ msg.headers = { 'content-type': 'application/json', 'cache-control': 'no-store' 
 // ---- Müzik: YouTube arama + YouTube Music (Cast 2DB7CC49) + YouTube lounge (MDX) ile çalma ----
 const MUZIK = COMMON + String.raw`
 const YTM = '2DB7CC49';
-const NS2 = Object.assign({ mdx: 'urn:x-cast:com.google.youtube.mdx' }, NS);
+const NS2 = Object.assign({ mdx: 'urn:x-cast:com.google.youtube.mdx', med: 'urn:x-cast:com.google.cast.media' }, NS);
 function hreq(method, url, govde, basliklar, ms) {
   return new Promise((ok, red) => {
     const u = new URL(url); const h = Object.assign({ 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36', 'Accept-Language': 'tr-TR,tr;q=0.9', Cookie: 'SOCS=CAI; CONSENT=YES+' }, basliklar || {});
@@ -218,6 +218,29 @@ function castBag(ip) {
 }
 const rs = (m) => m.data && m.data.type === 'RECEIVER_STATUS';
 async function alici(ip) { const c = await castBag(ip); try { c.yaz('receiver-0', NS2.rcv, { type: 'GET_STATUS', requestId: 1 }); return (await c.bekle(rs, 8000)).data.status; } finally { c.kapat(); } }
+// Çalan şarkının Cast medya durumu: konum, süre, ad, sanatçı (YouTube Music alıcısı media ad alanını destekliyor)
+async function medya(ip, f) {
+  const c = await castBag(ip);
+  try {
+    c.yaz('receiver-0', NS2.rcv, { type: 'GET_STATUS', requestId: 1 });
+    const st = (await c.bekle(rs, 8000)).data.status;
+    const a = (st.applications || []).find((x) => x.appId === YTM && x.transportId);
+    if (!a) return { st, m: null };
+    c.yaz(a.transportId, NS2.con, { type: 'CONNECT' });
+    c.yaz(a.transportId, NS2.med, { type: 'GET_STATUS', requestId: 2 });
+    const ms = await c.bekle((m) => m.ns === NS2.med && m.data && m.data.type === 'MEDIA_STATUS', 6000).catch(() => null);
+    const m = ms && (ms.data.status || [])[0] || null;
+    if (m && f) await f(c, a, m);
+    return { st, m };
+  } finally { c.kapat(); }
+}
+// "Sanatçı - Şarkı (Official Video)" → { sanatci, sarki }; yoksa sanatçı = alt başlık (kanal)
+function adAyir(t, alt) {
+  const tem = (s) => String(s || '').replace(/\s*[(\[][^)\]]*(official|video|lyric|audio|klip|clip|hd|4k|remaster|söz)[^)\]]*[)\]]/gi, '').replace(/\s*[-|]\s*$/, '').trim();
+  const p = String(t || '').split(/\s+[-–—]\s+/);
+  if (p.length >= 2) return { sanatci: tem(p[0]), sarki: tem(p.slice(1).join(' - ')) || tem(t) };
+  return { sanatci: String(alt || '').replace(/\s*-\s*Topic$/i, '').trim(), sarki: tem(t) };
+}
 async function screenAl(ip) {
   const c = await castBag(ip);
   try {
@@ -264,7 +287,7 @@ async function katCal(k, v) {
   await loungeYolla(k, { req0__sc: 'setPlaylist', req0_videoId: v.id, req0_currentTime: 0, req0_currentIndex: -1, req0_audioOnly: 'false', req0_params: '', req0_playerParams: '', req0_listId: '', req0_prioritizeMobileSenderPlaybackStateOnConnection: 'true' });
   flow.set('calan_' + k, { baslik: v.baslik, id: v.id, zaman: Date.now(), duraklatildi: false });
 }
-async function katKomut(k, komut) {
+async function katKomut(k, komut, deger) {
   const ip = await hoparlorIp(k);
   if (komut === 'ses+' || komut === 'ses-') {
     const st = await alici(ip); const l = Math.max(0, Math.min(1, Math.round(((st.volume && st.volume.level) || 0) * 20 + (komut === 'ses+' ? 1 : -1)) / 20));
@@ -275,6 +298,18 @@ async function katKomut(k, komut) {
     const st = await alici(ip); const a = (st.applications || []).find((x) => !x.isIdleScreen);
     if (a) { const c = await castBag(ip); try { c.yaz('receiver-0', NS2.rcv, { type: 'STOP', sessionId: a.sessionId, requestId: 6 }); await c.bekle(rs, 6000); } finally { c.kapat(); } }
     flow.set('calan_' + k, null); flow.set('lounge_' + k, null); return {};
+  }
+  if (komut === 'ileri' || komut === 'geri' || komut === 'konum') {
+    let yeni = null;
+    await medya(ip, async (c, a, m) => {
+      const sure = (m.media && m.media.duration) || 0;
+      yeni = komut === 'konum' ? Number(deger) : (m.currentTime || 0) + (komut === 'ileri' ? 10 : -10);
+      yeni = Math.max(0, Math.min(sure ? sure - 1 : yeni, yeni || 0));
+      c.yaz(a.transportId, NS2.med, { type: 'SEEK', mediaSessionId: m.mediaSessionId, currentTime: yeni, requestId: 7 });
+      await c.bekle((x) => x.ns === NS2.med && x.data && x.data.type === 'MEDIA_STATUS', 6000).catch(() => null);
+    });
+    if (yeni == null) throw new Error('çalan şarkı yok');
+    return { konum: Math.round(yeni) };
   }
   if (['duraklat', 'devam', 'sonraki'].includes(komut)) {
     await loungeYolla(k, { req0__sc: komut === 'duraklat' ? 'pause' : komut === 'devam' ? 'play' : 'next' });
@@ -401,11 +436,11 @@ return msg;` });
 if (!yerelMi(msg)) { msg.statusCode = 403; msg.payload = { ok: false, hata: 'izin yok' }; return msg; }
 const b = msg.payload || {}; const komut = String(b.komut || '');
 try {
-  if (!['ses+', 'ses-', 'dur', 'duraklat', 'devam', 'sonraki'].includes(komut)) { msg.statusCode = 400; msg.payload = { ok: false, hata: 'bilinmeyen komut' }; return msg; }
+  if (!['ses+', 'ses-', 'dur', 'duraklat', 'devam', 'sonraki', 'ileri', 'geri', 'konum'].includes(komut)) { msg.statusCode = 400; msg.payload = { ok: false, hata: 'bilinmeyen komut' }; return msg; }
   // "hepsi": duraklat/devam/sonraki yalnız çalan hoparlörlere
   let ks = katlar(b.hedef);
-  if (ks.length > 1 && ['duraklat', 'devam', 'sonraki'].includes(komut)) { const c = ks.filter((k) => flow.get('lounge_' + k)); if (c.length) ks = c; }
-  const s = await hepsinde(ks, (k) => katKomut(k, komut));
+  if (ks.length > 1 && ['duraklat', 'devam', 'sonraki', 'ileri', 'geri', 'konum'].includes(komut)) { const c = ks.filter((k) => flow.get('lounge_' + k)); if (c.length) ks = c; }
+  const s = await hepsinde(ks, (k) => katKomut(k, komut, b.deger));
   const ses = s.sonuc.find((x) => x.ses != null);
   msg.payload = Object.assign(s, ses ? { ses: ses.ses } : {});
 } catch (e) { msg.payload = { ok: false, hata: String(e.message || e).slice(0, 80) }; }
@@ -418,7 +453,7 @@ return msg;` });
 async function katDurum(k) {
   const d = { kat: k };
   try {
-    const ip = await hoparlorIp(k); const st = await alici(ip);
+    const ip = await hoparlorIp(k); const { st, m } = await medya(ip);
     const a = (st.applications || []).find((x) => !x.isIdleScreen);
     d.ses = st.volume ? Math.round(st.volume.level * 100) : null;
     d.uygulama = a ? a.displayName : null;
@@ -426,6 +461,13 @@ async function katDurum(k) {
     d.acik = !!(a && a.appId === YTM);
     if (!d.acik && c) flow.set('calan_' + k, null);
     if (d.acik && c) { d.baslik = c.baslik; d.duraklatildi = !!c.duraklatildi; }
+    if (d.acik && m) {
+      const md = (m.media && m.media.metadata) || {};
+      if (md.title) { d.baslik = md.title; Object.assign(d, adAyir(md.title, md.subtitle)); }
+      d.konum = Math.round(m.currentTime || 0); d.sure = Math.round((m.media && m.media.duration) || 0);
+      d.duraklatildi = m.playerState === 'PAUSED';
+      d.resim = md.images && md.images.length ? md.images[md.images.length - 1].url : null;
+    }
   } catch (e) { d.hata = String(e.message || e).slice(0, 60); }
   return d;
 }

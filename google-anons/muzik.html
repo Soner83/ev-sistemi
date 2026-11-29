@@ -37,6 +37,21 @@ body.ariyor .arama{display:flex}body.ariyor .hedef{display:none}
 .tel .araTus{width:84px;border-radius:24px}.tel .araTus svg{width:40px;height:40px}
 .tel .arama input{font-size:18px;padding:16px 14px;border-radius:14px}.tel .arama button{font-size:18px;padding:0 20px;border-radius:14px}
 .ok{color:var(--yesil)}.hata{color:#ffd0d0}
+/* çalan parça: ad, sanatçı, ilerleme çubuğu, ±10 sn */
+.parca{flex:1;min-width:0;display:none;flex-direction:column;justify-content:center;gap:5px;background:rgba(201,61,82,.55);border-radius:12px;padding:8px 10px}
+body.caliyor .parca{display:flex}body.caliyor .buyuk{display:none}
+.sarki{font-size:16px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.15}
+.sanatci{font-size:13px;color:var(--soluk);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ilerle{display:flex;align-items:center;gap:6px;margin-top:2px}
+.ilerle button{flex:none;width:40px;height:30px;padding:0;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.2);font-size:11px;font-weight:800;gap:1px}
+.ilerle button svg{width:16px;height:16px;fill:#fff}
+.cubuk{flex:1;height:30px;display:flex;align-items:center;cursor:pointer;touch-action:none}
+.cubuk i{display:block;width:100%;height:6px;border-radius:3px;background:rgba(255,255,255,.28);position:relative}
+.cubuk b{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:#fff;width:0}
+.cubuk b::after{content:"";position:absolute;right:-7px;top:-4px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.zaman{display:flex;justify-content:space-between;font-size:11.5px;color:var(--soluk);padding:0 46px;margin-top:-4px;font-variant-numeric:tabular-nums}
+.tel .parca{border-radius:24px;padding:16px 18px;gap:8px}.tel .sarki{font-size:22px}.tel .sanatci{font-size:17px}
+.tel .ilerle button{width:56px;height:44px;font-size:13px;border-radius:12px}.tel .ilerle button svg{width:22px;height:22px}.tel .cubuk{height:44px}.tel .zaman{font-size:14px;padding:0 62px}
 /* telefon (/muzik) */
 html.tel{background:linear-gradient(160deg,#3a2a4a 0%,#5b3f6e 35%,#2f5d82 100%) fixed;min-height:100%}
 .tel body{height:100vh;height:100dvh;border-radius:0;box-shadow:none;background:transparent;padding:calc(18px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));gap:18px}
@@ -53,7 +68,9 @@ html.tel{background:linear-gradient(160deg,#3a2a4a 0%,#5b3f6e 35%,#2f5d82 100%) 
 </div>
 <div class="hedef" id="hedef"><button data-h="hepsi" class="sec">Hepsi</button><button data-h="ust">Üst Kat</button><button data-h="alt">Alt Kat</button></div>
 <form class="arama" id="aramaF"><input id="araMetin" maxlength="120" placeholder="Şarkı ya da sanatçı…" autocomplete="off" enterkeyhint="search"><button type="submit">Çal</button></form>
-<div class="calSatir"><button class="buyuk" id="buyuk"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg><span id="buyukYazi">YouTube Music çal</span></button><button class="araTus" id="araTus" type="button" title="Şarkı ara"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></button></div>
+<div class="calSatir"><div class="parca" id="parca"><div class="sarki" id="sarki"></div><div class="sanatci" id="sanatci"></div>
+  <div class="ilerle"><button type="button" data-k="geri" title="10 sn geri"><svg viewBox="0 0 24 24"><path d="M11 6v12L2.5 12zM21 6v12l-8.5-6z"/></svg>10</button><div class="cubuk" id="cubuk"><i><b id="dolu"></b></i></div><button type="button" data-k="ileri" title="10 sn ileri">10<svg viewBox="0 0 24 24"><path d="M13 6v12l8.5-6zM3 6v12l8.5-6z"/></svg></button></div>
+  <div class="zaman"><span id="zA">0:00</span><span id="zB">0:00</span></div></div><button class="buyuk" id="buyuk"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg><span id="buyukYazi">YouTube Music çal</span></button><button class="araTus" id="araTus" type="button" title="Şarkı ara"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></button></div>
 <div class="tuslar">
   <button id="tDur" title="Duraklat / Devam"><svg viewBox="0 0 24 24" id="iDur"><path d="M7 4l13 8-13 8z"/></svg></button>
   <button data-k="sonraki" title="Sonraki"><svg viewBox="0 0 24 24"><path d="M5 5l9 7-9 7zM15 5h3v14h-3z"/></svg></button>
@@ -71,15 +88,28 @@ function ciz() {
   const d = durum[hedef] || {};
   const ad = $('ad');
   if (mesaj && Date.now() - mesajZaman < 6000) { ad.textContent = mesaj; ad.className = 'calan ' + mesajSinif; }
-  else { ad.className = 'calan'; ad.textContent = d.acik ? (d.duraklatildi ? '⏸ ' : '▶ ') + (d.baslik || 'çalıyor') : (d.ses != null ? '🔊 %' + d.ses : ''); }
+  else { ad.className = 'calan'; ad.textContent = d.ses != null ? '🔊 %' + d.ses : ''; }
+  document.body.classList.toggle('caliyor', !!d.acik);
+  $('sarki').textContent = d.sarki || d.baslik || 'çalıyor…';
+  $('sanatci').textContent = d.sanatci || '';
+  cubukCiz();
   $('buyuk').classList.toggle('caliyor', !!d.acik);
   $('buyukYazi').textContent = d.acik ? 'Başka şarkılar' : 'YouTube Music çal';
   $('iDur').innerHTML = d.acik && !d.duraklatildi ? IKON_DUR : IKON_CAL;
 }
+// İlerleme: sunucudan gelen konum + geçen süre (çalıyorsa); her saniye
+const sn = (x) => { x = Math.max(0, Math.round(x || 0)); return Math.floor(x / 60) + ':' + String(x % 60).padStart(2, '0'); };
+function simdiKonum(d) { if (d.konum == null) return 0; return Math.min(d.sure || 1e9, d.konum + (d.acik && !d.duraklatildi && d._t ? (Date.now() - d._t) / 1000 : 0)); }
+function cubukCiz() {
+  const d = durum[hedef] || {}; const k = simdiKonum(d), s = d.sure || 0;
+  $('dolu').style.width = (s ? Math.min(100, k * 100 / s) : 0) + '%';
+  $('zA').textContent = sn(k); $('zB').textContent = s ? sn(s) : '–:––';
+}
+setInterval(() => { if (!document.hidden && document.body.classList.contains('caliyor')) cubukCiz(); }, 1000);
 const bildir = (t, c) => { mesaj = t; mesajSinif = c || ''; mesajZaman = Date.now(); ciz(); };
 async function oku() {
   const h = hedef;
-  try { const j = await (await fetch('/muzik/api/durum?h=' + h, { cache: 'no-store' })).json(); if (Date.now() > kilit && h === hedef) { durum[h] = j.durum || {}; ciz(); } } catch (e) {}
+  try { const j = await (await fetch('/muzik/api/durum?h=' + h, { cache: 'no-store' })).json(); if (Date.now() > kilit && h === hedef) { durum[h] = Object.assign(j.durum || {}, { _t: Date.now() }); ciz(); } } catch (e) {}
 }
 // Dokununca hemen görünür tepki; istek arka planda gider (düğmeler kilitlenmez)
 function dokun(b) { b.classList.add('bas-an'); setTimeout(() => b.classList.remove('bas-an'), 160); }
@@ -100,9 +130,14 @@ $('buyuk').onclick = (e) => { dokun(e.currentTarget); istek('cal', '/muzik/api/c
 document.querySelectorAll('#hedef button').forEach((b) => b.onclick = () => { dokun(b); hedef = b.dataset.h; kilit = 0; try { localStorage.setItem('muzikHedef2', hedef); } catch (e) {} ciz(); oku(); });
 document.querySelectorAll('[data-k]').forEach((b) => b.onclick = () => {
   dokun(b); const k = b.dataset.k; const d = durum[hedef] || {};
-  const onceden = k === 'dur' ? { acik: false, baslik: '' } : k === 'sonraki' ? { baslik: 'sıradaki şarkı…', duraklatildi: false } : k === 'ses+' ? { ses: Math.min(100, (d.ses || 0) + 5) } : { ses: Math.max(0, (d.ses || 0) - 5) };
+  const konumOn = (x) => ({ konum: Math.max(0, simdiKonum(d) + x), _t: Date.now() });
+  const onceden = k === 'ileri' ? konumOn(10) : k === 'geri' ? konumOn(-10) : k === 'dur' ? { acik: false, baslik: '' } : k === 'sonraki' ? { baslik: 'sıradaki şarkı…', sarki: 'sıradaki şarkı…', sanatci: '', konum: 0, sure: 0, _t: Date.now(), duraklatildi: false } : k === 'ses+' ? { ses: Math.min(100, (d.ses || 0) + 5) } : { ses: Math.max(0, (d.ses || 0) - 5) };
   istek(k, '/muzik/api/komut', { komut: k }, onceden);
 });
+// Çubuğa dokun: o noktaya sar
+$('cubuk').onclick = (e) => { const d = durum[hedef] || {}; if (!d.sure) return;
+  const r = $('cubuk').getBoundingClientRect(); const k = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * d.sure;
+  istek('konum', '/muzik/api/komut', { komut: 'konum', deger: Math.round(k) }, { konum: k, _t: Date.now() }); };
 $('tDur').onclick = (e) => { dokun(e.currentTarget); const d = durum[hedef] || {};
   if (!d.acik) return istek('cal', '/muzik/api/cal', { radyo: true }, { acik: true, duraklatildi: false, baslik: 'başlatılıyor…' });
   const dur = d.acik && !d.duraklatildi; istek('dd', '/muzik/api/komut', { komut: dur ? 'duraklat' : 'devam' }, { duraklatildi: dur }); };
