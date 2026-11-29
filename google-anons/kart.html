@@ -14,13 +14,15 @@ body{margin:0;height:100vh;overflow:hidden;background:var(--bg);border-radius:14
 .ikon{width:36px;height:36px;border-radius:50%;background:var(--turuncu);display:flex;align-items:center;justify-content:center;flex:none;box-shadow:0 0 14px rgba(255,138,31,.45)}
 .ikon svg{width:22px;height:22px}
 .baslik{font-size:17px;font-weight:700;letter-spacing:.3px}
-.durum{font-size:13px;color:var(--soluk);flex:1;min-width:0;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bas{position:relative}.baslik{flex:1}
+.durum{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:2;font-size:14px;font-weight:600;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:rgba(40,30,60,.92);border-radius:10px;padding:8px 10px;pointer-events:none}
+.durum:empty{display:none}
 .ses{display:flex;align-items:center;gap:4px;flex:none}
-.ses button{font:inherit;color:#fff;border:0;border-radius:9px;background:var(--satir);width:34px;height:32px;display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;transition:transform .08s}
-.ses button svg{width:20px;height:20px;fill:#fff}
+.ses button{font:inherit;color:#fff;border:0;border-radius:10px;background:var(--satir);width:44px;height:38px;display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;transition:transform .08s}
+.ses button svg{width:22px;height:22px;fill:#fff}
 .ses span{font-size:13px;min-width:30px;text-align:center;color:var(--soluk)}
 button.bas-an{transform:scale(.92);filter:brightness(1.2)}
-.tel .ses button{width:46px;height:42px;border-radius:12px}.tel .ses span{font-size:16px;min-width:40px}
+.tel .ses button{width:60px;height:52px;border-radius:14px}.tel .ses button svg{width:28px;height:28px}.tel .ses span{font-size:16px;min-width:40px}
 .hedef{display:flex;gap:6px}
 .hedef button,.hazir button{font:inherit;color:#fff;border:0;border-radius:10px;background:var(--satir);padding:8px 10px;font-size:14px;cursor:pointer}
 .hedef button{flex:1;font-weight:600}

@@ -72,13 +72,13 @@ body.tek .m b{white-space:pre-line;font-size:14px;line-height:1.15}
   .pan svg.cz{grid-column:2;grid-row:1/span 4;height:100%;margin:0;align-self:stretch}
 }
 /* Lambader ayarı */
-.lmb{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-height:0}
-.lp{border-radius:14px;background:var(--satir);padding:8px 10px;display:flex;flex-direction:column;gap:7px;min-width:0}
+.lmb{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;min-height:0}
+.lp{border-radius:14px;background:var(--satir);padding:8px 6px;display:flex;flex-direction:column;gap:7px;min-width:0}
 .lp .m{background:transparent;padding:0;flex:none;height:46px}
 .lp .m.on{background:transparent}
 .ayar{display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:var(--soluk);font-weight:600}
-.ayar input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:30px;border-radius:15px;margin:0;background:rgba(255,255,255,.2);outline:none}
-.ayar input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:30px;height:30px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.ayar input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:40px;border-radius:20px;margin:0;background:rgba(255,255,255,.2);outline:none}
+.ayar input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:40px;height:40px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
 .ayar input.parl{background:linear-gradient(90deg,rgba(255,255,255,.15),var(--sari))}
 .ayar input.ct{background:linear-gradient(90deg,#ff9a3c,#fff3dc,#9fd0ff)}
 .renkler{display:flex;gap:6px}
@@ -219,12 +219,22 @@ function satir(o, i) {
     return `<div class="m on${sorulan === i ? ' sor' : ''}" data-i="${i}" style="--renk:${o.renk}"><div class="ic">${IC[o.ic]}</div><div class="yz"><b>${o.ad}</b>${alt ? `<small>${alt}</small>` : ''}</div></div>`;
   }
   const ac = bekle[i] ? bekle[i].ac : acikMi(o, d);
+  const renk = o.parlak ? lambaRenk(d) || o.renk : o.renk;
   let alt = yok ? 'Çevrimdışı' : ac ? 'Açık' : 'Kapalı';
   let bar = '';
   if (o.parlak && ac && d && d.state.brightness) { alt += ' · %' + d.state.brightness.brightness; }
   if (o.watt && ac && d && d.state['electric-power']) alt += ' · ' + Math.round(d.state['electric-power']['electric-power'] / 100) + ' W';
   if (sorulan === i) alt = 'Emin misin? Tekrar dokun';
-  return `<div class="m${o.ic === 'led' ? ' ledg' : ''}${ac ? ' on' : ''}${yok ? ' yok' : ''}${sorulan === i ? ' sor' : ''}" data-i="${i}" style="--renk:${o.renk}"><div class="ic">${IC[o.ic]}</div><div class="yz"><b>${o.ad}</b><small>${alt}</small></div>${bar}</div>`;
+  return `<div class="m${o.ic === 'led' ? ' ledg' : ''}${ac ? ' on' : ''}${yok ? ' yok' : ''}${sorulan === i ? ' sor' : ''}" data-i="${i}" style="--renk:${renk}"><div class="ic">${IC[o.ic]}</div><div class="yz"><b>${o.ad}</b><small>${alt}</small></div>${bar}</div>`;
+}
+// Lambanın şu an yandığı renk: renk (RGB) ya da beyaz tonu — hangisi en son ayarlandıysa
+function karis(a, b, t) { return a.map((x, k) => Math.round(x + (b[k] - x) * t)); }
+function lambaRenk(d) {
+  const s = (d && d.state) || {}, rgb = s['color-rgb'], ct = s['color-temperature'];
+  if (rgb && (!ct || (rgb.updated_at || 0) >= (ct.updated_at || 0))) return `rgb(${rgb.red},${rgb.green},${rgb.blue})`;
+  if (ct) { const v = Math.max(0, Math.min(100, ct.colorTemperature)) / 100, SIC = [255,154,60], ORT = [255,243,220], SOG = [159,208,255];
+    return `rgb(${(v < .5 ? karis(SIC, ORT, v * 2) : karis(ORT, SOG, (v - .5) * 2)).join(',')})`; }
+  return null;
 }
 let sonHtml = '';
 function ciz() {
