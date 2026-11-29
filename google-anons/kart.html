@@ -25,8 +25,8 @@ button.bas-an{transform:scale(.92);filter:brightness(1.2)}
 .hedef button,.hazir button{font:inherit;color:#fff;border:0;border-radius:10px;background:var(--satir);padding:8px 10px;font-size:14px;cursor:pointer}
 .hedef button{flex:1;font-weight:600}
 .hedef button.sec{background:var(--turuncu)}
-.hazir{display:grid;grid-template-columns:1fr 1fr;gap:6px;overflow:hidden;flex:1;align-content:start}
-.hazir button{padding:7px 6px;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hazir{display:grid;grid-template-columns:1fr 1fr;gap:5px;overflow:hidden;flex:1;align-content:start}
+.hazir button{padding:5px 6px;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hazir button:active,.hedef button:active{background:var(--satirOn)}
 .yaz{display:flex;gap:6px;margin-top:auto}
 .yaz input{flex:1;min-width:0;font:inherit;font-size:15px;color:#fff;background:rgba(0,0,0,.18);border:1px solid rgba(255,255,255,.3);border-radius:10px;padding:9px 10px;outline:none}
@@ -61,7 +61,7 @@ html.tel{background:linear-gradient(160deg,#3a2a4a 0%,#5b3f6e 35%,#2f5d82 100%) 
 <div class="hazir" id="hazir"></div>
 <form class="yaz" id="form"><input id="metin" maxlength="180" placeholder="Mesaj yazın…" autocomplete="off"><button id="gonder" type="submit">Gönder</button></form>
 <script>
-const HAZIR = ['Yemek hazır', 'Sofraya buyurun', 'Kapıya bakın', 'Yukarı gelin', 'Uyku vakti', 'Çıkıyoruz'];
+const HAZIR = ['Yemek hazır', 'Sofraya buyurun', 'Kapıya bakın', 'Yukarı gelin', 'Uyku vakti', 'Çıkıyoruz', 'Yatın', 'Kalkın'];
 let hedef = 'hepsi', mesgul = false;
 const $ = (id) => document.getElementById(id);
 const durum = (t, c) => { const d = $('durum'); d.textContent = t; d.className = 'durum ' + (c || ''); };
