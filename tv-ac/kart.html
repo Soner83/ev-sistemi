@@ -12,6 +12,8 @@ b{font-size:14px;line-height:1.15}
 small{font-size:12.5px;color:#f1e9f7;min-height:1.2em;font-weight:600;letter-spacing:.3px}
 .acik .ic{background:#2fd98c;box-shadow:0 0 18px rgba(47,217,140,.55)}
 .acik small{color:#7dffc0}
+.kapali .ic{background:#ff4d4d;box-shadow:0 0 18px rgba(255,77,77,.5)}
+.kapali small{color:#ffb3b3}
 .bekle .ic{background:#ff8a1f;box-shadow:0 0 18px rgba(255,138,31,.6);animation:nb 1s ease-in-out infinite}
 .hata .ic{background:#ff4d4d}
 @keyframes nb{50%{transform:scale(.9)}}
@@ -31,7 +33,7 @@ function goster() {
   if (Date.now() < mesgulBitis) return;
   if (Date.now() < hataBitis) return;
   if (acik === null) ciz('', 'Bağlanıyor…');
-  else ciz(acik ? 'acik' : '', acik ? 'AÇIK' : 'KAPALI');
+  else ciz(acik ? 'acik' : 'kapali',acik ? 'AÇIK' : 'KAPALI');
 }
 async function yokla() {
   try { const j = await (await fetch('/tvac/api/durum', { cache: 'no-store' })).json(); acik = j.bagli ? !!j.acik : (j.acik === null ? null : false); }

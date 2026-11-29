@@ -41,13 +41,13 @@ public class EvTusu extends AccessibilityService {
             if (e.getAction() == KeyEvent.ACTION_UP && !e.isLongPress()) anaEkran();
             return true; // Google TV'ye gitmesin
         }
-        // Kumandadaki i tusu (KEYCODE_INFO) -> TV'de Radyo
-        if (e.getKeyCode() == KeyEvent.KEYCODE_INFO) {
+        // Kumandadaki Web tusu (TCL kodu 4159, scan 651) -> TV'de Radyo  (2026-11-29; eskiden i tusu)
+        if (e.getKeyCode() == 4159) {
             if (e.getAction() == KeyEvent.ACTION_UP) ac("de.fitzood.radio.tv");
             return true;
         }
-        // Kumandadaki List tusu (KEYCODE_BOOKMARK) -> Televizo
-        if (e.getKeyCode() == KeyEvent.KEYCODE_BOOKMARK) {
+        // Kumandadaki TCL Channel tusu (TCL kodu 4020, scan 227) -> Televizo  (2026-11-29; eskiden List tusu)
+        if (e.getKeyCode() == 4020) {
             if (e.getAction() == KeyEvent.ACTION_UP) {
                 try {
                     Intent t = getPackageManager().getLeanbackLaunchIntentForPackage("com.ottplay.ottplay");
