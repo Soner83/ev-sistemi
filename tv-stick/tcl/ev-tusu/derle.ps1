@@ -1,4 +1,4 @@
-# Ana ekran Ev tusu yonlendirici APK'sini derler. Cikti: cikti\karademir-evtusu.apk
+﻿# Ana ekran Ev tusu yonlendirici APK'sini derler. Cikti: cikti\karademir-evtusu.apk
 # Araclar: C:\Users\soner\android-build (jdk, bt\android-14, plat\android-9)
 $ErrorActionPreference = 'Stop'
 $B   = "$env:USERPROFILE\android-build"
@@ -17,7 +17,7 @@ New-Item -ItemType Directory -Force "$O\sinif", "$O\dex", "$O\gen" | Out-Null
 & "$BT\aapt2.exe" compile --dir "$K\res" -o "$O\res.zip"
 if ($LASTEXITCODE) { throw 'aapt2 compile basarisiz' }
 & "$BT\aapt2.exe" link -o "$O\taban.apk" -I $JAR --manifest "$K\AndroidManifest.xml" "$O\res.zip" `
-    --java "$O\gen" --min-sdk-version 21 --target-sdk-version 28 --version-code 1 --version-name 1.0
+    --java "$O\gen" --min-sdk-version 21 --target-sdk-version 28 --version-code 3 --version-name 1.2
 if ($LASTEXITCODE) { throw 'aapt2 link basarisiz' }
 
 # 2) Java -> class
@@ -42,3 +42,4 @@ $ANAHTAR = "$K\..\..\ekran-koruyucu\uygulama\imza.keystore"
 & "$BT\apksigner.bat" sign --ks $ANAHTAR --ks-pass pass:ekran123 --out "$O\karademir-evtusu.apk" "$O\hizali.apk"
 if ($LASTEXITCODE) { throw 'apksigner basarisiz' }
 "HAZIR: $O\karademir-evtusu.apk ($((Get-Item "$O\karademir-evtusu.apk").Length) bayt)"
+

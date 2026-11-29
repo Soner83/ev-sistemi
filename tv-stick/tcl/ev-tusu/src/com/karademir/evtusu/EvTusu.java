@@ -12,11 +12,19 @@ import android.view.accessibility.AccessibilityEvent;
 public class EvTusu extends AccessibilityService {
     private static final String GOOGLE_EV = "com.google.android.apps.tv.launcherx";
     private long son = 0;
+    private String sonPencere = "";
+    private final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
+    // Son one gelen pencere Google TV ana sayfasiysa tekrar yonlendir (uyanista Google TV ana sayfayi art arda iki kez aciyor; 2026-11-30)
+    private final Runnable kontrol = new Runnable() { @Override public void run() {
+        if (sonPencere.startsWith(GOOGLE_EV) && sonPencere.endsWith(".home.HomeActivity")) anaEkran();
+    } };
+    private void kontrolEt(long... gecikmeler) { for (long g : gecikmeler) h.postDelayed(kontrol, g); }
 
     private void anaEkran() {
         long simdi = System.currentTimeMillis();
-        if (simdi - son < 400) return;
+        if (simdi - son < 400) { kontrolEt(450); return; } // cok sik: atlama, biraz sonra yeniden bak
         son = simdi;
+        kontrolEt(700, 1600);
         // SONER SMART TV kurulu ve acik ise o, degilse eski Karademir ana ekrani.
         // Eskiye donmek icin: adb shell pm disable-user --user 0 com.karademir.smarttv (ya da uninstall)
         String paket = "com.karademir.anaekran", sinif = "com.karademir.anaekran.Ana";
@@ -75,6 +83,8 @@ public class EvTusu extends AccessibilityService {
     @Override
     public void onAccessibilityEvent(AccessibilityEvent e) {
         android.util.Log.i("EvTusu", "pencere " + e.getPackageName() + " / " + e.getClassName());
+        if (e.getEventType() == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && e.getPackageName() != null)
+            sonPencere = e.getPackageName() + "/" + (e.getClassName() == null ? "" : e.getClassName());
         if (e.getEventType() == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
                 && e.getPackageName() != null && GOOGLE_EV.contentEquals(e.getPackageName())
                 && e.getClassName() != null && e.getClassName().toString().endsWith(".home.HomeActivity")) { // sadece ana sayfa; ayar paneli vb. kapanmasin
@@ -100,6 +110,11 @@ public class EvTusu extends AccessibilityService {
         long acik = android.os.SystemClock.elapsedRealtime();
         android.util.Log.i("EvTusu", "baglandi, acik kalma " + acik / 1000 + " sn");
         if (acik < 180000) new android.os.Handler().postDelayed(new Runnable() { @Override public void run() { anaEkran(); } }, 1500);
+        // Ekran her acildiginda (bekleme modundan uyanis) birkac kez kontrol et
+        android.content.IntentFilter f = new android.content.IntentFilter(Intent.ACTION_SCREEN_ON);
+        registerReceiver(new android.content.BroadcastReceiver() { @Override public void onReceive(android.content.Context c, Intent i) {
+            kontrolEt(500, 1200, 2200, 3500);
+        } }, f);
     }
 
     @Override public void onInterrupt() { }
