@@ -31,8 +31,10 @@ button.bas-an{transform:scale(.92);filter:brightness(1.2)}
 .yaz{display:flex;gap:6px;margin-top:auto}
 .yaz input{flex:1;min-width:0;font:inherit;font-size:15px;color:#fff;background:rgba(0,0,0,.18);border:1px solid rgba(255,255,255,.3);border-radius:10px;padding:9px 10px;outline:none}
 .yaz input::placeholder{color:rgba(255,255,255,.7)}
-.yaz button{font:inherit;font-weight:700;font-size:15px;color:#fff;border:0;border-radius:10px;background:var(--turuncu);padding:0 16px;cursor:pointer}
+.yaz button{font:inherit;font-weight:700;font-size:15px;color:#fff;border:0;border-radius:10px;background:var(--turuncu);padding:0 12px;cursor:pointer}
 .yaz button.mesgul,.hazir button.mesgul{filter:brightness(.85)}
+.yaz button.haber{background:#3fb0ff;padding:0 10px;display:flex;align-items:center;gap:4px;font-size:14px}
+.yaz button.haber svg{width:18px;height:18px;fill:#fff;flex:none}
 .ok{color:var(--yesil)}.hata{color:#ffd0d0}
 /* telefon kısayolu (/anons): tam ekran, büyük düğmeler */
 html.tel{background:linear-gradient(160deg,#3a2a4a 0%,#5b3f6e 35%,#2f5d82 100%) fixed;min-height:100%}
@@ -59,7 +61,7 @@ html.tel{background:linear-gradient(160deg,#3a2a4a 0%,#5b3f6e 35%,#2f5d82 100%) 
   <button data-h="hepsi" class="sec">Hepsi</button><button data-h="ust">Üst Kat</button><button data-h="alt">Alt Kat</button>
 </div>
 <div class="hazir" id="hazir"></div>
-<form class="yaz" id="form"><input id="metin" maxlength="180" placeholder="Mesaj yazın…" autocomplete="off"><button id="gonder" type="submit">Gönder</button></form>
+<form class="yaz" id="form"><button type="button" class="haber" id="haber" title="Gazete başlıklarını oku"><svg viewBox="0 0 24 24"><path d="M4 4h13v15a1 1 0 0 0 1 1H5a1 1 0 0 1-1-1V4zm2 3v3h9V7H6zm0 5v1.5h9V12H6zm0 3.5V17h9v-1.5H6zM18 8h2v11a1 1 0 0 1-2 0V8z"/></svg>Haber</button><input id="metin" maxlength="180" placeholder="Mesaj…" autocomplete="off"><button id="gonder" type="submit">Gönder</button></form>
 <script>
 const HAZIR = ['Yemek hazır', 'Sofraya buyurun', 'Kapıya bakın', 'Yukarı gelin', 'Uyku vakti', 'Çıkıyoruz', 'Yatın', 'Kalkın'];
 let hedef = 'hepsi', mesgul = false;
@@ -103,6 +105,15 @@ async function gonder(metin) {
   mesgul = false; document.querySelectorAll('.hazir button,.yaz button').forEach((b) => b.classList.remove('mesgul'));
   setTimeout(() => { if (!mesgul) durum(''); }, 8000);
 }
+// Gazete başlıkları: ilk 5 haberi seçili hoparlörlerde sırayla okur
+$('haber').onclick = async () => {
+  if (mesgul) return; mesgul = true; dokun($('haber')); $('haber').classList.add('mesgul'); durum('Haberler alınıyor…');
+  try {
+    const j = await (await fetch('/anons/api/haber', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ hedef }) })).json();
+    if (j.ok) durum('✓ ' + j.adet + ' haber okunuyor', 'ok'); else durum('✕ ' + (j.hata || 'olmadı'), 'hata');
+  } catch (e) { durum('✕ bağlantı yok', 'hata'); }
+  mesgul = false; $('haber').classList.remove('mesgul'); setTimeout(() => { if (!mesgul) durum(''); }, 8000);
+};
 $('form').onsubmit = (e) => { e.preventDefault(); $('metin').blur(); gonder($('metin').value); };
 </script>
 </body></html>

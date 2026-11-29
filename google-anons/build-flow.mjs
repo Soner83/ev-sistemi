@@ -94,6 +94,54 @@ function cal(ip, url) {
     });
   });
 }
+// Birden çok ses adresini sırayla çal (QUEUE_LOAD). Çalmaya başlayınca döner; hoparlör kuyruğu kendisi bitirir.
+function calSira(ip, urls) {
+  return new Promise((ok) => {
+    const S = 'sender-haber'; let rest = Buffer.alloc(0), yuklendi = false, bitti = false;
+    const son = (sonuc) => { if (bitti) return; bitti = true; clearTimeout(zt); try { sock.destroy(); } catch (e) {} ok(sonuc); };
+    const zt = setTimeout(() => son({ ok: false, hata: 'zaman aşımı' }), 25000);
+    const sock = tls.connect({ host: ip, port: 8009, rejectUnauthorized: false }, () => {
+      sock.write(paket(S, 'receiver-0', NS.con, { type: 'CONNECT' }));
+      sock.write(paket(S, 'receiver-0', NS.rcv, { type: 'LAUNCH', appId: 'CC1AD845', requestId: 1 }));
+    });
+    sock.on('error', (e) => son({ ok: false, hata: 'bağlantı: ' + e.message }));
+    sock.on('data', (d) => {
+      rest = Buffer.concat([rest, d]);
+      while (rest.length >= 4) {
+        const l = rest.readUInt32BE(0); if (rest.length < 4 + l) break;
+        const m = coz(rest.slice(4, 4 + l)); rest = rest.slice(4 + l);
+        const t = m.data && m.data.type;
+        if (m.ns === NS.hb && t === 'PING') sock.write(paket(S, m.src, NS.hb, { type: 'PONG' }));
+        if (t === 'RECEIVER_STATUS' && !yuklendi) {
+          const app = ((m.data.status && m.data.status.applications) || []).find((a) => a.appId === 'CC1AD845');
+          if (app && app.transportId) {
+            yuklendi = true;
+            sock.write(paket(S, app.transportId, NS.con, { type: 'CONNECT' }));
+            sock.write(paket(S, app.transportId, NS.media, { type: 'QUEUE_LOAD', requestId: 2, startIndex: 0, repeatMode: 'REPEAT_OFF',
+              items: urls.map((u) => ({ autoplay: true, preloadTime: 4, media: { contentId: u, contentType: 'audio/mpeg', streamType: 'BUFFERED', metadata: { metadataType: 0, title: 'Haberler' } } })) }));
+          }
+        }
+        if (t === 'MEDIA_STATUS') { const st = (m.data.status || [])[0]; if (st && st.playerState === 'PLAYING') son({ ok: true }); }
+        if (t === 'LOAD_FAILED' || t === 'LAUNCH_ERROR' || t === 'INVALID_REQUEST') son({ ok: false, hata: t });
+      }
+    });
+  });
+}
+// Google Haberler (Türkiye) ilk n başlık
+function haberler(n) {
+  return new Promise((ok, red) => {
+    const r = https.get({ hostname: 'news.google.com', path: '/rss?hl=tr&gl=TR&ceid=TR:tr', headers: { 'User-Agent': 'Mozilla/5.0' }, timeout: 15000 }, (res) => {
+      const p = []; res.on('data', (c) => p.push(c)); res.on('end', () => {
+        const x = Buffer.concat(p).toString('utf8');
+        const ent = (s) => s.replace(/<!\[CDATA\[|\]\]>/g, '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;|&apos;|&#x27;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+        const l = [...x.matchAll(/<item>[\s\S]*?<title>([\s\S]*?)<\/title>/g)].map((m) => ent(m[1]).replace(/\s+-\s+[^-]{2,40}$/, '').replace(/\s+/g, ' ').trim()).filter(Boolean);
+        ok(l.slice(0, n));
+      });
+    });
+    r.on('timeout', () => r.destroy(new Error('haber sitesi cevap vermedi'))); r.on('error', red);
+  });
+}
+const tts = (s) => 'https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=tr&q=' + encodeURIComponent(s.slice(0, 190));
 const yerelMi = (msg) => /^(127\.0\.0\.1|::1|192\.168\.1\.\d+)$/.test(String((msg.req && (msg.req.ip || (msg.req.socket && msg.req.socket.remoteAddress))) || '').replace(/^::ffff:/, ''));
 msg.headers = { 'content-type': 'application/json', 'cache-control': 'no-store' };
 `;
@@ -245,6 +293,27 @@ try {
 finally { flow.set('mesgul', 0); }
 return msg;` });
   add({ type: 'http in', name: 'POST /anons/api/gonder', url: '/anons/api/gonder', method: 'post', upload: false, swaggerDoc: '', x: 160, y: 60, wires: [[fn]] });
+}
+// 1b) Haberler: POST /anons/api/haber {hedef} → ilk 5 başlığı sırayla okut
+{
+  const res = jsonRes(100);
+  const fn = add({ type: 'function', name: 'haberleri oku', libs: LIBS, outputs: 1, timeout: 0, x: 400, y: 100, wires: [[res]], func: COMMON + String.raw`
+if (!yerelMi(msg)) { msg.statusCode = 403; msg.payload = { ok: false, hata: 'izin yok' }; return msg; }
+const b = msg.payload || {};
+const hedef = ['ust', 'alt'].includes(b.hedef) ? b.hedef : 'hepsi';
+try {
+  const l = await haberler(5);
+  if (!l.length) throw new Error('haber bulunamadı');
+  const urls = [tts('Günün haber başlıkları.')].concat(l.map((s, i) => tts(['Birinci', 'İkinci', 'Üçüncü', 'Dördüncü', 'Beşinci'][i] + ' haber. ' + s)));
+  let h = await hoparlorler(false);
+  const hedefler = hedef === 'hepsi' ? ['ust', 'alt'] : [hedef];
+  if (hedefler.some((k) => !h[k])) h = await hoparlorler(true);
+  const sonuc = await Promise.all(hedefler.map(async (k) => h[k] ? Object.assign({ kat: k }, await calSira(h[k], urls)) : { kat: k, ok: false, hata: 'hoparlör bulunamadı' }));
+  msg.payload = { ok: sonuc.some((s) => s.ok), sonuc, adet: l.length };
+  node.status({ fill: msg.payload.ok ? 'green' : 'red', shape: 'dot', text: new Date().toLocaleTimeString('tr-TR') + ' ' + l.length + ' haber' });
+} catch (e) { msg.statusCode = 502; msg.payload = { ok: false, hata: String(e.message || e).slice(0, 80) }; }
+return msg;` });
+  add({ type: 'http in', name: 'POST /anons/api/haber', url: '/anons/api/haber', method: 'post', upload: false, swaggerDoc: '', x: 160, y: 100, wires: [[fn]] });
 }
 // 2) Hoparlörler + günlük
 {
