@@ -29,6 +29,8 @@ button.bas-an{transform:scale(.94);filter:brightness(1.15)}
 .araTus{flex:none;width:56px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:var(--satir)}
 .araTus svg{width:26px;height:26px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round}
 .araTus.sec{background:#c93d52}
+.tuslar .araTus{width:auto;flex:1;border-radius:10px;padding:9px 0}.tuslar .araTus svg{width:22px;height:22px}
+.tel .tuslar .araTus{width:auto;border-radius:14px;padding:18px 0}.tel .tuslar .araTus svg{width:28px;height:28px}
 .arama{display:none;gap:6px}
 body.ariyor .arama{display:flex}body.ariyor .hedef{display:none}
 .arama input{flex:1;min-width:0;font:inherit;font-size:15px;color:#fff;background:rgba(0,0,0,.18);border:1px solid rgba(255,255,255,.3);border-radius:10px;padding:8px 10px;outline:none;-webkit-user-select:text;user-select:text}
@@ -75,10 +77,11 @@ html.tel{background:linear-gradient(160deg,#3a2a4a 0%,#5b3f6e 35%,#2f5d82 100%) 
 <div class="calSatir"><div class="parca" id="parca"><div class="sarki" id="sarki"></div><div class="sanatci" id="sanatci"></div>
   <div class="zaman"><span id="zA">0:00</span><span id="zB">0:00</span></div>
   <div class="ilerle"><button type="button" data-k="geri" title="10 sn geri"><svg viewBox="0 0 24 24"><path d="M11 6v12L2.5 12zM21 6v12l-8.5-6z"/></svg>10</button><div class="cubuk" id="cubuk"><i><b id="dolu"></b></i></div><button type="button" data-k="ileri" title="10 sn ileri">10<svg viewBox="0 0 24 24"><path d="M13 6v12l8.5-6zM3 6v12l8.5-6z"/></svg></button></div>
-  <div class="atla"><button type="button" data-k="onceki" title="Önceki şarkı"><svg viewBox="0 0 24 24"><path d="M19 5l-9 7 9 7zM6 5h3v14H6z"/></svg></button><span class="bos"></span><button type="button" data-k="sonraki" title="Sonraki şarkı"><svg viewBox="0 0 24 24"><path d="M5 5l9 7-9 7zM15 5h3v14h-3z"/></svg></button></div></div><button class="buyuk" id="buyuk"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg><span id="buyukYazi">YouTube Music çal</span></button><button class="araTus" id="araTus" type="button" title="Şarkı ara"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></button></div>
+  <div class="atla"><button type="button" data-k="onceki" title="Önceki şarkı"><svg viewBox="0 0 24 24"><path d="M19 5l-9 7 9 7zM6 5h3v14H6z"/></svg></button><span class="bos"></span><button type="button" data-k="sonraki" title="Sonraki şarkı"><svg viewBox="0 0 24 24"><path d="M5 5l9 7-9 7zM15 5h3v14h-3z"/></svg></button></div></div><button class="buyuk" id="buyuk"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg><span id="buyukYazi">YouTube Music çal</span></button></div>
 <div class="tuslar">
   <button id="tDur" title="Duraklat / Devam"><svg viewBox="0 0 24 24" id="iDur"><path d="M7 4l13 8-13 8z"/></svg></button>
   <button data-k="dur" title="Kapat"><svg viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></svg></button>
+  <button class="araTus alt" id="araTus" type="button" title="Şarkı ara"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></button>
   <button data-k="ses-" title="Sesi kıs"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9H3zM15 11h6v2h-6z"/></svg></button>
   <button data-k="ses+" title="Sesi aç"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9H3zM17 8h2v3h3v2h-3v3h-2v-3h-3v-2h3z"/></svg></button>
 </div>
