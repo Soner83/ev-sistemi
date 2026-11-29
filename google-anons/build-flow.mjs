@@ -127,18 +127,45 @@ function calSira(ip, urls) {
     });
   });
 }
-// Google Haberler (Türkiye) ilk n başlık
+// Google Haberler → "Türkiye" bölümü (yurt içi) ilk n başlık
 function haberler(n) {
   return new Promise((ok, red) => {
-    const r = https.get({ hostname: 'news.google.com', path: '/rss?hl=tr&gl=TR&ceid=TR:tr', headers: { 'User-Agent': 'Mozilla/5.0' }, timeout: 15000 }, (res) => {
+    const r = https.get({ hostname: 'news.google.com', path: '/rss/topics/CAAqIggKIhxDQkFTRHdvSkwyMHZNREY2Ym1OZkVnSjBjaWdBUAE?hl=tr&gl=TR&ceid=TR:tr', headers: { 'User-Agent': 'Mozilla/5.0' }, timeout: 15000 }, (res) => {
       const p = []; res.on('data', (c) => p.push(c)); res.on('end', () => {
         const x = Buffer.concat(p).toString('utf8');
         const ent = (s) => s.replace(/<!\[CDATA\[|\]\]>/g, '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;|&apos;|&#x27;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
-        const l = [...x.matchAll(/<item>[\s\S]*?<title>([\s\S]*?)<\/title>/g)].map((m) => ent(m[1]).replace(/\s+-\s+[^-]{2,40}$/, '').replace(/\s+/g, ' ').trim()).filter(Boolean);
+        // Sondaki " - Kaynak" atılır; çok uzun başlıkta "|" sonrası atılır, yine uzunsa kelime sınırından kısaltılır (TTS ~190 harf)
+        const kisa = (s) => { if (s.length > 170 && s.includes(' | ')) s = s.split(' | ')[0]; if (s.length > 185) s = s.slice(0, 185).replace(/\s+\S*$/, ''); return s.replace(/\s*\|\s*/g, '. ').replace(/\.{2,}/g, '.'); };
+        const l = [...x.matchAll(/<item>[\s\S]*?<title>([\s\S]*?)<\/title>/g)].map((m) => kisa(ent(m[1]).replace(/\s+-\s+[^-]{2,40}$/, '').replace(/\s+/g, ' ').trim())).filter(Boolean);
         ok(l.slice(0, n));
       });
     });
     r.on('timeout', () => r.destroy(new Error('haber sitesi cevap vermedi'))); r.on('error', red);
+  });
+}
+// Bugünün tarihi (İstanbul) ve hava durumu (Open-Meteo, ev konumu 40.9/29.3) → okunacak cümleler
+function girisCumleleri() {
+  const AY = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+  const GUN = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
+  const t = new Date(Date.now() + 3 * 3600 * 1000);
+  const tarih = 'Bugün ' + t.getUTCDate() + ' ' + AY[t.getUTCMonth()] + ' ' + t.getUTCFullYear() + ', ' + GUN[t.getUTCDay()] + '.';
+  const HAVA = { 0: 'açık', 1: 'çoğunlukla açık', 2: 'parçalı bulutlu', 3: 'kapalı', 45: 'sisli', 48: 'sisli', 51: 'çiseliyor', 53: 'çiseliyor', 55: 'çiseliyor', 56: 'dondurucu çisenti var', 57: 'dondurucu çisenti var',
+    61: 'hafif yağmurlu', 63: 'yağmurlu', 65: 'şiddetli yağmurlu', 66: 'dondurucu yağmurlu', 67: 'dondurucu yağmurlu', 71: 'hafif kar yağışlı', 73: 'kar yağışlı', 75: 'yoğun kar yağışlı', 77: 'kar taneli',
+    80: 'sağanak yağışlı', 81: 'sağanak yağışlı', 82: 'şiddetli sağanak yağışlı', 85: 'kar sağanaklı', 86: 'kar sağanaklı', 95: 'gök gürültülü fırtınalı', 96: 'dolu ve fırtınalı', 99: 'dolu ve fırtınalı' };
+  return new Promise((ok) => {
+    const r = https.get({ hostname: 'api.open-meteo.com', path: '/v1/forecast?latitude=40.9&longitude=29.3&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Europe%2FIstanbul&forecast_days=1', timeout: 10000 }, (res) => {
+      const p = []; res.on('data', (c) => p.push(c)); res.on('end', () => {
+        try {
+          const j = JSON.parse(Buffer.concat(p).toString('utf8')); const c = j.current, d = j.daily;
+          const durum = HAVA[c.weather_code];
+          let hava = 'Hava şu an ' + (durum ? durum + ', ' : '') + Math.round(c.temperature_2m) + ' derece. Gün içinde en yüksek ' + Math.round(d.temperature_2m_max[0]) + ', en düşük ' + Math.round(d.temperature_2m_min[0]) + ' derece.';
+          const y = d.precipitation_probability_max && d.precipitation_probability_max[0];
+          if (y != null && y >= 20) hava += ' Yağış ihtimali yüzde ' + y + '.';
+          ok([tarih, hava, 'Günün haberleri.']);
+        } catch (e) { ok([tarih, 'Günün haberleri.']); }
+      });
+    });
+    r.on('timeout', () => r.destroy()); r.on('error', () => ok([tarih, 'Günün haberleri.']));
   });
 }
 const tts = (s) => 'https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=tr&q=' + encodeURIComponent(s.slice(0, 190));
@@ -302,14 +329,15 @@ if (!yerelMi(msg)) { msg.statusCode = 403; msg.payload = { ok: false, hata: 'izi
 const b = msg.payload || {};
 const hedef = ['ust', 'alt'].includes(b.hedef) ? b.hedef : 'hepsi';
 try {
-  const l = await haberler(5);
+  const [l, giris] = await Promise.all([haberler(5), girisCumleleri()]);
   if (!l.length) throw new Error('haber bulunamadı');
-  const urls = [tts('Günün haber başlıkları.')].concat(l.map((s, i) => tts(['Birinci', 'İkinci', 'Üçüncü', 'Dördüncü', 'Beşinci'][i] + ' haber. ' + s)));
+  const urls = giris.concat(l).map(tts);
+  if (b.kuru) { msg.payload = { ok: true, kuru: true, adet: l.length, metin: giris.concat(l) }; return msg; } // deneme: çalmadan metni döndür
   let h = await hoparlorler(false);
   const hedefler = hedef === 'hepsi' ? ['ust', 'alt'] : [hedef];
   if (hedefler.some((k) => !h[k])) h = await hoparlorler(true);
   const sonuc = await Promise.all(hedefler.map(async (k) => h[k] ? Object.assign({ kat: k }, await calSira(h[k], urls)) : { kat: k, ok: false, hata: 'hoparlör bulunamadı' }));
-  msg.payload = { ok: sonuc.some((s) => s.ok), sonuc, adet: l.length };
+  msg.payload = { ok: sonuc.some((s) => s.ok), sonuc, adet: l.length, metin: giris.concat(l) };
   node.status({ fill: msg.payload.ok ? 'green' : 'red', shape: 'dot', text: new Date().toLocaleTimeString('tr-TR') + ' ' + l.length + ' haber' });
 } catch (e) { msg.statusCode = 502; msg.payload = { ok: false, hata: String(e.message || e).slice(0, 80) }; }
 return msg;` });
