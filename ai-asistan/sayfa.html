@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="tr"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Asistan">
+<title>Asistan</title>
+<style>
+:root{--bg:#121417;--kart:#1d2126;--fg:#f2f2f2;--sol:#9aa3ad;--tur:#ff8a1f;--yes:#2fd98c;--kir:#ff4d4d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.4 -apple-system,system-ui,sans-serif;padding:16px;padding-top:max(16px,env(safe-area-inset-top))}
+h1{font-size:22px;margin:4px 0 14px}h2{font-size:16px;margin:0 0 10px;color:var(--sol);font-weight:600}
+.kart{background:var(--kart);border-radius:16px;padding:14px;margin-bottom:14px}
+textarea,input,select{width:100%;background:#0d0f12;color:var(--fg);border:1px solid #333a42;border-radius:12px;padding:12px;font:inherit}
+textarea{min-height:84px;resize:vertical}
+button{border:0;border-radius:12px;padding:13px 16px;font:600 16px inherit;background:var(--tur);color:#111;cursor:pointer}
+button.ikinci{background:#2a3038;color:var(--fg)}button:active{transform:scale(.97)}
+.satir{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.satir>*{flex:1}
+.ornek{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.ornek span{background:#2a3038;border-radius:20px;padding:6px 11px;font-size:13px;cursor:pointer}
+#sonuc{margin-top:12px;white-space:pre-wrap}.ok{color:var(--yes)}.hata{color:var(--kir)}.sol{color:var(--sol);font-size:13px}
+details summary{cursor:pointer;font-weight:600}
+.sag{border-top:1px solid #2a3038;padding-top:10px;margin-top:10px}.sag label{display:block;font-size:13px;color:var(--sol);margin:6px 0 3px}
+</style></head><body>
+<h1>🤖 Asistan</h1>
+<div class="kart">
+  <h2>Ne yapayım?</h2>
+  <textarea id="metin" placeholder="ör. Mutfak ışığını kapat, kombiyi 21 yap"></textarea>
+  <div class="ornek" id="ornek"><span>Bütün ışıkları kapat</span><span>Hangi pencereler açık?</span><span>Kombiyi 21,5 yap</span><span>Perdeleri aç</span></div>
+  <div class="satir"><button id="gonder">Gönder</button></div>
+  <div id="sonuc"></div>
+  <p class="sol">İpucu: klavyedeki 🎤 ile sesli yazabilirsin. Alarm ve kamera komutlarında ayrıca onay sorulur.</p>
+</div>
+<div class="kart">
+  <h2>Sabah özeti</h2>
+  <div class="satir"><select id="hedef"><option value="hepsi">Hepsi</option><option value="ust">Üst Kat</option><option value="alt">Alt Kat</option></select>
+  <button id="dinle">Şimdi dinle</button></div>
+  <div class="satir"><button class="ikinci" id="oku">Okumadan göster</button></div>
+  <div id="ozet" class="sol" style="margin-top:10px;white-space:pre-wrap"></div>
+</div>
+<div class="kart"><details id="ayarlar"><summary>Ayarlar</summary><div id="ayarIc"></div>
+  <div class="satir"><button id="kaydet">Kaydet</button><button class="ikinci" id="dene">Bağlantıyı dene</button></div>
+  <div id="ayarSonuc" class="sol" style="margin-top:8px"></div></details></div>
+<script>
+const $ = (i) => document.getElementById(i);
+const post = (u, b) => fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }).then((r) => r.json());
+const yaz = (el, t, c) => { el.className = c || ''; el.textContent = t; };
+function goster(r) {
+  if (!r.ok && !r.onayGerekli) return yaz($('sonuc'), '✕ ' + (r.hata || 'olmadı'), 'hata');
+  let t = r.cevap || '';
+  if (r.yapilan && r.yapilan.length) t += '\n' + r.yapilan.map((y) => (y.ok ? '✓ ' : '✕ ') + y.ad + ' → ' + y.islem).join('\n');
+  if (r.atlanan && r.atlanan.length) t += '\nAtlandı: ' + r.atlanan.join(', ');
+  yaz($('sonuc'), t.trim() || 'Tamam.', r.ok ? 'ok' : 'hata');
+  if (r.onayGerekli) {
+    yaz($('sonuc'), (r.cevap ? r.cevap + '\n' : '') + r.soru, '');
+    const d = document.createElement('div'); d.className = 'satir';
+    const e = document.createElement('button'); e.textContent = 'Evet, yap';
+    const h = document.createElement('button'); h.textContent = 'Vazgeç'; h.className = 'ikinci';
+    e.onclick = async () => { d.remove(); yaz($('sonuc'), 'Uygulanıyor…', 'sol'); goster(await post('/asistan/api/komut', { onay: r.token }).catch(() => ({ ok: false, hata: 'bağlantı yok' }))); };
+    h.onclick = () => { d.remove(); yaz($('sonuc'), 'Vazgeçildi.', 'sol'); };
+    d.append(e, h); $('sonuc').append(d);
+  }
+}
+$('gonder').onclick = async () => {
+  const metin = $('metin').value.trim(); if (!metin) return;
+  yaz($('sonuc'), 'Düşünüyor…', 'sol');
+  goster(await post('/asistan/api/komut', { metin }).catch(() => ({ ok: false, hata: 'bağlantı yok' })));
+};
+$('ornek').onclick = (e) => { if (e.target.tagName === 'SPAN') { $('metin').value = e.target.textContent; $('gonder').click(); } };
+async function ozet(kuru) {
+  yaz($('ozet'), kuru ? 'Hazırlanıyor…' : 'Hazırlanıyor, hoparlörden okunacak…', 'sol');
+  const r = await post('/asistan/api/ozet', { hedef: $('hedef').value, kuru }).catch(() => ({ ok: false, hata: 'bağlantı yok' }));
+  yaz($('ozet'), r.cumleler ? r.cumleler.join('\n') : '✕ ' + (r.hata || 'olmadı'), r.cumleler ? 'sol' : 'hata');
+}
+$('dinle').onclick = () => ozet(false); $('oku').onclick = () => ozet(true);
+// ---- ayarlar ----
+let A = null;
+function ayarCiz() {
+  const s = A.sabah; let h = '';
+  A.saglayicilar.forEach((p, i) => {
+    h += '<div class="sag"><label><input type="checkbox" data-i="' + i + '" data-k="acik"' + (p.acik ? ' checked' : '') + ' style="width:auto"> <b>' + p.ad + '</b> kullan</label>'
+      + '<label>Adres</label><input data-i="' + i + '" data-k="url" value="' + (p.url || '') + '">'
+      + '<label>Model</label><input data-i="' + i + '" data-k="model" value="' + (p.model || '') + '">'
+      + '<label>Anahtar ' + (p.anahtarSon ? '(kayıtlı, …' + p.anahtarSon + ')' : '(yok)') + '</label><input data-i="' + i + '" data-k="anahtar" type="password" placeholder="değiştirmek için yaz" autocomplete="off"></div>';
+  });
+  h += '<div class="sag"><label><input type="checkbox" id="sAcik"' + (s.acik ? ' checked' : '') + ' style="width:auto"> <b>Her sabah otomatik oku</b></label>'
+    + '<label>Saat</label><input id="sSaat" type="time" value="' + s.saat + '"><label>Nerede</label><select id="sHedef"><option value="hepsi">Hepsi</option><option value="ust">Üst Kat</option><option value="alt">Alt Kat</option></select></div>';
+  $('ayarIc').innerHTML = h; $('sHedef').value = s.hedef;
+}
+async function ayarAl() { A = await fetch('/asistan/api/ayar').then((r) => r.json()); ayarCiz(); }
+$('ayarlar').addEventListener('toggle', () => { if ($('ayarlar').open && !A) ayarAl(); });
+$('kaydet').onclick = async () => {
+  const l = A.saglayicilar.map((p) => ({ ad: p.ad, url: p.url, model: p.model, acik: p.acik, anahtar: '••••' }));
+  document.querySelectorAll('#ayarIc [data-i]').forEach((el) => { const p = l[el.dataset.i]; const k = el.dataset.k;
+    if (k === 'acik') p.acik = el.checked; else if (k === 'anahtar') { if (el.value.trim()) p.anahtar = el.value.trim(); } else p[k] = el.value.trim(); });
+  const r = await post('/asistan/api/ayar', { saglayicilar: l, sabah: { acik: $('sAcik').checked, saat: $('sSaat').value, hedef: $('sHedef').value } }).catch(() => null);
+  if (r && r.saglayicilar) { A = r; ayarCiz(); yaz($('ayarSonuc'), '✓ Kaydedildi', 'ok'); } else yaz($('ayarSonuc'), '✕ Kaydedilemedi', 'hata');
+};
+$('dene').onclick = async () => { yaz($('ayarSonuc'), 'Deneniyor…', 'sol'); const r = await fetch('/asistan/api/ayar?dene=1').then((x) => x.json()).catch(() => ({ ok: false, hata: 'bağlantı yok' }));
+  yaz($('ayarSonuc'), r.ok ? '✓ ' + r.saglayici + ' cevap verdi' : '✕ ' + r.hata, r.ok ? 'ok' : 'hata'); };
+</script></body></html>
