@@ -142,6 +142,7 @@ public class Ana extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        onde = true;
         if (listeEskidi) { listeEskidi = false; uygulamalariCiz(odaktakiPaket()); }
         sonKullanilanYaz();
         selamYaz();
@@ -154,6 +155,7 @@ public class Ana extends Activity {
     }
 
     @Override protected void onPause() {
+        onde = false;
         h.removeCallbacksAndMessages(null);
         if (acikAlt != null) acikAlt.duraklat();
         super.onPause();
@@ -166,11 +168,15 @@ public class Ana extends Activity {
 
     @Override protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
+        // TCL Home ikinci kez: Akilli Ev zaten ondeyse ana ekrana don (ekranIstegi'ni atla)
+        boolean evOnde = hasWindowFocus() && acikAlt != null && acikAlt == ev;
         // Home'a basilinca hep ana ekrana don
         if (ayarEkrani != null && ayarEkrani.getVisibility() == View.VISIBLE) ayarKapat();
         altKapat();
+        if (evOnde && i != null) i.removeExtra("ekran");
         ekranIstegi(i);
     }
+    private boolean onde = false;
 
     /** Kumandadan (EvTusu) "ekran=ev" ile gelinirse Akilli Ev menusunu ac. */
     private void ekranIstegi(Intent i) {
