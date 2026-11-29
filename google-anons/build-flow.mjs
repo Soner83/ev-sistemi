@@ -148,7 +148,7 @@ function girisCumleleri() {
   const AY = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
   const GUN = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
   const t = new Date(Date.now() + 3 * 3600 * 1000);
-  const tarih = 'Bugün ' + t.getUTCDate() + ' ' + AY[t.getUTCMonth()] + ' ' + t.getUTCFullYear() + ', ' + GUN[t.getUTCDay()] + '.';
+  const tarih = 'Bugün ' + t.getUTCDate() + ' ' + AY[t.getUTCMonth()] + ' ' + t.getUTCFullYear() + ', ' + GUN[t.getUTCDay()] + '. Saat ' + t.getUTCHours() + ':' + String(t.getUTCMinutes()).padStart(2, '0') + '.';
   const HAVA = { 0: 'açık', 1: 'çoğunlukla açık', 2: 'parçalı bulutlu', 3: 'kapalı', 45: 'sisli', 48: 'sisli', 51: 'çiseliyor', 53: 'çiseliyor', 55: 'çiseliyor', 56: 'dondurucu çisenti var', 57: 'dondurucu çisenti var',
     61: 'hafif yağmurlu', 63: 'yağmurlu', 65: 'şiddetli yağmurlu', 66: 'dondurucu yağmurlu', 67: 'dondurucu yağmurlu', 71: 'hafif kar yağışlı', 73: 'kar yağışlı', 75: 'yoğun kar yağışlı', 77: 'kar taneli',
     80: 'sağanak yağışlı', 81: 'sağanak yağışlı', 82: 'şiddetli sağanak yağışlı', 85: 'kar sağanaklı', 86: 'kar sağanaklı', 95: 'gök gürültülü fırtınalı', 96: 'dolu ve fırtınalı', 99: 'dolu ve fırtınalı' };
