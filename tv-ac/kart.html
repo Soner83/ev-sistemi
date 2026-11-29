@@ -22,8 +22,8 @@ small{font-size:12.5px;color:#f1e9f7;min-height:1.2em;font-weight:600;letter-spa
 .ses{display:flex;align-items:center;gap:6px;padding:0 8px 8px;flex:none}
 .ses button{all:unset;box-sizing:border-box;cursor:pointer;flex:1;height:34px;border-radius:10px;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;gap:2px;font-size:15px;font-weight:800;transition:transform .08s}
 .ses button .em{font-size:15px}
-.ses button.bas-an{transform:scale(.9);filter:brightness(1.25)}
-.ses .sv{min-width:34px;font-size:13px;text-align:center;font-weight:800}
+.ses .sv.bas-an,.ses button.bas-an{transform:scale(.9);filter:brightness(1.25)}
+.ses .sv{cursor:pointer;transition:transform .08s;min-width:34px;font-size:13px;text-align:center;font-weight:800}
 body.tvkapali .ses button{opacity:.45}
 /* geniş kart (6×2): solda aç/kapa, sağda ses */
 @media (min-width:300px){
@@ -48,7 +48,7 @@ body.tvkapali .ses button{opacity:.45}
 </button>
 <div class="ses">
   <button data-s="ses-" aria-label="TV sesini kıs"><span class="em">🔉</span>−</button>
-  <div class="sv" id="sv"></div>
+  <div class="sv" id="sv" role="button" aria-label="TV sesini kapat / aç"></div>
   <button data-s="ses+" aria-label="TV sesini aç"><span class="em">🔊</span>+</button>
 </div>
 <script>
@@ -95,6 +95,17 @@ document.querySelectorAll('[data-s]').forEach((b) => b.onclick = async () => {
     else if (j.ses) { ses = j.ses; sesCiz(); }
   } catch (e) { ciz('hata', 'Bağlantı yok'); hataBitis = Date.now() + 3000; }
 });
+// Yüzdeye dokun: sesi tamamen kapat / geri aç (sessiz tuşu 164)
+sv.onclick = async () => {
+  sv.classList.add('bas-an'); setTimeout(() => sv.classList.remove('bas-an'), 150);
+  if (acik && ses) { ses = Object.assign({}, ses, { sessiz: !ses.sessiz }); sesCiz(); }
+  sesKilit = Date.now() + 2500;
+  try {
+    const j = await (await fetch('/tvac/api/ac', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ islem: 'sessiz' }) })).json();
+    if (!j.ok) { ciz('hata', j.hata || 'Olmadı'); hataBitis = Date.now() + 3000; }
+    else if (j.ses) { ses = j.ses; sesCiz(); }
+  } catch (e) { ciz('hata', 'Bağlantı yok'); hataBitis = Date.now() + 3000; }
+};
 sesCiz(); yokla(); setInterval(yokla, 3000);
 </script>
 </body></html>

@@ -77,6 +77,11 @@
   .vakit.gecti { opacity: .6; }
   .yok { opacity: .5; font-size: 1.1vw; }
 
+  /* ?tema=ihost — iHost Cast panosuyla aynı zemin (/tema/arkaplan.svg) ve kutular (iHost tableti) */
+  body.ihost { background: #3a2a4a url(/tema/arkaplan.svg) center / cover no-repeat; }
+  body.ihost .kutu, body.ihost .takvim { background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.28); }
+  body.ihost .namaz { background: rgba(255,255,255,.18); border-color: rgba(255,255,255,.28); }
+  body.ihost .takvim td.bugun span { background: #ffb020; color: #2a1a00; }
   /* ?tema=koyu — SONER SMART TV ile aynı tema (Oturma Odası TV). Diğer TV'ler etkilenmez. */
   body.koyu { background: radial-gradient(ellipse 70% 60% at 88% -8%, rgba(255,159,46,.09), transparent 60%),
                           radial-gradient(ellipse 50% 50% at -8% 108%, rgba(90,169,255,.06), transparent 60%), #0b0b0d; color: #f2f2f4; }
@@ -131,6 +136,8 @@
 <script>
 // ?ad=... verilirse sol üstteki TV adı değişir (Mi Box: YATAK ODASI TV). Verilmezse Yemek Odası adı kalır.
 (function () { var m = /[?&]ad=([^&]+)/.exec(location.search); if (m) { try { document.getElementById('tvad').textContent = decodeURIComponent(m[1].replace(/\+/g, ' ')).slice(0, 40); } catch (e) {} } })();
+// iHost tableti (ad=AKILLI EV PANELİ) ya da ?tema=ihost: iHost Cast panosuyla aynı renkler
+if (/[?&]tema=ihost(&|$)/.test(location.search) || /PANEL/i.test(decodeURIComponent(location.search))) document.body.classList.add('ihost');
 // ?tema=koyu: SONER SMART TV teması (koyu zemin, turuncu vurgu, SONER SMART TV logosu; TV adı alt satırda)
 (function () {
   if (!/[?&]tema=koyu(&|$)/.test(location.search)) return;
