@@ -23,7 +23,7 @@ small{font-size:12.5px;color:#f1e9f7;min-height:1.2em;font-weight:600;letter-spa
 .ses button{all:unset;box-sizing:border-box;cursor:pointer;flex:1;height:34px;border-radius:10px;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;gap:2px;font-size:15px;font-weight:800;transition:transform .08s}
 .ses button .em{font-size:15px}
 .ses .sv.bas-an,.ses button.bas-an{transform:scale(.9);filter:brightness(1.25)}
-.ses .sv{cursor:pointer;transition:transform .08s;min-width:46px;font-size:13px;white-space:nowrap;text-align:center;font-weight:800}
+.ses .sv{cursor:pointer;transition:transform .08s;min-width:34px;font-size:13px;text-align:center;font-weight:800}
 body.tvkapali .ses button{opacity:.45}
 /* geniş kart (6×2): solda aç/kapa, sağda ses */
 @media (min-width:300px){
@@ -36,11 +36,9 @@ body.tvkapali .ses button{opacity:.45}
   .ses{flex:1;padding:0;gap:8px;align-self:center;height:72%;max-height:90px}
   .ses button{height:100%;flex:1;border-radius:12px;font-size:22px;gap:3px}
   .ses button .em{font-size:24px}
-  .ses .sv{flex:1;font-size:17px;white-space:nowrap;background:rgba(255,255,255,.14);border-radius:12px;height:100%;display:flex;align-items:center;justify-content:center}
-  .ses .sv.sessiz{font-size:14px;color:#ffb3b3}
+  .ses .sv{flex:1;font-size:26px;background:rgba(255,255,255,.14);border-radius:12px;height:100%;display:flex;align-items:center;justify-content:center}
+  .ses .sv.sessiz{font-size:17px;color:#ffb3b3}
 }
-.sesik{width:1.2em;height:1.2em;vertical-align:-.25em;margin-right:3px;flex:none}
-.ses .sv .sesik{margin-right:2px}
 </style>
 <link rel="stylesheet" href="/tema/kart.css">
 </head><body>
@@ -54,20 +52,13 @@ body.tvkapali .ses button{opacity:.45}
   <button data-s="ses+" aria-label="TV sesini aç"><span class="em">🔊</span>+</button>
 </div>
 <script>
-// Ses simgesi: 0 / sessiz = hoparlör + ✕; açıldıkça 1–3 dalga
-function sesIkon(v, sessiz) {
-  const d = sessiz || !v ? '<path d="M16 9.5l5 5M21 9.5l-5 5" stroke-width="2.2"/>'
-    : '<path d="M15.5 9.5a3.5 3.5 0 0 1 0 5"/>' + (v >= 34 ? '<path d="M18 7a7 7 0 0 1 0 10"/>' : '') + (v >= 67 ? '<path d="M20.5 4.5a10.5 10.5 0 0 1 0 15"/>' : '');
-  return '<svg class="sesik" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 9v6h4l5 4V5L7 9H3z" fill="currentColor" stroke="none"/>' + d + '</svg>';
-}
 const d = document.getElementById('d'), y = document.getElementById('y'), sv = document.getElementById('sv');
 let acik = null, mesgulBitis = 0, hataBitis = 0, ses = null, sesKilit = 0;
 function ciz(sinif, yazi) { d.className = sinif; y.textContent = yazi; document.body.classList.toggle('tvkapali', acik !== true); }
 function sesCiz() {
   if (!ses) { sv.textContent = '%–'; sv.className = 'sv'; return; }
   sv.className = 'sv' + (ses.sessiz ? ' sessiz' : '');
-  const yz = Math.round(ses.seviye * 100 / (ses.max || 100));
-  sv.innerHTML = sesIkon(yz, ses.sessiz) + (ses.sessiz ? 'Sessiz' : '%' + yz);
+  sv.textContent = ses.sessiz ? 'Sessiz' : '%' + Math.round(ses.seviye * 100 / (ses.max || 100));
 }
 function goster() {
   if (Date.now() < mesgulBitis) return;
