@@ -459,15 +459,84 @@ public class Ana extends Activity {
         }
         odakCerceve(k, 18, 1.08f);
         k.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                Toast.makeText(Ana.this, "Canlı TV açılıyor · " + kn[1] + " için kanal numarasını seçin", Toast.LENGTH_LONG).show();
-                baslat(new Intent(Intent.ACTION_MAIN).setClassName("com.tcl.tv", "com.tcl.player.TVActivity"));
-            }
+            @Override public void onClick(View v) { kanalAc(kn[1]); }
         });
         k.setOnLongClickListener(new View.OnLongClickListener() {
             @Override public boolean onLongClick(View v) { kanalSiralaMenu(kn[0], kn[1]); return true; }
         });
         return k;
+    }
+
+    /**
+     * Kanali dogrudan acar: TCL Canli TV'nin arama saglayicisina (Google aramasinin kanal acmak icin kullandigi yol)
+     * kanal adini sorar, donen kanal adresini (suggest_intent_data) acar. Bulamazsa Canli TV'yi acar.
+     */
+    void kanalAc(final String tamAd) {
+        new Thread(new Runnable() {
+            @Override public void run() {
+                // Once tam adla ("Show TV"), bulunamazsa ilk kelimeyle ("Show") ara
+                String[] adlar = tamAd.contains(" ") ? new String[] { tamAd, tamAd.substring(0, tamAd.indexOf(' ')) } : new String[] { tamAd };
+                final StringBuilder tumKayit = new StringBuilder();
+                Intent bulunanIntent = null; String bulunanAd = null;
+                for (String ad : adlar) {
+                    Object[] r = kanalBul(ad, tumKayit);
+                    if (r != null) { bulunanIntent = (Intent) r[0]; bulunanAd = (String) r[1]; break; }
+                }
+                try {
+                    java.io.FileWriter w = new java.io.FileWriter(new java.io.File(getExternalFilesDir(null), "kanal.txt"));
+                    w.write(tumKayit.toString()); w.close();
+                } catch (Exception e) { }
+                final Intent son = bulunanIntent; final String bul = bulunanAd; final String ad = tamAd;
+                runOnUiThread(new Runnable() {
+                    @Override public void run() {
+                        if (son != null) {
+                            try { startActivity(son.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return; }
+                            catch (Exception e) { }
+                        }
+                        Toast.makeText(Ana.this, ad + " kanal listesinde bulunamadı · Canlı TV açılıyor", Toast.LENGTH_LONG).show();
+                        baslat(new Intent(Intent.ACTION_MAIN).setClassName("com.tcl.tv", "com.tcl.player.TVActivity"));
+                    }
+                });
+            }
+        }).start();
+    }
+
+    /** TCL arama saglayicisinda kanali arar; {Intent, bulunan ad} ya da null. */
+    Object[] kanalBul(final String ad, final StringBuilder kayit) {
+                Intent hedef = null; String bulunan = null;
+                android.database.Cursor c = null;
+                try {
+                    android.net.Uri u = android.net.Uri.parse("content://com.tcl.tv.SearchContentProvider/search_suggest_query/" + android.net.Uri.encode(ad));
+                    c = getContentResolver().query(u, null, null, new String[] { ad }, null);
+                    kayit.append("sorgu '").append(ad).append("' -> ").append(c == null ? "null" : c.getCount() + " satir").append('\n');
+                    String aranan = sade(ad);
+                    int enIyi = Integer.MAX_VALUE;
+                    for (int satir = 0; c != null && c.moveToNext() && satir < 40; satir++) {
+                        StringBuilder log = new StringBuilder();
+                        for (int i = 0; i < c.getColumnCount(); i++) log.append(c.getColumnName(i)).append('=').append(c.getType(i) == android.database.Cursor.FIELD_TYPE_STRING ? c.getString(i) : String.valueOf(c.getType(i))).append(" | ");
+                        if (satir < 6) kayit.append(log).append('\n');
+                        String baslik = deger(c, "suggest_text_1"), veri = deger(c, "suggest_intent_data"), eylem = deger(c, "suggest_intent_action"), vid = deger(c, "suggest_intent_data_id");
+                        if (baslik == null || veri == null) continue;
+                        String s = sade(baslik);
+                        // "<ad> HD" > tam ad > baska ekli ad > icinde gecen (listede ayni kanalin SD/HD ve uydu/anten kopyalari var)
+                        int puan = s.equals(aranan + "hd") ? 0 : s.equals(aranan) ? 1 : s.startsWith(aranan) ? 2 + (s.length() - aranan.length()) : s.contains(aranan) ? 50 : Integer.MAX_VALUE;
+                        if (puan < enIyi) {
+                            enIyi = puan; bulunan = baslik;
+                            if (vid != null && !veri.endsWith("/" + vid)) veri = veri + (veri.endsWith("/") ? "" : "/") + vid;
+                            hedef = new Intent(eylem != null ? eylem : Intent.ACTION_VIEW, android.net.Uri.parse(veri));
+                        }
+                    }
+                } catch (Exception e) { kayit.append("hata: ").append(e).append('\n'); }
+                finally { if (c != null) c.close(); }
+                kayit.append("secilen: ").append(bulunan).append(" ").append(hedef).append('\n');
+                return hedef == null ? null : new Object[] { hedef, bulunan };
+    }
+
+    static String sade(String s) { return s.toLowerCase(new java.util.Locale("tr")).replaceAll("[^a-z0-9çğıöşü]", ""); }
+
+    static String deger(android.database.Cursor c, String kol) {
+        int i = c.getColumnIndex(kol);
+        return i < 0 || c.isNull(i) ? null : c.getString(i);
     }
 
     void kanalSiralaMenu(final String id, String ad) {
