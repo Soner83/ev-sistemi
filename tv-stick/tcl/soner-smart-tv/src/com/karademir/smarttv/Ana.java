@@ -132,6 +132,7 @@ public class Ana extends Activity {
         f.addAction(Intent.ACTION_PACKAGE_CHANGED);
         f.addDataScheme("package");
         registerReceiver(paketDinleyici, f);
+        ekranIstegi(getIntent());
     }
 
     private boolean listeEskidi = false;
@@ -168,6 +169,20 @@ public class Ana extends Activity {
         // Home'a basilinca hep ana ekrana don
         if (ayarEkrani != null && ayarEkrani.getVisibility() == View.VISIBLE) ayarKapat();
         altKapat();
+        ekranIstegi(i);
+    }
+
+    /** Kumandadan (EvTusu) "ekran=ev" ile gelinirse Akilli Ev menusunu ac. */
+    private void ekranIstegi(Intent i) {
+        if (i == null || !"ev".equals(i.getStringExtra("ekran"))) return;
+        i.removeExtra("ekran");
+        kok.post(new Runnable() { @Override public void run() {
+            if (ayarEkrani != null && ayarEkrani.getVisibility() == View.VISIBLE) ayarKapat();
+            if (acikAlt != null && acikAlt == ev) return;
+            altKapat();
+            if (ev == null) ev = new EvEkrani(Ana.this);
+            altAc(ev);
+        } });
     }
 
     // ------------------------------------------------------------------ alt ekranlar (Akilli Ev, Senaryolar)

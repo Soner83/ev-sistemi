@@ -41,6 +41,18 @@ public class EvTusu extends AccessibilityService {
             if (e.getAction() == KeyEvent.ACTION_UP && !e.isLongPress()) anaEkran();
             return true; // Google TV'ye gitmesin
         }
+        // TCL Home tusu (4137) -> SONER SMART TV Akilli Ev menusu  (2026-11-29)
+        if (e.getKeyCode() == 4137) {
+            if (e.getAction() == KeyEvent.ACTION_UP) {
+                try {
+                    startActivity(new Intent(Intent.ACTION_MAIN).setClassName("com.karademir.smarttv", "com.karademir.smarttv.Ana")
+                        .putExtra("ekran", "ev").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                } catch (Exception x) { android.util.Log.w("EvTusu", "akilli ev acilamadi: " + x); }
+            }
+            return true;
+        }
+        // Netflix (4062), Prime Video (4099), YouTube (4065) tuslari bos: basilinca hicbir sey olmasin (2026-11-29)
+        if (e.getKeyCode() == 4062 || e.getKeyCode() == 4099 || e.getKeyCode() == 4065) return true;
         // Kumandadaki Web tusu (TCL kodu 4159, scan 651) -> TV'de Radyo  (2026-11-29; eskiden i tusu)
         if (e.getKeyCode() == 4159) {
             if (e.getAction() == KeyEvent.ACTION_UP) ac("de.fitzood.radio.tv");
