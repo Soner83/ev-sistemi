@@ -11,6 +11,7 @@ import android.content.Intent;
 import android.graphics.PixelFormat;
 import android.os.Build;
 import android.os.Handler;
+import android.os.HandlerThread;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.PowerManager;
@@ -22,13 +23,17 @@ import android.view.WindowManager;
 
 // Ön planda çalışan gözcü: 1 piksellik görünmez pencereyle her dokunuşu fark eder (ACTION_OUTSIDE).
 // eWeLink CAST öndeyken SURE boyunca dokunulmazsa ekran koruyucuyu (Ekran) açar.
+// v1.1: dokunuş penceresi ve ön uygulama sorgusu ayrı iş parçacıklarında (ana iş parçacığı meşgulken
+// Android 5 sn içinde dokunuşa cevap alamayınca "yanıt vermiyor" uyarısı veriyordu).
 public class Gozcu extends Service {
   static final long SURE = 5 * 60 * 1000L;
   static final String CAST = "com.ewelinkcastapp";
   static volatile long son = SystemClock.elapsedRealtime();
   static volatile boolean ekranAcik = false;
-  final Handler h = new Handler(Looper.getMainLooper());
+  Handler h, dh;
+  HandlerThread kontrolIs, dokunusIs;
   View nokta;
+  String sonPaket = null; long sonSorgu = 0;
 
   static void baslat(Context c) {
     Intent i = new Intent(c, Gozcu.class);
@@ -43,6 +48,14 @@ public class Gozcu extends Service {
     nm.createNotificationChannel(new NotificationChannel("g", "Ekran koruyucu", NotificationManager.IMPORTANCE_MIN));
     startForeground(1, new Notification.Builder(this, "g").setContentTitle("Ekran koruyucu hazır")
         .setSmallIcon(android.R.drawable.ic_lock_idle_alarm).build());
+    kontrolIs = new HandlerThread("kontrol"); kontrolIs.start(); h = new Handler(kontrolIs.getLooper());
+    dokunusIs = new HandlerThread("dokunus"); dokunusIs.start(); dh = new Handler(dokunusIs.getLooper());
+    dh.post(new Runnable() { public void run() { noktaEkle(); } });
+    h.postDelayed(kontrol, 15000);
+  }
+
+  // 1 piksellik pencere kendi iş parçacığında: dokunuş olayları hiçbir zaman beklemez
+  void noktaEkle() {
     try {
       WindowManager wm = (WindowManager) getSystemService(WINDOW_SERVICE);
       WindowManager.LayoutParams p = new WindowManager.LayoutParams(1, 1, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
@@ -56,7 +69,6 @@ public class Gozcu extends Service {
       });
       wm.addView(nokta, p);
     } catch (Exception e) { /* üstte gösterme izni yoksa yalnız süre sayılır */ }
-    h.postDelayed(kontrol, 15000);
   }
 
   final Runnable kontrol = new Runnable() {
@@ -71,18 +83,28 @@ public class Gozcu extends Service {
     }
   };
 
-  // En son öne gelen uygulama (kullanım erişimi izniyle)
+  // En son öne gelen uygulama (kullanım erişimi izniyle). Yalnız son sorgudan bu yana olan olaylar okunur (ilk seferde 6 saat).
   String onPaket() {
     UsageStatsManager u = (UsageStatsManager) getSystemService(USAGE_STATS_SERVICE);
     long t = System.currentTimeMillis();
-    UsageEvents ev = u.queryEvents(t - 6 * 3600 * 1000L, t);
+    long bas = sonSorgu == 0 ? t - 6 * 3600 * 1000L : sonSorgu - 5000;
+    UsageEvents ev = u.queryEvents(bas, t);
+    sonSorgu = t;
     UsageEvents.Event e = new UsageEvents.Event();
-    String p = null;
+    String p = sonPaket;
     while (ev.hasNextEvent()) {
       ev.getNextEvent(e);
       if (e.getEventType() == UsageEvents.Event.MOVE_TO_FOREGROUND) p = e.getPackageName();
     }
+    sonPaket = p;
     return p;
+  }
+
+  @Override public void onDestroy() {
+    try { if (nokta != null) ((WindowManager) getSystemService(WINDOW_SERVICE)).removeView(nokta); } catch (Exception e) { }
+    if (kontrolIs != null) kontrolIs.quitSafely();
+    if (dokunusIs != null) dokunusIs.quitSafely();
+    super.onDestroy();
   }
 
   @Override public int onStartCommand(Intent i, int f, int id) { return START_STICKY; }
