@@ -2,6 +2,7 @@ package com.karademir.tabletekran;
 
 import android.app.Activity;
 import android.graphics.Color;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -15,7 +16,7 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
-// Tam ekran saat + hava sayfası (Node-RED /tv/ekran). Dokununca kapanır, Cast'a dönülür.
+// Tam ekran saat + hava sayfası (Node-RED /tv/ekran). Bekci açar; dokununca kapanır.
 public class Ekran extends Activity {
   static final String ADRES = "http://192.168.1.112:1880/tv/ekran?ad=AKILLI%20EV%20PANEL%C4%B0";
   WebView w;
@@ -23,14 +24,16 @@ public class Ekran extends Activity {
 
   @Override protected void onCreate(Bundle b) {
     super.onCreate(b);
-    // v1.2: kilit ekranı (kaydırmalı) açıkken de kilidin üstünde görünsün; yoksa açılır açılmaz arkada kalıp kapanıyordu
-    if (android.os.Build.VERSION.SDK_INT >= 27) setShowWhenLocked(true);
-    else getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED);
+    if (Build.VERSION.SDK_INT >= 27) setShowWhenLocked(true);
     getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON | WindowManager.LayoutParams.FLAG_FULLSCREEN);
+    // Cast ekran koruyucusu ekranı karartıyor; bizimki normal parlaklıkta (gece karartmayı sayfa yapar)
+    WindowManager.LayoutParams lp = getWindow().getAttributes();
+    lp.screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
+    getWindow().setAttributes(lp);
     getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
         | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
     w = new WebView(this);
-    w.setBackgroundColor(Color.BLACK);
+    w.setBackgroundColor(Color.rgb(40, 30, 60));
     WebSettings s = w.getSettings();
     s.setJavaScriptEnabled(true);
     s.setDomStorageEnabled(true);
@@ -43,12 +46,12 @@ public class Ekran extends Activity {
     w.loadUrl(ADRES);
   }
 
-  @Override protected void onResume() { super.onResume(); Gozcu.ekranAcik = true; }
+  @Override protected void onResume() { super.onResume(); Bekci.ekranAcik = true; }
 
   @Override protected void onPause() {
     super.onPause();
-    Gozcu.ekranAcik = false;
-    Gozcu.son = SystemClock.elapsedRealtime();
+    Bekci.ekranAcik = false;
+    Bekci.sonKapanis = SystemClock.elapsedRealtime();
     if (!isFinishing()) finish();
   }
 

@@ -1,20 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.karademir.tabletekran">
   <uses-permission android:name="android.permission.INTERNET"/>
-  <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
-  <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
-  <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
-  <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS"/>
   <application android:label="Tablet Ekran Koruyucu" android:usesCleartextTraffic="true" android:allowBackup="false">
-    <activity android:name=".Baslat" android:exported="true" android:theme="@android:style/Theme.Translucent.NoTitleBar">
-      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
-    </activity>
+    <!-- v3.0: Cast'in kendi ekran koruyucusu açılınca (Bekci erişilebilirlik servisi görür) Ekran'ı üstüne açar.
+         Dokunuş izleyen pencere ve arka plan servisi yok. -->
     <activity android:name=".Ekran" android:exported="false" android:excludeFromRecents="true" android:launchMode="singleInstance"
       android:configChanges="orientation|screenSize|keyboardHidden"
       android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen"/>
-    <service android:name=".Gozcu" android:exported="false"/>
-    <receiver android:name=".Acilis" android:exported="true">
-      <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/></intent-filter>
-    </receiver>
+    <service android:name=".Bekci" android:label="Tablet Ekran Koruyucu" android:exported="true"
+      android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+      <intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter>
+      <meta-data android:name="android.accessibilityservice" android:resource="@xml/bekci"/>
+    </service>
+    <!-- Android ekran koruyucusu olarak da seçilebilir (yedek) -->
+    <service android:name=".Ruya" android:label="Tablet Ekran Koruyucu" android:exported="true"
+      android:permission="android.permission.BIND_DREAM_SERVICE">
+      <intent-filter>
+        <action android:name="android.service.dreams.DreamService"/>
+        <category android:name="android.intent.category.DEFAULT"/>
+      </intent-filter>
+    </service>
   </application>
 </manifest>

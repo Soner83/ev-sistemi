@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Yalnız eWeLink CAST'in pencerelerini izler: Cast'in kendi ekran koruyucusu (tarih yazısı "Nov 30, 2026") görününce
+     bizim ekran koruyucuyu üstüne açar; bizimki kapanınca Cast'inkini bir dokunuşla kapatır. Dokunuş penceresi yok. -->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:packageNames="com.ewelinkcastapp"
+    android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:notificationTimeout="500"
+    android:canRetrieveWindowContent="true"
+    android:canPerformGestures="true"
+    android:description="@string/aciklama" />

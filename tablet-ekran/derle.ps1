@@ -13,9 +13,11 @@ $O = "$K\cikti"
 if (Test-Path $O) { Remove-Item $O -Recurse -Force }
 New-Item -ItemType Directory -Force "$O\sinif", "$O\dex" | Out-Null
 
-# 1) Manifest -> taban APK
-& "$BT\aapt2.exe" link -o "$O\taban.apk" -I $JAR --manifest "$K\AndroidManifest.xml" `
-    --min-sdk-version 26 --target-sdk-version 28 --version-code 3 --version-name 1.2
+# 1) Kaynaklar (erişilebilirlik ayarı) + manifest -> taban APK
+& "$BT\aapt2.exe" compile --dir "$K\res" -o "$O\res.zip"
+if ($LASTEXITCODE) { throw 'aapt2 compile basarisiz' }
+& "$BT\aapt2.exe" link -o "$O\taban.apk" -I $JAR --manifest "$K\AndroidManifest.xml" "$O\res.zip" `
+    --min-sdk-version 26 --target-sdk-version 28 --version-code 5 --version-name 3.0
 if ($LASTEXITCODE) { throw 'aapt2 basarisiz' }
 
 # 2) Java -> class
