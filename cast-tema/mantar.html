@@ -22,6 +22,8 @@ body{margin:0;height:100vh;overflow:hidden;background:var(--bg);border-radius:14
 .m.on{background:color-mix(in srgb,var(--renk) 38%,rgba(255,255,255,.1))}
 .m.on .ic{background:var(--renk);color:rgba(30,15,0,.78);box-shadow:0 0 14px color-mix(in srgb,var(--renk) 70%,transparent)}
 .m.on small{color:#fff}
+/* Lambader: simge parlaklığa göre kısılır (--p 1..100) */
+.m.on .ic.kis{filter:brightness(calc(.5 + var(--p) * .005));transition:filter .25s}
 .m.uyari{background:color-mix(in srgb,var(--kirmizi) 38%,rgba(255,255,255,.1))}
 .m.uyari .ic{background:var(--kirmizi);color:#3a0000}
 .m.yok{opacity:.5}
@@ -225,7 +227,8 @@ function satir(o, i) {
   if (o.parlak && ac && d && d.state.brightness) { alt += ' · %' + d.state.brightness.brightness; }
   if (o.watt && ac && d && d.state['electric-power']) alt += ' · ' + Math.round(d.state['electric-power']['electric-power'] / 100) + ' W';
   if (sorulan === i) alt = 'Emin misin? Tekrar dokun';
-  return `<div class="m${o.ic === 'led' ? ' ledg' : ''}${ac ? ' on' : ''}${yok ? ' yok' : ''}${sorulan === i ? ' sor' : ''}" data-i="${i}" style="--renk:${renk}"><div class="ic">${IC[o.ic]}</div><div class="yz"><b>${o.ad}</b><small>${alt}</small></div>${bar}</div>`;
+  const kis = o.parlak && ac && d && d.state.brightness ? ` kis" style="--p:${d.state.brightness.brightness}` : '';
+  return `<div class="m${o.ic === 'led' ? ' ledg' : ''}${ac ? ' on' : ''}${yok ? ' yok' : ''}${sorulan === i ? ' sor' : ''}" data-i="${i}" style="--renk:${renk}"><div class="ic${kis}">${IC[o.ic]}</div><div class="yz"><b>${o.ad}</b><small>${alt}</small></div>${bar}</div>`;
 }
 // Lambanın şu an yandığı renk: renk (RGB) ya da beyaz tonu — hangisi en son ayarlandıysa
 function karis(a, b, t) { return a.map((x, k) => Math.round(x + (b[k] - x) * t)); }
@@ -299,6 +302,7 @@ $('iz').addEventListener('click', (e) => {
 // ---------- Lambader ayarı: aç/kapa, parlaklık, renk sıcaklığı (0 sıcak … 100 soğuk), Smart Life'ta renk ----------
 const RENKLER = [[255,40,40],[255,140,0],[255,220,0],[40,220,90],[40,140,255],[150,70,255],[255,80,180]];
 let lambaKuruldu = false, surukle = false;
+function kisIc(p, v) { const ic = p.querySelector('.lt .ic'); if (ic) { ic.classList.add('kis'); ic.style.setProperty('--p', v); } }
 function lambaCiz() {
   const iz = $('iz');
   if (!lambaKuruldu) {
@@ -312,7 +316,7 @@ function lambaCiz() {
       const gonderGec = (state) => { clearTimeout(zam); zam = setTimeout(() => gonder(o.sn, state), 350); };
       const pr = p.querySelector('.parl'), ct = p.querySelector('.ct');
       [pr, ct].forEach(r => { r.addEventListener('pointerdown', () => surukle = true); r.addEventListener('change', () => setTimeout(() => surukle = false, 1500)); });
-      pr.addEventListener('input', () => { p.querySelector('.pv').textContent = '%' + pr.value; gonderGec({ power: { powerState: 'on' }, brightness: { brightness: +pr.value } }); });
+      pr.addEventListener('input', () => { p.querySelector('.pv').textContent = '%' + pr.value; kisIc(p, pr.value); gonderGec({ power: { powerState: 'on' }, brightness: { brightness: +pr.value } }); });
       ct.addEventListener('input', () => gonderGec({ power: { powerState: 'on' }, 'color-temperature': { colorTemperature: +ct.value } }));
       p.querySelectorAll('.renkler button').forEach(b => b.addEventListener('click', () => { const [r, gg, bb] = b.dataset.c.split(',').map(Number); gonder(o.sn, { power: { powerState: 'on' }, 'color-rgb': { red: r, green: gg, blue: bb } }); }));    });
     lambaKuruldu = true;
@@ -320,6 +324,7 @@ function lambaCiz() {
   iz.querySelectorAll('.lp').forEach(p => {
     const i = +p.dataset.l, o = G.ogeler[i], d = cihaz[o.sn];
     p.querySelector('.lt').innerHTML = satir(o, i);
+    if (surukle) kisIc(p, p.querySelector('.parl').value);
     if (surukle || !d) return;
     const s = d.state || {};
     if (s.brightness) { p.querySelector('.parl').value = s.brightness.brightness; p.querySelector('.pv').textContent = '%' + s.brightness.brightness; }

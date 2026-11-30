@@ -127,21 +127,47 @@ function calSira(ip, urls) {
     });
   });
 }
-// Google Haberler → "Türkiye" bölümü (yurt içi) ilk n başlık
-function haberler(n) {
+// Yurt içi haber kaynakları: 2 saatte bir sıradaki kaynak (İstanbul saati), boşsa/hatalıysa bir sonraki
+const HABER_KAYNAK = [
+  ['Google Haberler', 'news.google.com', '/rss/topics/CAAqIggKIhxDQkFTRHdvSkwyMHZNREY2Ym1OZkVnSjBjaWdBUAE?hl=tr&gl=TR&ceid=TR:tr'],
+  ['TRT Haber', 'www.trthaber.com', '/turkiye_articles.rss'],
+  ['Habertürk', 'www.haberturk.com', '/rss/kategori/gundem.xml'],
+  ['CNN Türk', 'www.cnnturk.com', '/feed/rss/turkiye/news'],
+  ['Hürriyet', 'www.hurriyet.com.tr', '/rss/gundem'],
+  ['Sabah', 'www.sabah.com.tr', '/rss/gundem.xml'],
+];
+function rssBasliklar(k) {
   return new Promise((ok, red) => {
-    const r = https.get({ hostname: 'news.google.com', path: '/rss/topics/CAAqIggKIhxDQkFTRHdvSkwyMHZNREY2Ym1OZkVnSjBjaWdBUAE?hl=tr&gl=TR&ceid=TR:tr', headers: { 'User-Agent': 'Mozilla/5.0' }, timeout: 15000 }, (res) => {
+    const r = https.get({ hostname: k[1], path: k[2], headers: { 'User-Agent': 'Mozilla/5.0' }, timeout: 15000 }, (res) => {
+      if (res.statusCode >= 300) { res.resume(); return red(new Error(k[0] + ' ' + res.statusCode)); }
       const p = []; res.on('data', (c) => p.push(c)); res.on('end', () => {
         const x = Buffer.concat(p).toString('utf8');
-        const ent = (s) => s.replace(/<!\[CDATA\[|\]\]>/g, '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;|&apos;|&#x27;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
-        // Sondaki " - Kaynak" atılır; çok uzun başlıkta "|" sonrası atılır, yine uzunsa kelime sınırından kısaltılır (TTS ~190 harf)
-        const kisa = (s) => { if (s.length > 170 && s.includes(' | ')) s = s.split(' | ')[0]; if (s.length > 185) s = s.slice(0, 185).replace(/\s+\S*$/, ''); return s.replace(/\s*\|\s*/g, '. ').replace(/\.{2,}/g, '.'); };
-        const l = [...x.matchAll(/<item>[\s\S]*?<title>([\s\S]*?)<\/title>/g)].map((m) => kisa(ent(m[1]).replace(/\s+-\s+[^-]{2,40}$/, '').replace(/\s+/g, ' ').trim())).filter(Boolean);
-        ok(l.slice(0, n));
+        const ent = (s) => s.replace(/<!\[CDATA\[|\]\]>/g, '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;|&apos;|&#x27;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/<[^>]+>/g, '');
+        // "SON DAKİKA..." gibi ön ekler ve sondaki " - Kaynak" atılır; uzun başlık kısaltılır (TTS ~190 harf)
+        const kisa = (s) => { s = s.replace(/^\s*(SON DAK[İI]KA|FLAŞ|SICAK GELİŞME)(\s+I\s+|\s*[.!:|…-]+\s*|\s+)/i, ''); if (s.length > 170 && s.includes(' | ')) s = s.split(' | ')[0]; if (s.length > 185) s = s.slice(0, 185).replace(/\s+\S*$/, ''); return s.replace(/\s*\|\s*/g, '. ').replace(/\.{2,}/g, '.'); };
+        ok([...x.matchAll(/<item\b[^>]*>[\s\S]*?<title[^>]*>([\s\S]*?)<\/title>/g)].map((m) => kisa(ent(m[1]).replace(/\s+-\s+[^-]{2,40}$/, '').replace(/\s+/g, ' ').trim())).filter((t) => t.length > 8));
       });
     });
-    r.on('timeout', () => r.destroy(new Error('haber sitesi cevap vermedi'))); r.on('error', red);
+    r.on('timeout', () => r.destroy(new Error(k[0] + ' cevap vermedi'))); r.on('error', red);
   });
+}
+// En çok n yeni başlık (bütçe dolana dek): son 24 saatte okunanlar atlanır (bellek: ctx 'anonsSoylenen')
+async function haberler(n, ctx, kuru, butce) { // butce: başlıkların toplam harf sınırı (~600 harf ≈ 1 dk konuşma)
+  const sira = Math.floor((Date.now() + 3 * 3600 * 1000) / 7200000) % HABER_KAYNAK.length;
+  const an = (t) => t.toLocaleLowerCase('tr-TR').replace(/[^a-zçğıöşü0-9]/g, '').slice(0, 60);
+  const simdi = Date.now(), soy = (ctx && ctx.get('anonsSoylenen')) || {};
+  for (const k in soy) if (simdi - soy[k] > 24 * 3600 * 1000) delete soy[k];
+  for (let i = 0; i < HABER_KAYNAK.length; i++) {
+    const k = HABER_KAYNAK[(sira + i) % HABER_KAYNAK.length];
+    let l; try { l = await rssBasliklar(k); } catch (e) { continue; }
+    const gor = new Set(), yeni = []; let toplam = 0;
+    for (const t of l) { const a = an(t); if (!a || soy[a] || gor.has(a)) continue; if (butce && yeni.length >= 3 && toplam + t.length > butce) continue; gor.add(a); yeni.push(t); toplam += t.length; if (yeni.length >= n || (butce && toplam >= butce - 60)) break; }
+    if (yeni.length >= Math.min(3, n)) {
+      if (!kuru && ctx) { yeni.forEach((t) => { soy[an(t)] = simdi; }); ctx.set('anonsSoylenen', soy); }
+      return { kaynak: k[0], l: yeni };
+    }
+  }
+  return { kaynak: null, l: [] };
 }
 // Bugünün tarihi (İstanbul) ve hava durumu (Open-Meteo, ev konumu 40.9/29.3) → okunacak cümleler
 function girisCumleleri() {
@@ -161,11 +187,11 @@ function girisCumleleri() {
           let hava = 'Hava şu an ' + (durum ? durum + ', ' : '') + Math.round(c.temperature_2m) + ' derece. Gün içinde en yüksek ' + Math.round(d.temperature_2m_max[0]) + ', en düşük ' + Math.round(d.temperature_2m_min[0]) + ' derece.';
           const y = d.precipitation_probability_max && d.precipitation_probability_max[0];
           if (y != null && y >= 20) hava += ' Yağış ihtimali yüzde ' + y + '.';
-          ok([tarih, hava, 'Günün haberleri.']);
-        } catch (e) { ok([tarih, 'Günün haberleri.']); }
+          ok([tarih, hava, 'Yurttan haberler.']);
+        } catch (e) { ok([tarih, 'Yurttan haberler.']); }
       });
     });
-    r.on('timeout', () => r.destroy()); r.on('error', () => ok([tarih, 'Günün haberleri.']));
+    r.on('timeout', () => r.destroy()); r.on('error', () => ok([tarih, 'Yurttan haberler.']));
   });
 }
 const tts = (s) => 'https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=tr&q=' + encodeURIComponent(s.slice(0, 190));
@@ -375,16 +401,17 @@ if (!yerelMi(msg)) { msg.statusCode = 403; msg.payload = { ok: false, hata: 'izi
 const b = msg.payload || {};
 const hedef = ['ust', 'alt'].includes(b.hedef) ? b.hedef : 'hepsi';
 try {
-  const [l, giris] = await Promise.all([haberler(5), girisCumleleri()]);
+  const [hb, giris] = await Promise.all([haberler(12, global, !!b.kuru, 600), girisCumleleri()]);
+  const l = hb.l;
   if (!l.length) throw new Error('haber bulunamadı');
   const urls = giris.concat(l).map(tts);
-  if (b.kuru) { msg.payload = { ok: true, kuru: true, adet: l.length, metin: giris.concat(l) }; return msg; } // deneme: çalmadan metni döndür
+  if (b.kuru) { msg.payload = { ok: true, kuru: true, kaynak: hb.kaynak, adet: l.length, metin: giris.concat(l) }; return msg; } // deneme: çalmadan metni döndür
   let h = await hoparlorler(false);
   const hedefler = hedef === 'hepsi' ? ['ust', 'alt'] : [hedef];
   if (hedefler.some((k) => !h[k])) h = await hoparlorler(true);
   const sonuc = await Promise.all(hedefler.map(async (k) => h[k] ? Object.assign({ kat: k }, await calSira(h[k], urls)) : { kat: k, ok: false, hata: 'hoparlör bulunamadı' }));
-  msg.payload = { ok: sonuc.some((s) => s.ok), sonuc, adet: l.length, metin: giris.concat(l) };
-  node.status({ fill: msg.payload.ok ? 'green' : 'red', shape: 'dot', text: new Date().toLocaleTimeString('tr-TR') + ' ' + l.length + ' haber' });
+  msg.payload = { ok: sonuc.some((s) => s.ok), sonuc, kaynak: hb.kaynak, adet: l.length, metin: giris.concat(l) };
+  node.status({ fill: msg.payload.ok ? 'green' : 'red', shape: 'dot', text: new Date().toLocaleTimeString('tr-TR') + ' ' + hb.kaynak + ' ' + l.length + ' haber' });
 } catch (e) { msg.statusCode = 502; msg.payload = { ok: false, hata: String(e.message || e).slice(0, 80) }; }
 return msg;` });
   add({ type: 'http in', name: 'POST /anons/api/haber', url: '/anons/api/haber', method: 'post', upload: false, swaggerDoc: '', x: 160, y: 100, wires: [[fn]] });
