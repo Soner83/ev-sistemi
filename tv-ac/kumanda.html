@@ -50,6 +50,22 @@ html.tel .alt{flex:0 0 calc(var(--u)*19)}
 html.tel .yon{grid-template-columns:1fr 1fr 1fr;grid-template-rows:1fr 1fr 1fr;align-content:center}
 html.tel .yon .ok{height:auto;width:100%;align-self:center}
 html.tel .yon button{font-size:calc(var(--u)*8)}
+/* TV seçici (başlığa dokun) ve eşleşme paneli */
+#tvsec{all:unset;cursor:pointer;display:flex;align-items:center;gap:4px;min-width:0;font-weight:800}
+#tvsec b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tvsec i{font-style:normal;opacity:.8;font-size:calc(var(--u)*4)}
+#liste,#esp{position:fixed;inset:0;display:none;flex-direction:column;justify-content:center;gap:calc(var(--u)*2.6);padding:calc(var(--u)*5);background:rgba(16,24,36,.94);z-index:5;border-radius:inherit}
+#liste.goster,#esp.goster{display:flex}
+#liste button{justify-content:flex-start;gap:calc(var(--u)*3);padding:0 calc(var(--u)*5);height:calc(var(--u)*17);font-size:calc(var(--u)*5.4);background:rgba(255,255,255,.12)}
+#liste button.secili{background:#ff8a1f}
+#liste .nok{width:calc(var(--u)*3.4);height:calc(var(--u)*3.4);border-radius:50%;background:#888;flex:none}
+#liste .nok.acik{background:#2fd98c}#liste .nok.kapali{background:#ff4d4d}#liste .nok.yok{background:#aaa}
+#liste small{margin-left:auto;font-weight:600;opacity:.8;font-size:calc(var(--u)*4)}
+#esp p{margin:0;font-size:calc(var(--u)*4.6);line-height:1.35;text-align:center}
+#esp input{all:unset;box-sizing:border-box;background:#fff;color:#111;border-radius:calc(var(--u)*3);height:calc(var(--u)*14);font-size:calc(var(--u)*7);text-align:center;letter-spacing:.2em;font-weight:800;text-transform:uppercase}
+#esp .sat{display:flex;gap:calc(var(--u)*2.4)}#esp .sat button{flex:1;height:calc(var(--u)*13);font-size:calc(var(--u)*5)}
+#esp .ana{background:#ff8a1f}
+html.tel #liste button{height:calc(var(--u)*15)}
 </style>
 <link rel="stylesheet" href="/tema/kart.css">
 <style>/* telefonda Cast zemini yok: kendi koyu zemini (kart.css'ten sonra) */
@@ -58,7 +74,7 @@ html.tel body{border-radius:0!important;box-shadow:none!important}</style>
 </head><body>
 <div class="ust">
   <button id="guc" aria-label="TV aç / kapat"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M12 3v8"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg></button>
-  <div class="ad"><b>Oturma Odası TV</b><small id="y">…</small></div>
+  <div class="ad"><button id="tvsec" aria-label="TV seç"><b id="tvad">Oturma Odası TV</b><i>▾</i></button><small id="y">…</small></div>
   <button id="ses0" data-k="sessiz" aria-label="Sessiz"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9l5 6M22 9l-5 6"/></svg></button>
 </div>
 <div class="yon">
@@ -77,12 +93,20 @@ html.tel body{border-radius:0!important;box-shadow:none!important}</style>
   <div id="sv" role="button" aria-label="Ses seviyesi">%–</div>
   <button data-k="ses+" aria-label="Sesi aç">🔊 +</button>
 </div>
+<div id="liste"></div>
+<div id="esp">
+  <p id="esm">Bu TV ile bir kez eşleşmek gerekiyor. TV açıkken <b>Eşleştir</b>'e basın; TV ekranında 6 haneli kod çıkacak.</p>
+  <input id="eskod" maxlength="6" autocomplete="off" autocapitalize="characters" placeholder="KOD" hidden>
+  <div class="sat"><button id="esgeri">Vazgeç</button><button id="esbtn" class="ana">Eşleştir</button></div>
+</div>
 <script>
 // Telefon: tam ekran kumanda (Cast kartı iframe içinde, telefonda üst pencere)
 if (window.top === window) document.documentElement.classList.add('tel');
 const guc = document.getElementById('guc'), y = document.getElementById('y'), sv = document.getElementById('sv');
-let acik = null, bagli = false, mesgul = 0, hataBitis = 0, ses = null, sesKilit = 0;
-const api = (islem, ek) => fetch('/tvac/api/ac', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.assign({ islem }, ek || {})) }).then((r) => r.json());
+let acik = null, bagli = false, mesgul = 0, hataBitis = 0, ses = null, sesKilit = 0, eslesmis = true, tvler = [];
+// Seçili TV: adresteki ?tv=, yoksa son seçilen (bu cihazda saklanır), yoksa Oturma Odası
+let tv = (location.search.match(/[?&]tv=(oturma|yemek|yatak)/) || [])[1] || (function () { try { return localStorage.getItem('tvac.tv'); } catch (e) { return null; } })() || 'oturma';
+const api = (islem, ek) => fetch('/tvac/api/ac', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.assign({ islem, tv }, ek || {})) }).then((r) => r.json());
 function durumYaz(s, t) { y.className = s; y.textContent = t; }
 function ciz() {
   document.body.classList.toggle('tvkapali', acik !== true);
@@ -98,7 +122,7 @@ function sesCiz() {
 }
 function hata(t) { durumYaz('hata', t); hataBitis = Date.now() + 3500; }
 async function yokla() {
-  try { const j = await (await fetch('/tvac/api/durum', { cache: 'no-store' })).json(); bagli = !!j.bagli; acik = j.bagli ? !!j.acik : (j.acik === null ? null : false); if (Date.now() > sesKilit) { ses = j.bagli && j.acik ? (j.ses || null) : null; sesCiz(); } }
+  try { const j = await (await fetch('/tvac/api/durum?tv=' + tv, { cache: 'no-store' })).json(); if (j.tv !== tv) return; tvler = j.tvler || []; eslesmis = j.eslesmis !== false; document.getElementById('tvad').textContent = j.ad || 'TV'; esGoster(); bagli = !!j.bagli; acik = j.bagli ? !!j.acik : (j.acik === null ? null : false); if (Date.now() > sesKilit) { ses = j.bagli && j.acik ? (j.ses || null) : null; sesCiz(); } }
   catch (e) {}
   ciz();
 }
@@ -126,6 +150,49 @@ document.querySelectorAll('[data-k]').forEach((b) => b.onclick = async () => {
   } catch (e) { hata('Bağlantı yok'); }
 });
 sv.onclick = () => document.getElementById('ses0').click();
+// --- TV seçimi ---
+const lst = document.getElementById('liste');
+document.getElementById('tvsec').onclick = () => {
+  lst.innerHTML = (tvler.length ? tvler : [{ id: 'oturma', ad: 'Oturma Odası TV' }]).map((x) => '<button data-tv="' + x.id + '" class="' + (x.id === tv ? 'secili' : '') + '"><span class="nok ' + (!x.eslesmis ? '' : !x.bagli ? 'yok' : x.acik ? 'acik' : 'kapali') + '"></span>' + x.ad + '<small>' + (!x.eslesmis ? 'eşleşmedi' : !x.bagli ? 'kapalı / ağda yok' : x.acik ? 'açık' : 'beklemede') + '</small></button>').join('');
+  lst.querySelectorAll('button').forEach((bt) => bt.onclick = () => { tvSec(bt.dataset.tv); lst.classList.remove('goster'); });
+  lst.classList.add('goster');
+};
+lst.onclick = (e) => { if (e.target === lst) lst.classList.remove('goster'); };
+function tvSec(yeni) {
+  tv = yeni; try { localStorage.setItem('tvac.tv', tv); } catch (e) {}
+  acik = null; bagli = false; ses = null; mesgul = 0; hataBitis = 0; eslesmis = true; esAsama = 0;
+  const x = tvler.find((t) => t.id === tv); document.getElementById('tvad').textContent = x ? x.ad : 'TV';
+  sesCiz(); ciz(); yokla();
+}
+// --- Eşleşme ---
+const esp = document.getElementById('esp'), esm = document.getElementById('esm'), eskod = document.getElementById('eskod'), esbtn = document.getElementById('esbtn');
+let esAsama = 0, esKapali = 0; // 0: başlamadı, 1: kod bekleniyor
+function esGoster() {
+  const goster = !eslesmis && Date.now() > esKapali;
+  esp.classList.toggle('goster', goster);
+  if (!goster) return;
+  if (esAsama === 0) { esm.innerHTML = '<b>' + (document.getElementById('tvad').textContent) + '</b> ile bir kez eşleşmek gerekiyor. TV açıkken <b>Eşleştir</b>\'e basın; TV ekranında 6 haneli kod çıkacak.'; eskod.hidden = true; esbtn.textContent = 'Eşleştir'; }
+}
+document.getElementById('esgeri').onclick = () => { esKapali = Date.now() + 60000; esAsama = 0; esp.classList.remove('goster'); };
+esbtn.onclick = async () => {
+  bas(esbtn);
+  try {
+    if (esAsama === 0) {
+      esm.textContent = 'TV\'ye bağlanılıyor…';
+      const j = await api('esles');
+      if (!j.ok) { esm.textContent = j.hata || 'Olmadı'; return; }
+      esAsama = 1; esm.textContent = 'TV ekranındaki 6 haneli kodu yazın:'; eskod.hidden = false; eskod.value = ''; eskod.focus(); esbtn.textContent = 'Gönder';
+    } else {
+      const kod = eskod.value.trim().toUpperCase();
+      if (!/^[0-9A-F]{6}$/.test(kod)) { esm.textContent = 'Kod 6 hane olmalı (0-9, A-F). Tekrar yazın:'; return; }
+      esm.textContent = 'Eşleştiriliyor…';
+      const j = await api('esles', { kod });
+      if (!j.ok) { esm.textContent = (j.hata || 'Olmadı') + (/Önce/.test(j.hata || '') ? '' : ' — tekrar deneyin:'); if (/Önce/.test(j.hata || '')) { esAsama = 0; esGoster(); } return; }
+      esAsama = 0; eslesmis = true; esp.classList.remove('goster'); durumYaz('acik', 'Eşleşti ✓'); hataBitis = Date.now() + 3000; yokla();
+    }
+  } catch (e) { esm.textContent = 'Bağlantı yok'; }
+};
+document.getElementById('tvad').textContent = { oturma: 'Oturma Odası TV', yemek: 'Yemek Odası TV', yatak: 'Yatak Odası TV' }[tv] || 'TV';
 sesCiz(); yokla(); setInterval(yokla, 3000);
 </script>
 </body></html>
