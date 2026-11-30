@@ -82,6 +82,9 @@
   body.ihost .kutu, body.ihost .takvim { background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.28); }
   body.ihost .namaz { background: rgba(255,255,255,.18); border-color: rgba(255,255,255,.28); }
   body.ihost .takvim td.bugun span { background: #ffb020; color: #2a1a00; }
+  /* iHost tableti: ekran şarjda hiç uyumadığı için gece (23:00–07:00) karartılır */
+  body.ihost::after { content: ""; position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity 2s; z-index: 50; }
+  body.ihost.gece::after { opacity: .72; }
   /* ?tema=koyu — SONER SMART TV ile aynı tema (Oturma Odası TV). Diğer TV'ler etkilenmez. */
   body.koyu { background: radial-gradient(ellipse 70% 60% at 88% -8%, rgba(255,159,46,.09), transparent 60%),
                           radial-gradient(ellipse 50% 50% at -8% 108%, rgba(90,169,255,.06), transparent 60%), #0b0b0d; color: #f2f2f4; }
@@ -138,6 +141,8 @@
 (function () { var m = /[?&]ad=([^&]+)/.exec(location.search); if (m) { try { document.getElementById('tvad').textContent = decodeURIComponent(m[1].replace(/\+/g, ' ')).slice(0, 40); } catch (e) {} } })();
 // iHost tableti (ad=AKILLI EV PANELİ) ya da ?tema=ihost: iHost Cast panosuyla aynı renkler
 if (/[?&]tema=ihost(&|$)/.test(location.search) || /PANEL/i.test(decodeURIComponent(location.search))) document.body.classList.add('ihost');
+function geceKontrol() { const h = new Date().getHours(); document.body.classList.toggle('gece', h >= 23 || h < 7); }
+geceKontrol(); setInterval(geceKontrol, 60000);
 // ?tema=koyu: SONER SMART TV teması (koyu zemin, turuncu vurgu, SONER SMART TV logosu; TV adı alt satırda)
 (function () {
   if (!/[?&]tema=koyu(&|$)/.test(location.search)) return;
