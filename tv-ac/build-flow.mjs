@@ -2,7 +2,8 @@
 // Yöntem: Google TV kumanda protokolü (TLS 6466, eşleşme bir kez: node esles.mjs <ip>, sertifika gizli\).
 //   GET  /tvac/kart         2×2 Cast kartı (açık/kapalı gösterir, dokununca değiştirir)
 //   GET  /tvac/api/durum    { bagli, acik, ip }
-//   POST /tvac/api/ac       { islem: 'ac' | 'kapat' | 'degistir' | 'ses+' | 'ses-' | 'sessiz' }  (güç tuşu 26, duruma göre; bağlantı yoksa Wake-on-LAN)
+//   POST /tvac/api/ac       { islem: 'ac' | 'kapat' | 'degistir' | 'ses+' | 'ses-' | 'sessiz' | 'tus' (+ tus: yukari|asagi|sol|sag|tamam|geri|ana|menu|oynat) }  (güç tuşu 26, duruma göre; bağlantı yoksa Wake-on-LAN)
+//   GET  /tvac/kumanda      tam kumanda (Cast 4×4 kartı + telefon ana ekran kısayolu), /tvac/ikon.png
 //   GET  /tvac/api/gunluk   son işlemler
 // Kullanım: node build-flow.mjs [yukle]  → flow.json (sertifikasız); "yukle" ile Node-RED'e sertifikalı gönderilir.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
@@ -112,6 +113,15 @@ if (SES[b.islem]) {
   if (msg.payload.ok) { M.tus(SES[b.islem]); await new Promise((ok) => setTimeout(ok, 350)); msg.payload.ses = M.ses || null; }
   return msg;
 }
+// Kumanda tuşları (Android tuş kodları): yön, Tamam, Geri, Ana ekran, Menü, oynat/duraklat — yalnız TV açık ve bağlıyken
+const TUS = { yukari: 19, asagi: 20, sol: 21, sag: 22, tamam: 23, geri: 4, ana: 3, menu: 82, oynat: 85 };
+if (b.islem === 'tus') {
+  const k = TUS[b.tus];
+  if (!k) { msg.statusCode = 400; msg.payload = Object.assign({ ok: false, hata: 'bilinmeyen tuş' }, ozet()); return msg; }
+  msg.payload = M.bagli && M.acik ? Object.assign({ ok: true, islem: 'tus', tus: b.tus }, ozet()) : Object.assign({ ok: false, islem: 'tus', hata: M.bagli ? 'TV kapalı' : 'TV bağlantısı yok' }, ozet());
+  if (msg.payload.ok) M.tus(k);
+  return msg;
+}
 let islem = ['ac', 'kapat', 'degistir'].includes(b.islem) ? b.islem : 'ac';
 const bas = Date.now(); let sonuc;
 try {
@@ -142,6 +152,17 @@ msg.payload = sonuc; return msg;` });
   const res = add({ type: 'http response', name: 'html', statusCode: '200', headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' }, x: 660, y: 160, wires: [] });
   const fn = add({ type: 'function', name: 'kart', outputs: 1, x: 410, y: 160, wires: [[res]], func: 'msg.payload = ' + JSON.stringify(html) + ';\nreturn msg;' });
   add({ type: 'http in', name: 'GET /tvac/kart', url: '/tvac/kart', method: 'get', upload: false, swaggerDoc: '', x: 160, y: 160, wires: [[fn]] });
+}
+// 2b) Kumanda sayfası (Cast kartı 4×4 + telefon) ve telefon simgesi
+{
+  const html = readFileSync(new URL('kumanda.html', here), 'utf8');
+  const res = add({ type: 'http response', name: 'html', statusCode: '200', headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' }, x: 660, y: 280, wires: [] });
+  const fn = add({ type: 'function', name: 'kumanda', outputs: 1, x: 410, y: 280, wires: [[res]], func: 'msg.payload = ' + JSON.stringify(html) + ';\nreturn msg;' });
+  add({ type: 'http in', name: 'GET /tvac/kumanda', url: '/tvac/kumanda', method: 'get', upload: false, swaggerDoc: '', x: 160, y: 280, wires: [[fn]] });
+  const png = readFileSync(new URL('ikon.png', here)).toString('base64');
+  const res2 = add({ type: 'http response', name: 'png', statusCode: '200', headers: { 'content-type': 'image/png', 'cache-control': 'max-age=86400' }, x: 660, y: 320, wires: [] });
+  const fn2 = add({ type: 'function', name: 'simge', outputs: 1, x: 410, y: 320, wires: [[res2]], func: 'msg.payload = Buffer.from(' + JSON.stringify(png) + ", 'base64');\nreturn msg;" });
+  add({ type: 'http in', name: 'GET /tvac/ikon.png', url: '/tvac/ikon.png', method: 'get', upload: false, swaggerDoc: '', x: 160, y: 320, wires: [[fn2]] });
 }
 // 3) Günlük
 {

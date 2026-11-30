@@ -1,0 +1,18 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bağlantı İzleme</title>
+<style>body{font-family:"Segoe UI",Roboto,sans-serif;background:#16212e;color:#eef;margin:0;padding:14px}h1{font-size:20px;margin:0 0 6px}
+.k{opacity:.75;font-size:13px;margin-bottom:12px}table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:6px 8px;border-bottom:1px solid #2c3b50;text-align:left}
+.koptu{color:#ff8a8a}.geldi{color:#7dffc0}.oz span{display:inline-block;background:#2a3a50;border-radius:8px;padding:3px 8px;margin:2px;font-size:13px}select{font-size:14px}</style></head>
+<body><h1>Bağlantı İzleme</h1><div class="k" id="k">yükleniyor…</div>
+<div>Son <select id="s"><option>6</option><option selected>24</option><option>72</option><option>168</option></select> saat</div>
+<p class="oz" id="oz"></p><table><thead><tr><th>Zaman</th><th>Cihaz</th><th>Durum</th><th>Sinyal</th></tr></thead><tbody id="t"></tbody></table>
+<script>
+const z = (t) => new Date(t).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+async function yukle() {
+  const j = await (await fetch('/izleme/api/kayit?saat=' + s.value, { cache: 'no-store' })).json();
+  k.textContent = 'Son kontrol: ' + (j.sonKontrol ? z(j.sonKontrol) : '—') + ' · şu an çevrimdışı: ' + (j.suAnCevrimdisi.map((x) => x.ad).join(', ') || 'yok');
+  oz.innerHTML = Object.entries(j.kopmaSayisi).sort((a, b) => b[1] - a[1]).map(([a, n]) => '<span>' + a + ': ' + n + ' kopma</span>').join('') || 'Bu sürede kopma yok.';
+  t.innerHTML = j.olaylar.map((o) => '<tr><td>' + z(o.t) + '</td><td>' + o.ad + '</td><td class="' + (o.durum === 'koptu' ? 'koptu' : 'geldi') + '">' + o.durum + (o.sure ? ' (' + Math.max(1, Math.round(o.sure / 60)) + ' dk sonra)' : '') + '</td><td>' + (o.rssi != null ? o.rssi + ' dBm' : '') + '</td></tr>').join('');
+}
+s.onchange = yukle; yukle(); setInterval(yukle, 30000);
+</script></body></html>

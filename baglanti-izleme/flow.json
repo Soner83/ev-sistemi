@@ -1,0 +1,147 @@
+{
+ "label": "Bağlantı İzleme",
+ "info": "Cihaz çevrimiçi/çevrimdışı ve internet kopmaları kaydı (salt okur). Kaynak: baglanti-izleme",
+ "nodes": [
+  {
+   "type": "function",
+   "name": "kontrol",
+   "libs": [
+    {
+     "var": "http",
+     "module": "http"
+    },
+    {
+     "var": "dns",
+     "module": "dns"
+    },
+    {
+     "var": "fs",
+     "module": "fs"
+    }
+   ],
+   "outputs": 0,
+   "timeout": 0,
+   "x": 380,
+   "y": 80,
+   "func": "\nconst DIR = '/data/baglanti', DOSYA = DIR + '/kayit.json';\nfunction oku() { try { return JSON.parse(fs.readFileSync(DOSYA, 'utf8')); } catch (e) { return { olaylar: [], son: {} }; } }\nfunction yaz(k) { try { fs.mkdirSync(DIR, { recursive: true }); k.olaylar = k.olaylar.slice(-3000); fs.writeFileSync(DOSYA, JSON.stringify(k)); } catch (e) { node.warn('yazılamadı ' + e.message); } }\n\nconst simdi = Date.now();\nconst k = context.get('k') || oku();\nconst olay = (o) => { o.t = simdi; k.olaylar.push(o); };\n// internet: Google adresinin çözümlenmesi\nconst net = await new Promise((ok) => { const z = setTimeout(() => ok(false), 6000); dns.resolve4('www.google.com', (e) => { clearTimeout(z); ok(!e); }); });\nif (k.son.__internet === undefined) k.son.__internet = true;\nif (net !== k.son.__internet) { olay({ ad: 'İNTERNET', durum: net ? 'geldi' : 'koptu' }); k.son.__internet = net; }\n// cihazlar (Ev Paneli API'si, salt okuma)\nlet liste = null;\ntry {\n  liste = await new Promise((ok, red) => {\n    const r = http.get({ hostname: '127.0.0.1', port: 1880, path: '/panel/api/devices', timeout: 15000 }, (res) => { let b = ''; res.on('data', (d) => b += d); res.on('end', () => { try { const j = JSON.parse(b); ok((j.data && j.data.device_list) || j.device_list || j); } catch (e) { red(e); } }); });\n    r.on('timeout', () => r.destroy(new Error('zaman aşımı'))); r.on('error', red);\n  });\n} catch (e) { if (k.son.__ihost !== false) olay({ ad: 'İHOST', durum: 'koptu', hata: String(e.message).slice(0, 60) }); k.son.__ihost = false; }\nif (Array.isArray(liste)) {\n  if (k.son.__ihost === false) olay({ ad: 'İHOST', durum: 'geldi' });\n  k.son.__ihost = true;\n  for (const d of liste) {\n    const sn = d.serial_number, on = d.online !== false, ad = String(d.name || sn).trim();\n    const rssi = d.state && d.state.rssi ? d.state.rssi.rssi : null;\n    const once = k.son[sn];\n    if (once && once.on !== on) olay({ ad, sn, durum: on ? 'geldi' : 'koptu', rssi: rssi != null ? rssi : once.rssi, sure: on && once.t ? Math.round((simdi - once.t) / 1000) : undefined });\n    if (!once || once.on !== on) k.son[sn] = { on, t: simdi, ad, rssi };\n    else { if (rssi != null) k.son[sn].rssi = rssi; k.son[sn].ad = ad; }\n  }\n}\nk.sonKontrol = simdi;\ncontext.set('k', k);\nyaz(k);\nnode.status({ fill: net ? 'green' : 'red', shape: 'dot', text: new Date().toLocaleTimeString('tr-TR') + ' · ' + k.olaylar.length + ' olay' });\nreturn null;",
+   "id": "bgiz000000000001"
+  },
+  {
+   "type": "inject",
+   "name": "dakikada bir",
+   "props": [],
+   "repeat": "60",
+   "crontab": "",
+   "once": true,
+   "onceDelay": "20",
+   "topic": "",
+   "x": 150,
+   "y": 80,
+   "wires": [
+    [
+     "bgiz000000000001"
+    ]
+   ],
+   "id": "bgiz000000000002"
+  },
+  {
+   "type": "http response",
+   "name": "json",
+   "statusCode": "",
+   "headers": {
+    "cache-control": "no-store"
+   },
+   "x": 640,
+   "y": 160,
+   "wires": [],
+   "id": "bgiz000000000003"
+  },
+  {
+   "type": "function",
+   "name": "kayıt",
+   "libs": [
+    {
+     "var": "http",
+     "module": "http"
+    },
+    {
+     "var": "dns",
+     "module": "dns"
+    },
+    {
+     "var": "fs",
+     "module": "fs"
+    }
+   ],
+   "outputs": 1,
+   "x": 380,
+   "y": 160,
+   "wires": [
+    [
+     "bgiz000000000003"
+    ]
+   ],
+   "func": "\nconst DIR = '/data/baglanti', DOSYA = DIR + '/kayit.json';\nfunction oku() { try { return JSON.parse(fs.readFileSync(DOSYA, 'utf8')); } catch (e) { return { olaylar: [], son: {} }; } }\nfunction yaz(k) { try { fs.mkdirSync(DIR, { recursive: true }); k.olaylar = k.olaylar.slice(-3000); fs.writeFileSync(DOSYA, JSON.stringify(k)); } catch (e) { node.warn('yazılamadı ' + e.message); } }\n\nconst k = oku();\nconst saat = Math.min(24 * 30, Math.max(1, Number(msg.req.query.saat) || 24));\nconst sinir = Date.now() - saat * 3600000;\nconst l = k.olaylar.filter((o) => o.t >= sinir).reverse();\nconst ozet = {};\nfor (const o of l) if (o.durum === 'koptu') ozet[o.ad] = (ozet[o.ad] || 0) + 1;\nconst cevrimdisi = Object.values(k.son).filter((x) => x && typeof x === 'object' && x.on === false).map((x) => ({ ad: x.ad, beri: x.t, rssi: x.rssi }));\nmsg.payload = { saat, sonKontrol: k.sonKontrol || null, kopmaSayisi: ozet, suAnCevrimdisi: cevrimdisi, olaylar: l };\nreturn msg;",
+   "id": "bgiz000000000004"
+  },
+  {
+   "type": "http in",
+   "name": "GET /izleme/api/kayit",
+   "url": "/izleme/api/kayit",
+   "method": "get",
+   "upload": false,
+   "swaggerDoc": "",
+   "x": 160,
+   "y": 160,
+   "wires": [
+    [
+     "bgiz000000000004"
+    ]
+   ],
+   "id": "bgiz000000000005"
+  },
+  {
+   "type": "http response",
+   "name": "html",
+   "statusCode": "200",
+   "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "cache-control": "no-store"
+   },
+   "x": 640,
+   "y": 220,
+   "wires": [],
+   "id": "bgiz000000000006"
+  },
+  {
+   "type": "function",
+   "name": "sayfa",
+   "outputs": 1,
+   "x": 380,
+   "y": 220,
+   "wires": [
+    [
+     "bgiz000000000006"
+    ]
+   ],
+   "func": "msg.payload = \"<!doctype html><html lang=\\\"tr\\\"><head><meta charset=\\\"utf-8\\\"><meta name=\\\"viewport\\\" content=\\\"width=device-width,initial-scale=1\\\">\\n<title>Bağlantı İzleme</title>\\n<style>body{font-family:\\\"Segoe UI\\\",Roboto,sans-serif;background:#16212e;color:#eef;margin:0;padding:14px}h1{font-size:20px;margin:0 0 6px}\\n.k{opacity:.75;font-size:13px;margin-bottom:12px}table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:6px 8px;border-bottom:1px solid #2c3b50;text-align:left}\\n.koptu{color:#ff8a8a}.geldi{color:#7dffc0}.oz span{display:inline-block;background:#2a3a50;border-radius:8px;padding:3px 8px;margin:2px;font-size:13px}select{font-size:14px}</style></head>\\n<body><h1>Bağlantı İzleme</h1><div class=\\\"k\\\" id=\\\"k\\\">yükleniyor…</div>\\n<div>Son <select id=\\\"s\\\"><option>6</option><option selected>24</option><option>72</option><option>168</option></select> saat</div>\\n<p class=\\\"oz\\\" id=\\\"oz\\\"></p><table><thead><tr><th>Zaman</th><th>Cihaz</th><th>Durum</th><th>Sinyal</th></tr></thead><tbody id=\\\"t\\\"></tbody></table>\\n<script>\\nconst z = (t) => new Date(t).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });\\nasync function yukle() {\\n  const j = await (await fetch('/izleme/api/kayit?saat=' + s.value, { cache: 'no-store' })).json();\\n  k.textContent = 'Son kontrol: ' + (j.sonKontrol ? z(j.sonKontrol) : '—') + ' · şu an çevrimdışı: ' + (j.suAnCevrimdisi.map((x) => x.ad).join(', ') || 'yok');\\n  oz.innerHTML = Object.entries(j.kopmaSayisi).sort((a, b) => b[1] - a[1]).map(([a, n]) => '<span>' + a + ': ' + n + ' kopma</span>').join('') || 'Bu sürede kopma yok.';\\n  t.innerHTML = j.olaylar.map((o) => '<tr><td>' + z(o.t) + '</td><td>' + o.ad + '</td><td class=\\\"' + (o.durum === 'koptu' ? 'koptu' : 'geldi') + '\\\">' + o.durum + (o.sure ? ' (' + Math.max(1, Math.round(o.sure / 60)) + ' dk sonra)' : '') + '</td><td>' + (o.rssi != null ? o.rssi + ' dBm' : '') + '</td></tr>').join('');\\n}\\ns.onchange = yukle; yukle(); setInterval(yukle, 30000);\\n</script></body></html>\\n\";\nreturn msg;",
+   "id": "bgiz000000000007"
+  },
+  {
+   "type": "http in",
+   "name": "GET /izleme",
+   "url": "/izleme",
+   "method": "get",
+   "upload": false,
+   "swaggerDoc": "",
+   "x": 160,
+   "y": 220,
+   "wires": [
+    [
+     "bgiz000000000007"
+    ]
+   ],
+   "id": "bgiz000000000008"
+  }
+ ]
+}

@@ -179,6 +179,8 @@ GRUP.lamba = { baslik: '💡 LAMBADERLER', ozel: 'lamba', ogeler: [
   T('Yatak Odası Lambader', 'dc42d7d6-fd36-4a7d-a7dd-5d33703a4254', 'ampul', 'var(--sari)', { parlak: true, rgb: true }),
 ]};
 const g = (location.href.match(/[?&]g=([a-z]+)/) || [])[1] || 'isik';
+// 2026-11-30: Ölçümler kartının (4×4) yerinde artık Oturma Odası TV kumandası gösteriliyor (kullanıcı isteği; pano düzeni iHost girişi istediği için kartın adresinden yönlendirildi)
+if (g === 'olcum') location.replace('/tvac/kumanda');
 const G = GRUP[g] || GRUP.isik;
 const $ = (id) => document.getElementById(id);
 $('baslik').textContent = G.baslik || '';
