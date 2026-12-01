@@ -92,6 +92,9 @@
   .muzik .tuslar { display: flex; gap: 1vw; margin-top: .6vh; align-items: center; }
   .muzik .tuslar button { width: 3.8vw; height: 3.8vw; border-radius: 50%; border: 1px solid rgba(255,255,255,.35); background: rgba(255,255,255,.18); color: #fff; font-size: 1.9vw; display: flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; }
   .muzik .tuslar button.ana { width: 4.6vw; height: 4.6vw; background: #ffb020; border-color: #ffb020; color: #2a1a00; font-size: 2.3vw; }
+  .muzik .tuslar button { touch-action: manipulation; transition: transform .1s, background .1s; }
+  .muzik .tuslar button.bas { transform: scale(.85); background: rgba(255,255,255,.55); }
+  .muzik .tuslar button svg { width: 50%; height: 50%; fill: currentColor; display: block; }
   .muzik .tuslar .ses { margin-left: auto; font-size: 1.3vw; opacity: .85; }
   body.ihost { background: #3a2a4a url(/tema/arkaplan.svg) center / cover no-repeat; }
   body.ihost .kutu, body.ihost .takvim { background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.28); }
@@ -141,8 +144,8 @@
           <div class="sarki" id="mSarki"></div><div class="sanatci" id="mSanatci"></div>
           <div class="cubuk"><b id="mCubuk"></b></div>
           <div class="sure"><span id="mGecen">0:00</span><span id="mToplam">0:00</span></div>
-          <div class="tuslar"><button data-k="onceki">⏮</button><button class="ana" id="mOynat" data-k="duraklat">⏸</button><button data-k="sonraki">⏭</button>
-            <button data-k="ses-">−</button><button data-k="ses+">+</button><span class="ses" id="mSes"></span></div>
+          <div class="tuslar"><button data-k="onceki"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zm2.5 7L18 5v14z"/></svg></button><button class="ana" id="mOynat" data-k="duraklat"><svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg></button><button data-k="sonraki"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM6 5l9.5 7L6 19z"/></svg></button>
+            <button data-k="ses-"><svg viewBox="0 0 24 24"><path d="M5 11h14v2H5z"/></svg></button><button data-k="ses+"><svg viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg></button><span class="ses" id="mSes"></span></div>
         </div>
       </div>
     </div>
@@ -321,15 +324,17 @@ function wifiGuncelle() {
 
 // Müzik çalar (yalnız iHost tableti): /muzik/api/durum 3 sn'de bir; tuşlar /muzik/api/komut (hepsi).
 // Tablet uygulaması (1.3+) çalar kutusunun yerini bilirse dokunuş ekran koruyucuyu kapatmaz, tuşa gider.
-var muzikSon = null, muzikZaman = 0;
-function dk(sn) { sn = Math.max(0, Math.round(sn || 0)); return Math.floor(sn / 60) + ':' + ('0' + sn % 60).slice(-2); }
+var muzikSon = null, muzikZaman = 0, muzikDurak = 0; // muzikDurak: duraklatıldığı an (1 dk sonra çalar gizlenir)
+function sureYaz(sn) { sn = Math.max(0, Math.round(sn || 0)); return Math.floor(sn / 60) + ':' + ('0' + sn % 60).slice(-2); }
 function muzikAlan() {
   if (!window.TabletEkran || !TabletEkran.alan) return;
   var r = el('muzik').getBoundingClientRect(), g = document.body.classList.contains('caliyor');
   try { TabletEkran.alan(g ? r.left : 0, g ? r.top : 0, g ? r.width : 0, g ? r.height : 0); } catch (e) {}
 }
 function muzikCiz() {
-  var d = muzikSon, g = !!(d && d.acik);
+  var d = muzikSon;
+  if (d && d.acik && d.duraklatildi) { if (!muzikDurak) muzikDurak = Date.now(); } else muzikDurak = 0;
+  var g = !!(d && d.acik && (!muzikDurak || Date.now() - muzikDurak < 60000));
   document.body.classList.toggle('caliyor', g);
   if (g) {
     el('mSarki').textContent = d.sarki || d.baslik || 'Müzik çalıyor';
@@ -339,26 +344,42 @@ function muzikCiz() {
     var konum = (d.konum || 0) + (d.duraklatildi ? 0 : (Date.now() - muzikZaman) / 1000);
     if (d.sure) konum = Math.min(konum, d.sure);
     el('mCubuk').style.width = d.sure ? Math.min(100, konum / d.sure * 100) + '%' : '0';
-    el('mGecen').textContent = dk(konum); el('mToplam').textContent = d.sure ? dk(d.sure) : '';
-    el('mOynat').textContent = d.duraklatildi ? '▶' : '⏸'; el('mOynat').setAttribute('data-k', d.duraklatildi ? 'devam' : 'duraklat');
+    el('mGecen').textContent = sureYaz(konum); el('mToplam').textContent = d.sure ? sureYaz(d.sure) : '';
+    el('mOynat').innerHTML = d.duraklatildi ? '<svg viewBox=\"0 0 24 24\"><path d=\"M7.4 5v14l11-7z\"/></svg>' : '<svg viewBox=\"0 0 24 24\"><path d=\"M6 5h4v14H6zm8 0h4v14h-4z\"/></svg>'; el('mOynat').setAttribute('data-k', d.duraklatildi ? 'devam' : 'duraklat');
     el('mSes').textContent = d.ses != null ? '🔊 %' + d.ses : '';
   }
   muzikAlan();
 }
-function muzikOku() {
+// Komuttan sonra 8 sn boyunca eski durum ekranı ezmesin (sunucu 1,5–3 sn'de cevap veriyor)
+var muzikKilit = 0;
+function muzikOku(zorla) {
+  var t0 = Date.now();
   fetch('/muzik/api/durum?h=hepsi', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+    if (!zorla && (Date.now() < muzikKilit || t0 < muzikKilit - 8000)) return;
     muzikSon = j && j.durum; muzikZaman = Date.now(); muzikCiz();
   }).catch(function () {});
 }
+function muzikHedef() {
+  var l = (muzikSon && muzikSon.katlar) || [], ac = l.filter(function (x) { return x.acik; });
+  return ac.length === 1 ? ac[0].kat : 'hepsi';
+}
 function muzikKomut(k) {
-  if (muzikSon && (k === 'duraklat' || k === 'devam')) { muzikSon.duraklatildi = k === 'duraklat'; muzikCiz(); }
-  if (muzikSon && muzikSon.ses != null && (k === 'ses+' || k === 'ses-')) { muzikSon.ses = Math.max(0, Math.min(100, muzikSon.ses + (k === 'ses+' ? 5 : -5))); muzikCiz(); }
-  fetch('/muzik/api/komut', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ hedef: 'hepsi', komut: k }) })
-    .then(function () { setTimeout(muzikOku, 800); }).catch(function () {});
+  muzikKilit = Date.now() + 8000;
+  var d = muzikSon;
+  if (d) {
+    if (k === 'duraklat' || k === 'devam') d.duraklatildi = k === 'duraklat';
+    if (d.ses != null && (k === 'ses+' || k === 'ses-')) d.ses = Math.max(0, Math.min(100, d.ses + (k === 'ses+' ? 5 : -5)));
+    if (k === 'sonraki' || k === 'onceki') { d.sarki = k === 'sonraki' ? 'Sıradaki şarkı…' : 'Önceki şarkı…'; d.sanatci = ''; d.resim = null; d.konum = 0; d.sure = 0; muzikZaman = Date.now(); }
+    muzikCiz();
+  }
+  fetch('/muzik/api/komut', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ hedef: muzikHedef(), komut: k }) })
+    .then(function () { setTimeout(function () { muzikOku(true); }, k === 'sonraki' || k === 'onceki' ? 1500 : 300); })
+    .catch(function () { muzikKilit = 0; });
 }
 if (document.body.classList.contains('ihost')) {
   var tl = el('muzik').querySelectorAll('button');
-  for (var ti = 0; ti < tl.length; ti++) tl[ti].onclick = function () { muzikKomut(this.getAttribute('data-k')); };
+  // Dokunur dokunmaz (parmak kalkmadan) gönder; ardından gelen tıklama yok sayılır
+  for (var ti = 0; ti < tl.length; ti++) tl[ti].addEventListener('pointerdown', function (e) { e.preventDefault(); var b = this; b.classList.add('bas'); setTimeout(function () { b.classList.remove('bas'); }, 250); muzikKomut(b.getAttribute('data-k')); });
   muzikOku(); setInterval(muzikOku, 3000); setInterval(muzikCiz, 1000);
 }
 havaCiz(oku('hava'));
