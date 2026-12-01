@@ -207,7 +207,9 @@ function hreq(method, url, govde, basliklar, ms) {
   return new Promise((ok, red) => {
     const u = new URL(url); const h = Object.assign({ 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36', 'Accept-Language': 'tr-TR,tr;q=0.9', Cookie: 'SOCS=CAI; CONSENT=YES+' }, basliklar || {});
     if (govde != null) h['Content-Length'] = Buffer.byteLength(govde);
-    const r = https.request({ hostname: u.hostname, path: u.pathname + u.search, method, headers: h, timeout: ms || 15000 }, (res) => {
+    // Açık tutulan bağlantılar (keep-alive): YouTube'a her istekte yeniden DNS + TLS kurulmaz
+    let ajan = global.get('httpsAjan'); if (!ajan) { ajan = new https.Agent({ keepAlive: true, keepAliveMsecs: 30000, maxSockets: 6 }); global.set('httpsAjan', ajan); }
+    const r = https.request({ hostname: u.hostname, path: u.pathname + u.search, method, headers: h, timeout: ms || 15000, agent: ajan }, (res) => {
       const p = []; res.on('data', (c) => p.push(c)); res.on('end', () => ok({ status: res.statusCode, body: Buffer.concat(p).toString('utf8') }));
     });
     r.on('timeout', () => r.destroy(new Error('zaman aşımı'))); r.on('error', red); if (govde != null) r.write(govde); r.end();
@@ -229,7 +231,7 @@ function castBag(ip) {
     const S = 'sender-muzik'; let rest = Buffer.alloc(0); const dinle = [];
     const yaz = (dst, ns, o) => sock.write(paket(S, dst, ns, o));
     const bekle = (f, ms) => new Promise((o, r) => { const x = { f, o, r }; dinle.push(x); setTimeout(() => { const i = dinle.indexOf(x); if (i >= 0) { dinle.splice(i, 1); r(new Error('hoparlör cevap vermedi')); } }, ms || 15000); });
-    const sock = tls.connect({ host: ip, port: 8009, rejectUnauthorized: false, timeout: 20000 }, () => { yaz('receiver-0', NS2.con, { type: 'CONNECT' }); ok({ yaz, bekle, kapat: () => sock.destroy() }); });
+    const sock = tls.connect({ host: ip, port: 8009, rejectUnauthorized: false, timeout: 20000 }, () => { yaz('receiver-0', NS2.con, { type: 'CONNECT' }); ok({ yaz, bekle, sock, kapat: () => sock.destroy() }); });
     sock.on('error', (e) => { red(e); dinle.splice(0).forEach((x) => x.r(e)); });
     sock.on('data', (d) => {
       rest = Buffer.concat([rest, d]);
@@ -243,22 +245,39 @@ function castBag(ip) {
   });
 }
 const rs = (m) => m.data && m.data.type === 'RECEIVER_STATUS';
-async function alici(ip) { const c = await castBag(ip); try { c.yaz('receiver-0', NS2.rcv, { type: 'GET_STATUS', requestId: 1 }); return (await c.bekle(rs, 8000)).data.status; } finally { c.kapat(); } }
+// 2026-12-01: kalıcı bağlantı. Hoparlöre TLS bağlantısı açık tutulur (5 sn'de bir PING), her komutta yeniden kurulmaz.
+function kalici(ip) {
+  const K = global.get('castKalici') || {}; let x = K[ip];
+  if (x && !x.kapali) return x.hazir;
+  x = { kapali: false, tr: {} };
+  x.hazir = castBag(ip).then((c) => {
+    x.c = c; c.sock.setTimeout(0);
+    c.sock.on('close', () => { x.kapali = true; clearInterval(x.t); });
+    x.t = setInterval(() => { try { c.yaz('receiver-0', NS2.hb, { type: 'PING' }); } catch (e) { x.kapali = true; } }, 5000);
+    c.uygulama = (tid) => { if (!x.tr[tid]) { c.yaz(tid, NS2.con, { type: 'CONNECT' }); x.tr[tid] = 1; } };
+    c.kapat = () => {};
+    return c;
+  }, (e) => { x.kapali = true; throw e; });
+  K[ip] = x; global.set('castKalici', K); return x.hazir;
+}
+function kaliciAt(ip) { const K = global.get('castKalici') || {}; const x = K[ip]; if (x) { x.kapali = true; clearInterval(x.t); try { x.c && x.c.sock.destroy(); } catch (e) {} } }
+// Bağlantı kopuksa bir kez yeniden kurup dener
+async function bagla(ip, f) { try { return await f(await kalici(ip)); } catch (e) { kaliciAt(ip); return f(await kalici(ip)); } }
+async function alici(ip) { return bagla(ip, async (c) => { c.yaz('receiver-0', NS2.rcv, { type: 'GET_STATUS', requestId: 1 }); return (await c.bekle(rs, 4000)).data.status; }); }
 // Çalan şarkının Cast medya durumu: konum, süre, ad, sanatçı (YouTube Music alıcısı media ad alanını destekliyor)
 async function medya(ip, f) {
-  const c = await castBag(ip);
-  try {
+  return bagla(ip, async (c) => {
     c.yaz('receiver-0', NS2.rcv, { type: 'GET_STATUS', requestId: 1 });
-    const st = (await c.bekle(rs, 8000)).data.status;
+    const st = (await c.bekle(rs, 4000)).data.status;
     const a = (st.applications || []).find((x) => x.appId === YTM && x.transportId);
     if (!a) return { st, m: null };
-    c.yaz(a.transportId, NS2.con, { type: 'CONNECT' });
+    c.uygulama(a.transportId);
     c.yaz(a.transportId, NS2.med, { type: 'GET_STATUS', requestId: 2 });
-    const ms = await c.bekle((m) => m.ns === NS2.med && m.data && m.data.type === 'MEDIA_STATUS', 6000).catch(() => null);
+    const ms = await c.bekle((m) => m.ns === NS2.med && m.data && m.data.type === 'MEDIA_STATUS' && (m.data.status || []).length, 4000).catch(() => null);
     const m = ms && (ms.data.status || [])[0] || null;
     if (m && f) await f(c, a, m);
     return { st, m };
-  } finally { c.kapat(); }
+  });
 }
 // "Sanatçı - Şarkı (Official Video)" → { sanatci, sarki }; yoksa sanatçı = alt başlık (kanal)
 function adAyir(t, alt) {
@@ -289,17 +308,21 @@ async function loungeBagla(kat, screenId) {
     { 'Content-Type': 'application/x-www-form-urlencoded', 'X-YouTube-LoungeId-Token': tok });
   const gs = /"S","(.*?)"\]/.exec(b.body), sc = /"c","(.*?)",/.exec(b.body);
   if (!gs || !sc) throw new Error('YouTube bağlantısı kurulamadı');
-  s.sid = sc[1]; s.gs = gs[1]; flow.set('lounge_' + kat, s); return s;
+  s.sid = sc[1]; s.gs = gs[1]; s.son = Date.now(); flow.set('lounge_' + kat, s); return s;
 }
 async function loungeYolla(kat, veri) {
+  const iz = []; global.set('loungeIz', iz); let t = Date.now();
   for (let deneme = 0; deneme < 2; deneme++) {
     let s = flow.get('lounge_' + kat);
-    if (!s || deneme === 1) { if (!s) throw new Error('çalan şarkı yok'); s = await loungeBagla(kat, s.screenId); }
+    // YouTube oturumu ~1 dk boşta kalınca düşüyor: 40 sn'den eskiyse önce yeniden bağlan (başarısız deneme beklenmesin)
+    if (s && deneme === 0 && Date.now() - (s.son || 0) > 40000) { s = await loungeBagla(kat, s.screenId); iz.push('tazele ' + (Date.now() - t)); t = Date.now(); }
+    else if (!s || deneme === 1) { if (!s) throw new Error('çalan şarkı yok'); s = await loungeBagla(kat, s.screenId); iz.push('bagla ' + (Date.now() - t)); t = Date.now(); }
     const govde = Object.assign({ count: 1, ofs: s.ofs++ }, veri);
     const r = await hreq('POST', 'https://www.youtube.com/api/lounge/bc/bind?' + form({ SID: s.sid, gsessionid: s.gs, RID: s.rid++, VER: 8, CVER: 1 }), form(govde),
       { 'Content-Type': 'application/x-www-form-urlencoded', 'X-YouTube-LoungeId-Token': s.tok });
     flow.set('lounge_' + kat, s);
-    if (r.status === 200) return true;
+    iz.push('yolla ' + r.status + ' ' + (Date.now() - t)); t = Date.now();
+    if (r.status === 200) { s.son = Date.now(); flow.set('lounge_' + kat, s); return true; }
   }
   throw new Error('YouTube komutu gitmedi');
 }
@@ -317,12 +340,12 @@ async function katKomut(k, komut, deger) {
   const ip = await hoparlorIp(k);
   if (komut === 'ses+' || komut === 'ses-') {
     const st = await alici(ip); const l = Math.max(0, Math.min(1, Math.round(((st.volume && st.volume.level) || 0) * 20 + (komut === 'ses+' ? 1 : -1)) / 20));
-    const c = await castBag(ip); try { c.yaz('receiver-0', NS2.rcv, { type: 'SET_VOLUME', volume: { level: l }, requestId: 5 }); await c.bekle(rs, 6000); } finally { c.kapat(); }
+    await bagla(ip, async (c) => { c.yaz('receiver-0', NS2.rcv, { type: 'SET_VOLUME', volume: { level: l }, requestId: 5 }); await c.bekle(rs, 4000); });
     return { ses: Math.round(l * 100) };
   }
   if (komut === 'dur') {
     const st = await alici(ip); const a = (st.applications || []).find((x) => !x.isIdleScreen);
-    if (a) { const c = await castBag(ip); try { c.yaz('receiver-0', NS2.rcv, { type: 'STOP', sessionId: a.sessionId, requestId: 6 }); await c.bekle(rs, 6000); } finally { c.kapat(); } }
+    if (a) await bagla(ip, async (c) => { c.yaz('receiver-0', NS2.rcv, { type: 'STOP', sessionId: a.sessionId, requestId: 6 }); await c.bekle(rs, 4000); });
     flow.set('calan_' + k, null); flow.set('lounge_' + k, null); return {};
   }
   if (komut === 'ileri' || komut === 'geri' || komut === 'konum') {
@@ -349,9 +372,10 @@ async function katKomut(k, komut, deger) {
     return {};
   }
   if (['duraklat', 'devam', 'sonraki'].includes(komut)) {
-    await loungeYolla(k, { req0__sc: komut === 'duraklat' ? 'pause' : komut === 'devam' ? 'play' : komut === 'onceki' ? 'previous' : 'next' });
+    // Not (2026-12-01): YouTube Music alıcısı Cast PLAY/PAUSE komutunu yok sayıyor (denendi) → YouTube (lounge) yolu.
+    const t0 = Date.now(); await loungeYolla(k, { req0__sc: komut === 'duraklat' ? 'pause' : komut === 'devam' ? 'play' : komut === 'onceki' ? 'previous' : 'next' });
     const c = flow.get('calan_' + k); if (c) { c.duraklatildi = komut === 'duraklat'; if (komut === 'sonraki' || komut === 'onceki') c.baslik = komut === 'onceki' ? 'Önceki şarkı' : 'Sıradaki şarkı'; flow.set('calan_' + k, c); }
-    return {};
+    return { iz: (global.get('loungeIz') || []).join(', ') + ' toplam ' + (Date.now() - t0) };
   }
   throw new Error('bilinmeyen komut');
 }
@@ -488,6 +512,11 @@ return msg;` });
 {
   const res = jsonRes(620);
   const fn = add({ type: 'function', name: 'müzik durumu', libs: LIBS, outputs: 1, timeout: 0, x: 400, y: 620, wires: [[res]], func: MUZIK + String.raw`
+// YouTube bağlantısını sıcak tut (müzik açıkken 20 sn'de bir küçük istek): duraklat/devam tuşu yeni TLS beklemesin
+if ((flow.get('calan_ust') || flow.get('calan_alt')) && Date.now() - (global.get('ytSicak') || 0) > 20000) { global.set('ytSicak', Date.now()); hreq('GET', 'https://www.youtube.com/generate_204', null, null, 5000).catch(() => {});
+  // YouTube oturumu 30 sn'den eskiyse arkada yenile (tuşa basınca bekleme olmasın)
+  for (const k of ['ust', 'alt']) { const l = flow.get('lounge_' + k); if (l && flow.get('calan_' + k) && Date.now() - (l.son || 0) > 30000) loungeBagla(k, l.screenId).catch(() => {}); }
+}
 async function katDurum(k) {
   const d = { kat: k };
   try {
