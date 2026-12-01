@@ -259,6 +259,17 @@ try {
       if (durum === null) continue;
       kart[v.kisa] = Object.assign(vacOzet(v, raw), { zaman: Date.now() });
       flow.set('vac', kart);
+      // Temizlik başladı/bitti takibi (harita: temizlenen yerler bitişten 3 saat sonrasına kadar gösterilir)
+      {
+        const o = kart[v.kisa], aktif = !!(o.calisiyor || o.duraklatildi || o.donuyor);
+        const tz = flow.get('temiz') || st.temiz || {}; const t = tz[v.kisa] || (tz[v.kisa] = {});
+        let degisti = false;
+        if (aktif && !t.aktif) { t.aktif = true; t.bas = Date.now(); t.bitis = null; degisti = true; const ty = flow.get('temizYol') || {}; ty[v.kisa] = []; flow.set('temizYol', ty); }
+        else if (!aktif && t.aktif) { t.aktif = false; t.bitis = Date.now(); degisti = true; }
+        if (o.sureDk != null && (aktif || t.sureDk == null)) t.sureDk = o.sureDk;
+        flow.set('temiz', tz);
+        if (degisti) { st.temiz = tz; writeJson(STATE_FILE, st); }
+      }
       let val = { on: v.on.includes(Number(durum)), bat: bat === null ? ((st.val[v.key] || {}).bat || 0) : Number(bat) };
       // Komuttan sonra 90 sn boyunca eski durum gelirse iHost'taki yeni durumu bozma
       const hold = st.vh[v.key];
@@ -471,7 +482,26 @@ const yas = onb ? Date.now() - onb.zaman : Infinity;
 // Gittiği yol yalnız süpürge çalışırken/duraklatılmışken/dönerken gösterilir (2026-11-28: bitince harita temiz kalsın)
 // Şarjdayken süpürge noktası tam istasyonun üstüne çizilir
 const sarjda = !!(k[v.kisa] && k[v.kisa].sarjda);
-const goster = (p) => (p && p.ok ? Object.assign({}, p, { yol: calis ? p.yol || [] : [] }, sarjda && p.sarj ? { robot: p.sarj } : {}) : p);
+// 2026-12-01: temizlenen yerler temizlik bitince de 3 saat gösterilir, sonra harita temizlenir.
+// Üst Kat yolu harita dosyasından; Alt Kat'ta yol dosyası yok → harita her yenilendiğinde süpürgenin konumu eklenir.
+const UC_SAAT = 3 * 3600000;
+const tm = Object.assign({}, ((flow.get('temiz') || {})[v.kisa]) || {});
+const tyol = () => ((flow.get('temizYol') || {})[v.kisa]) || [];
+const yolEkle = (p) => {
+  if (!calis || !p || !p.ok) return;
+  const ty = flow.get('temizYol') || {};
+  if (v.kisa === 'ust') { if (p.yol && p.yol.length) ty.ust = p.yol; }
+  else if (p.robot) { const a = ty.alt || (ty.alt = []), s = a[a.length - 1]; if (!s || s[0] !== p.robot[0] || s[1] !== p.robot[1]) a.push(p.robot); if (a.length > 2000) a.splice(0, a.length - 2000); }
+  flow.set('temizYol', ty);
+};
+const goster = (p) => {
+  if (!p || !p.ok) return p;
+  const taze = !calis && tm.bitis && Date.now() - tm.bitis < UC_SAAT;
+  let yol = [];
+  if (calis || taze) { yol = tyol(); if (!yol.length && v.kisa === 'ust') yol = p.yol || []; }
+  return Object.assign({}, p, { yol, temiz: { aktif: !!calis, bas: tm.bas || null, bitis: tm.bitis || null, sureDk: tm.sureDk != null ? tm.sureDk : (k[v.kisa] && k[v.kisa].sureDk), sil: tm.bitis ? tm.bitis + UC_SAAT : null } },
+    sarjda && p.sarj ? { robot: p.sarj } : {});
+};
 if (onb && yas < (calis ? 15000 : 300000)) { msg.payload = goster(onb); return msg; }
 if (context.get('busy' + v.kisa)) { msg.payload = goster(onb) || { ok: false, hata: 'hazırlanıyor' }; return msg; }
 context.set('busy' + v.kisa, true);
@@ -661,7 +691,7 @@ try {
     const px = (xmm, ymm) => [Math.round((xmm / 1000 - j.x_min) / res), Math.round((ymm / 1000 - j.y_min) / res)];
     msg.payload = { ok: true, zaman: Date.now(), w: j.width, h: j.height, px: doldur(gizle(out, j.width, j.height, GIZLE.alt), j.width, j.height, DOLDUR.alt).toString('base64'), yol: [],
       robot: j.posX != null ? px(j.posX, j.posY) : null, sarj: Array.isArray(j.chargeHandlePos) ? px(j.chargeHandlePos[0], j.chargeHandlePos[1]) : null };
-    kaydet(msg.payload); msg.payload = goster(msg.payload);
+    kaydet(msg.payload); yolEkle(msg.payload); msg.payload = goster(msg.payload);
     return msg;
   }
   const pr = await xiaomi(S, '/miotspec/prop/get', { params: [{ did: v.did, siid: 10, piid: 1 }] });
@@ -684,7 +714,7 @@ try {
   const yol = ((j.paths && j.paths.points) || []).map((q) => px(q.x, q.y));
   msg.payload = { ok: true, zaman: Date.now(), w: j.width, h: j.height, px: doldur(gizle(zlib.inflateSync(Buffer.from(j.map_data, 'base64')), j.width, j.height, GIZLE.ust), j.width, j.height, DOLDUR.ust).toString('base64'),
     yol, robot: j.position ? px(j.position.x, j.position.y) : null, sarj: j.have_pile ? px(j.pile_x, j.pile_y) : null };
-  kaydet(msg.payload); msg.payload = goster(msg.payload);
+  kaydet(msg.payload); yolEkle(msg.payload); msg.payload = goster(msg.payload);
 } catch (e) {
   msg.payload = onb ? Object.assign({}, goster(onb), { uyari: String(e.message || e).slice(0, 80) }) : { ok: false, hata: String(e.message || e).slice(0, 100) };
 } finally { context.set('busy' + v.kisa, false); }

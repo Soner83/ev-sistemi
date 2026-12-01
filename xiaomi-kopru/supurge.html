@@ -54,7 +54,8 @@ body{background:var(--bg);border-radius:12px;box-shadow:inset 0 0 0 1px rgba(255
 .hust span{flex:1;text-align:right;font-size:12px;font-weight:600}
 .hyer{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:4px 2px}
 #hc{max-width:100%;max-height:100%}
-.hlej{display:flex;justify-content:center;gap:12px;font-size:13.5px;font-weight:600;white-space:nowrap}
+.hlej{display:flex;justify-content:center;gap:9px;font-size:12.5px;font-weight:600;white-space:nowrap}
+.hlej i.c{border-radius:2px;width:14px;height:6px;vertical-align:2px}
 .hlej i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:3px;vertical-align:-1px;border:1px solid #fff}
 /* 2×2: başlık + robot + durum + tek ana tuş */
 @media (max-width:200px),(max-height:200px){
@@ -86,7 +87,7 @@ body{background:var(--bg);border-radius:12px;box-shadow:inset 0 0 0 1px rgba(255
   <div class="alt" id="alt"><span id="sarf"></span><span id="not"></span></div>
 </div>
 <div id="harita" hidden><div class="hust"><b id="had">🗺 HARİTA</b><span id="hbil">yükleniyor…</span></div><div class="hyer"><canvas id="hc"></canvas></div>
-<div class="hlej"><span><i style="background:#1d4ed8"></i>Süpürge</span><span><i style="background:#2a9d8f"></i>Şarj</span><span id="hlyol"><i style="background:#ffffff"></i>Gittiği yol</span></div></div>
+<div class="hlej"><span><i style="background:#1d4ed8"></i>Süpürge</span><span><i style="background:#2a9d8f"></i>Şarj</span><span id="hlyol"><i style="background:rgba(255,255,255,.7)"></i>Temizlenen</span><span><i class="c" style="background:#7fd3ff"></i>Pencere</span><span><i class="c" style="background:#2f6bff"></i>Kapı</span></div></div>
 <script>
 const $ = (i) => document.getElementById(i);
 // Cast adresin sonuna kendi ekini koyabiliyor (ör. ?d=ust?autoPlay=0), bu yüzden düz arama
@@ -183,62 +184,155 @@ async function komut(k, deger) {
   finally { kilit = false; if (son) ciz(son); }
 }
 
-// ---- Harita kartı (?harita=1&d=ust|alt). Odalar renkli, duvar beyaz, yol turuncu, süpürge mavi nokta, şarj istasyonu yeşil.
+// ---- Harita kartı (?harita=1&d=ust|alt). 2026-12-01: 3D (eğik bakış) + 2D; duvarlar, kapılar, pencereler,
+// temizlenen yerler (temizlik bitince 3 saat kalır), süpürge mavi, şarj istasyonu yeşil. Haritaya dokununca 3D/2D değişir.
 const ODA = { ust: { 3: 'Oturma Odası', 4: 'Yemek Odası', 5: 'Hol', 6: 'Mutfak' }, alt: { 1: 'Yatak Odası', 2: 'Çocuk Odası', 3: 'Koridor' } };
 const RENK = ['#8ecae6', '#f4a261', '#90be6d', '#e9c46a', '#cdb4db', '#f28482', '#84a59d', '#a8dadc', '#ffb4a2', '#b5e48c', '#bde0fe', '#ffd6a5'];
+const KENARLAR = { ust: [1, 255], alt: [255, 20] }, KENAR = KENARLAR[D]; // dış kenar çizgisi pikselleri (oda değil)
+// Kullanıcının işaretlediği yerler (2026-12-01, harita pikseli; y yukarı): p = pencere (kırmızı), k = oda kapısı (mavi), d = dış kapı (yeşil).
+// y verilen = yatay duvar, x verilen = dikey duvar; a..b = duvar boyunca aralık. En yakın duvara oturtulur.
+const ISARET = {
+  ust: [{ t: 'p', y: 159, a: 100, b: 120 }, { t: 'p', y: 156, a: 166, b: 189 }, { t: 'p', x: 76, a: 111, b: 140 }, { t: 'p', x: 76, a: 29, b: 52 },
+    { t: 'k', y: 79, a: 128, b: 152 }, { t: 'k', y: 81, a: 153, b: 172 }, { t: 'k', x: 128, a: 56, b: 72 }, { t: 'd', y: 9, a: 131, b: 155 }],
+  alt: [{ t: 'p', x: 12, a: 97, b: 123 }, { t: 'p', y: 11, a: 37, b: 58 }, { t: 'k', x: 87, a: 79, b: 100 }, { t: 'k', y: 82, a: 69, b: 87 }],
+};
+const IRENK = { p: '#7fd3ff', k: '#2f6bff', d: '#22c55e' };
+let MOD3D = localStorage.getItem('harita3d') !== '0', sonHarita = null;
+
+function duvarlar(G, W, H, isaret) {
+  const runs = [];
+  for (let V = 0; V <= H; V++) { let bas = -1, ext = false; // yatay sınırlar
+    for (let c = 0; c <= W; c++) {
+      const a = c < W && V > 0 ? G[(V - 1) * W + c] : 0, b = c < W && V < H ? G[V * W + c] : 0, e = c < W && a !== b, x = !a || !b;
+      if (bas >= 0 && (!e || x !== ext)) { runs.push({ o: 'h', V, a: bas, b: c, ext }); bas = -1; }
+      if (e && bas < 0) { bas = c; ext = x; }
+    } }
+  for (let U = 0; U <= W; U++) { let bas = -1, ext = false; // dikey sınırlar
+    for (let r = 0; r <= H; r++) {
+      const a = r < H && U > 0 ? G[r * W + U - 1] : 0, b = r < H && U < W ? G[r * W + U] : 0, e = r < H && a !== b, x = !a || !b;
+      if (bas >= 0 && (!e || x !== ext)) { runs.push({ o: 'v', V: U, a: bas, b: r, ext }); bas = -1; }
+      if (e && bas < 0) { bas = r; ext = x; }
+    } }
+  // İşaretleri en yakın aynı yönlü duvara oturt, duvarı parçala
+  for (const m of isaret) {
+    const o = m.o, ilgili = runs.filter((r) => r.o === o && !r.t && r.b > m.a && r.a < m.b && Math.abs(r.V - m.V) <= 6);
+    if (!ilgili.length) continue;
+    ilgili.sort((p, q) => Math.abs(p.V - m.V) - Math.abs(q.V - m.V));
+    const r = ilgili[0], sa = Math.max(r.a, m.a), sb = Math.min(r.b, m.b);
+    runs.splice(runs.indexOf(r), 1,
+      ...(sa > r.a ? [Object.assign({}, r, { b: sa })] : []), Object.assign({}, r, { a: sa, b: sb, t: m.t }), ...(sb < r.b ? [Object.assign({}, r, { a: sb })] : []));
+  }
+  return runs;
+}
+
+function haritaCiz3(j) {
+  const px = Uint8Array.from(atob(j.px), (c) => c.charCodeAt(0));
+  let x0 = j.w, y0 = j.h, x1 = 0, y1 = 0;
+  for (let y = 0; y < j.h; y++) for (let x = 0; x < j.w; x++) if (px[y * j.w + x]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (x1 < x0) { $('hbil').textContent = 'harita boş'; return; }
+  const W = x1 - x0 + 1, H = y1 - y0 + 1;
+  const U = (x) => x - x0, Vy = (y) => y1 - y; // harita → ekran ızgarası (y ters)
+  // Oda ızgarası: kenar pikselleri komşu odaya katılır
+  const G = new Uint8Array(W * H), k = [];
+  for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) { const v = px[(y1 - r) * j.w + c + x0]; if (v && !KENAR.includes(v)) { G[r * W + c] = v; k.push(r * W + c); } }
+  for (let t = 0; t < k.length; t++) { const p = k[t], c = p % W, r = (p / W) | 0;
+    for (const [cc, rr] of [[c - 1, r], [c + 1, r], [c, r - 1], [c, r + 1]]) { if (cc < 0 || rr < 0 || cc >= W || rr >= H) continue; const q = rr * W + cc; if (G[q]) continue; const v = px[(y1 - rr) * j.w + cc + x0]; if (v && KENAR.includes(v)) { G[q] = G[p]; k.push(q); } } }
+  const isaret = (ISARET[D] || []).map((m) => (m.y != null ? { t: m.t, o: 'h', V: Vy(m.y) + (Vy(m.y) > H / 2 ? 1 : 0), a: U(m.a), b: U(m.b) + 1 }
+    : { t: m.t, o: 'v', V: U(m.x) + (U(m.x) > W / 2 ? 1 : 0), a: Vy(m.b), b: Vy(m.a) + 1 }));
+  const runs = duvarlar(G, W, H, isaret);
+
+  // Zemin dokusu (TS piksel / hücre): oda renkleri + temizlenen yerler
+  const TS = 4, tex = document.createElement('canvas'); tex.width = W * TS; tex.height = H * TS;
+  const tg = tex.getContext('2d');
+  for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) { const v = G[r * W + c]; if (!v) continue; tg.fillStyle = RENK[v % RENK.length]; tg.fillRect(c * TS, r * TS, TS, TS); }
+  const yol = (j.yol || []).map((p) => [(U(p[0]) + 0.5) * TS, (Vy(p[1]) + 0.5) * TS]);
+  if (yol.length) {
+    const bant = document.createElement('canvas'); bant.width = tex.width; bant.height = tex.height;
+    const bg = bant.getContext('2d'); bg.fillStyle = bg.strokeStyle = '#fff'; bg.lineCap = bg.lineJoin = 'round';
+    if (D === 'ust' && yol.length > 1) { bg.lineWidth = 6.6 * TS; bg.beginPath(); yol.forEach(([a, b], i) => (i ? bg.lineTo(a, b) : bg.moveTo(a, b))); bg.stroke(); }
+    else for (const [a, b] of yol) { bg.beginPath(); bg.arc(a, b, 3.3 * TS, 0, 7); bg.fill(); } // Alt Kat: yalnız süpürgenin görüldüğü yerler
+    bg.globalCompositeOperation = 'destination-in'; bg.drawImage(tex, 0, 0); // odaların dışına taşmasın
+    tg.globalAlpha = 0.42; tg.drawImage(bant, 0, 0); tg.globalAlpha = 1;
+    if (yol.length > 1) { tg.strokeStyle = 'rgba(255,255,255,.85)'; tg.lineWidth = D === 'ust' ? 0.7 * TS : 0.5 * TS; tg.lineJoin = 'round';
+      if (D === 'alt') tg.setLineDash([2 * TS, 1.5 * TS]); tg.beginPath(); yol.forEach(([a, b], i) => (i ? tg.lineTo(a, b) : tg.moveTo(a, b))); tg.stroke(); tg.setLineDash([]); }
+  }
+  // Kapı önlerini zemine boya
+  for (const r of runs) if (r.t === 'k' || r.t === 'd') { tg.fillStyle = IRENK[r.t];
+    if (r.o === 'h') tg.fillRect(r.a * TS, (r.V - 1.2) * TS, (r.b - r.a) * TS, 2.4 * TS); else tg.fillRect((r.V - 1.2) * TS, r.a * TS, 2.4 * TS, (r.b - r.a) * TS); }
+
+  // Bakış: 3D = eğik (derinlik sola-yukarı kayar), 2D = üstten
+  const B = MOD3D ? { sk: 0.28, cy: 0.68, cz: 0.75, h: 12, sl: 3 } : { sk: 0, cy: 1, cz: 0, h: 0, sl: 0 };
+  const m = 3, xmax = W + H * B.sk, ymin = -B.h * B.cz, ymax = H * B.cy + B.sl * B.cz;
+  const K = 1500 / Math.max(xmax + 2 * m, ymax - ymin + 2 * m);
+  const cv = $('hc'); cv.width = Math.round((xmax + 2 * m) * K); cv.height = Math.round((ymax - ymin + 2 * m) * K);
+  const g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height);
+  const ox = m * K, oy = (m - ymin) * K;
+  const P = (u, v, z) => [ox + (u + v * B.sk) * K, oy + (v * B.cy - (z || 0) * B.cz) * K];
+  // zemin
+  g.imageSmoothingEnabled = false;
+  g.setTransform(K / TS, 0, B.sk * K / TS, B.cy * K / TS, ox, oy); g.drawImage(tex, 0, 0); g.setTransform(1, 0, 0, 1, 0, 0);
+  g.imageSmoothingEnabled = true;
+
+  const yuz = (pts, renk) => { g.beginPath(); pts.forEach((p, i) => { const [X, Y] = P(p[0], p[1], p[2]); i ? g.lineTo(X, Y) : g.moveTo(X, Y); }); g.closePath(); g.fillStyle = renk; g.fill(); };
+  const DUVAR = { ust: '#f6f3ec', on: '#cfc7b8', yan: '#b8b0a2' }, CAM = { ust: '#d9f2ff', on: 'rgba(127,211,255,.85)', yan: 'rgba(100,180,235,.85)' };
+  const kutu = (u0, u1, v0, v1, z0, z1, R) => {
+    if (MOD3D && z1 > z0) { yuz([[u0, v0, z0], [u0, v1, z0], [u0, v1, z1], [u0, v0, z1]], R.yan); yuz([[u0, v1, z0], [u1, v1, z0], [u1, v1, z1], [u0, v1, z1]], R.on); }
+    yuz([[u0, v0, z1], [u1, v0, z1], [u1, v1, z1], [u0, v1, z1]], R.ust);
+  };
+  const ciz = []; // {v, u, f}: uzaktan yakına çizilir
+  for (const r of runs) {
+    const t = r.ext ? (MOD3D ? 2.2 : 1.6) : (MOD3D ? 1.4 : 1.1), z0 = r.ext ? -B.sl : 0;
+    // Kameraya bakan duvarlar alçak (içerisi görünsün): güney dış duvar %35, iç yatay duvar %65
+    const mc = Math.min(W - 1, (r.a + r.b) >> 1), guney = r.o === 'h' && r.ext && r.V > 0 && G[(r.V - 1) * W + mc];
+    const h = B.h * (guney ? 0.35 : r.o === 'h' && !r.ext ? 0.65 : 1);
+    const parca = r.o === 'v' ? Array.from({ length: Math.ceil((r.b - r.a) / 4) }, (_, i) => [r.a + i * 4, Math.min(r.b, r.a + i * 4 + 4)]) : [[r.a, r.b]];
+    for (const [a, b] of parca) {
+      const [u0, u1, v0, v1] = r.o === 'h' ? [a, b, r.V - t / 2, r.V + t / 2] : [r.V - t / 2, r.V + t / 2, a, b];
+      let f;
+      if (r.t === 'p') f = MOD3D ? () => { kutu(u0, u1, v0, v1, z0, h * 0.35, DUVAR); kutu(u0, u1, v0 + t * 0.3, v1 - t * 0.3, h * 0.35, h * 0.88, CAM); kutu(u0, u1, v0, v1, h * 0.88, h, DUVAR); }
+        : () => kutu(u0, u1, v0, v1, 0, 0, { ust: IRENK.p });
+      else if (r.t === 'k' || r.t === 'd') f = MOD3D ? () => { if (r.ext) kutu(u0, u1, v0, v1, z0, 0, DUVAR); kutu(u0, u1, v0, v1, h * 0.8, h, { ust: IRENK[r.t], on: DUVAR.on, yan: DUVAR.yan }); }
+        : () => kutu(u0, u1, v0 - 0.3, v1 + 0.3, 0, 0, { ust: IRENK[r.t] });
+      else f = () => kutu(u0, u1, v0, v1, z0, h, DUVAR);
+      ciz.push({ v: v1, u: u0, f });
+    }
+  }
+  // Süpürge (silindir) ve şarj istasyonu
+  const yuvada = j.sarj && j.robot && j.sarj[0] === j.robot[0] && j.sarj[1] === j.robot[1];
+  const disk = (p, renk, rr, hz) => { const u = U(p[0]) + 0.5, v = Vy(p[1]) + 0.5;
+    ciz.push({ v: v + rr, u, f: () => {
+      const elips = (z, c) => { const [X, Y] = P(u, v, z); g.beginPath(); g.ellipse(X, Y, rr * K, rr * K * B.cy, 0, 0, 7); g.fillStyle = c; g.fill(); return [X, Y]; };
+      if (MOD3D) { elips(0, 'rgba(0,0,0,.25)'); const [Xa, Ya] = P(u - rr, v, 0), [Xb] = P(u + rr, v, 0), [, Yc] = P(u, v, hz); g.fillStyle = '#0d2a6b'; g.fillRect(Xa, Yc, Xb - Xa, Ya - Yc); }
+      elips(MOD3D ? hz : 0, renk); g.lineWidth = Math.max(2, K * 0.5); g.strokeStyle = '#fff'; g.stroke(); } }); };
+  if (j.sarj) disk(j.sarj, '#2a9d8f', yuvada ? 3.8 : 2.4, 1.5);
+  if (j.robot) disk(j.robot, '#1d4ed8', 2.8, yuvada ? 3.5 : 2.5);
+  ciz.sort((p, q) => p.v - q.v || q.u - p.u).forEach((d) => d.f());
+  // Oda adları: odanın ortasına
+  const kap = cv.parentNode, dw = Math.min(kap.clientWidth || cv.width, (kap.clientHeight || cv.height) * cv.width / cv.height);
+  const s = cv.width / Math.max(1, dw), fs = Math.round(12.5 * s);
+  g.font = '700 ' + fs + 'px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  for (const [no, ad] of Object.entries(ODA[D])) {
+    let su = 0, sv = 0, n = 0; for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) if (G[r * W + c] === Number(no)) { su += c; sv += r; n++; }
+    if (!n) continue;
+    const [X, Y] = P(su / n + 0.5, sv / n + 0.5, 0);
+    g.lineWidth = Math.max(2, 3 * s); g.strokeStyle = 'rgba(255,255,255,.8)'; g.strokeText(ad, X, Y); g.fillStyle = '#1f2d3a'; g.fillText(ad, X, Y);
+  }
+  g.textAlign = 'start';
+  $('hlyol').hidden = !(j.yol && j.yol.length);
+  // Başlık sağı: temizlik süresi
+  const tm = j.temiz || {}, saat = (t) => new Date(t).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+  const dk = Math.round((Date.now() - j.zaman) / 60000);
+  let yazi = dk < 1 ? 'şimdi' : dk + ' dk önce';
+  if (tm.aktif) yazi = '🧹 Süpürüyor' + (tm.sureDk != null ? ' · ' + tm.sureDk + ' dk' : '');
+  else if (tm.bitis && j.yol && j.yol.length) yazi = '✓ ' + (tm.sureDk != null ? tm.sureDk + ' dk süpürdü · ' : 'Bitti · ') + saat(tm.bitis);
+  $('hbil').textContent = (j.uyari ? '⚠ ' : '') + yazi;
+}
+
 async function haritaCiz() {
   try {
     const j = await (await fetch('/xiaomi/api/supurge/harita?d=' + D, { cache: 'no-store' })).json();
     if (!j.ok) { $('hbil').textContent = j.hata || 'harita yok'; return; }
-    const px = Uint8Array.from(atob(j.px), (c) => c.charCodeAt(0));
-    // Boş kenarları kırp
-    let x0 = j.w, y0 = j.h, x1 = 0, y1 = 0;
-    for (let y = 0; y < j.h; y++) for (let x = 0; x < j.w; x++) if (px[y * j.w + x]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-    if (x1 < x0) { $('hbil').textContent = 'harita boş'; return; }
-    x0 = Math.max(0, x0 - 2); y0 = Math.max(0, y0 - 2); x1 = Math.min(j.w - 1, x1 + 2); y1 = Math.min(j.h - 1, y1 + 2);
-    const W = x1 - x0 + 1, H = y1 - y0 + 1;
-    const K = Math.max(2, Math.min(8, Math.floor(1600 / Math.max(W, H)))); // keskin görünsün diye büyük çiz, CSS sığdırır
-    const cv = $('hc'); cv.width = W * K; cv.height = H * K;
-    const g = cv.getContext('2d');
-    const ey = (y) => (y1 - y); // y ekseni yukarı doğru: ekranda ters çevir
-    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-      const v = px[y * j.w + x]; if (!v) continue;
-      g.fillStyle = v === 255 ? '#ffffff' : RENK[v % RENK.length];
-      g.fillRect((x - x0) * K, ey(y) * K, K, K);
-    }
-    const P = (p) => [(p[0] - x0 + 0.5) * K, (ey(p[1]) + 0.5) * K];
-    // Oda adları: her odanın sol alt köşesine (yazının sığdığı en alttaki yer)
-    const s = cv.width / Math.max(1, cv.clientWidth || cv.width); // ekran pikseli → tuval birimi
-    const fs = Math.round(12 * s), pad = Math.round(5 * s);
-    g.font = '700 ' + fs + 'px system-ui,sans-serif'; g.textBaseline = 'bottom';
-    for (const [no, ad] of Object.entries(ODA[D])) {
-      const v = Number(no), tw = Math.ceil((g.measureText(ad).width + pad) / K), th = Math.ceil((fs + pad) / K);
-      const icinde = (x, y) => x >= 0 && y >= 0 && x < j.w && y < j.h && px[y * j.w + x] === v;
-      let yer = null;
-      for (let y = y0; y <= y1 && !yer; y++) for (let x = x0; x <= x1 && !yer; x++) {
-        if (!icinde(x, y)) continue;
-        // süpürge/şarj simgesinin üstüne yazma
-        if ([j.robot, j.sarj].some((p) => p && p[0] >= x - 5 && p[0] <= x + tw + 6 && p[1] >= y - 5 && p[1] <= y + th + 6)) continue;
-        let tamam = true;
-        for (let dy = 1; dy <= th + 1 && tamam; dy++) for (let dx = 1; dx <= tw + 1; dx++) if (!icinde(x + dx, y + dy)) { tamam = false; break; }
-        if (tamam) yer = [x + 1, y + 1];
-      }
-      if (!yer) continue;
-      const tx = (yer[0] - x0) * K + pad / 2, ty = (ey(yer[1]) + 1) * K - pad / 2;
-      g.lineWidth = Math.max(2, 3 * s); g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineJoin = 'round'; g.strokeText(ad, tx, ty);
-      g.fillStyle = '#1f2d3a'; g.fillText(ad, tx, ty);
-    }
-    if (j.yol && j.yol.length > 1) {
-      g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = Math.max(2, K / 2); g.lineJoin = 'round'; g.beginPath();
-      j.yol.forEach((p, i) => { const [a, b] = P(p); i ? g.lineTo(a, b) : g.moveTo(a, b); }); g.stroke();
-    }
-    const nokta = (p, renk, r) => { if (!p) return; const [a, b] = P(p); g.beginPath(); g.arc(a, b, r, 0, 7); g.fillStyle = renk; g.fill(); g.lineWidth = Math.max(2, K / 2); g.strokeStyle = '#fff'; g.stroke(); };
-    const yuvada = j.sarj && j.robot && j.sarj[0] === j.robot[0] && j.sarj[1] === j.robot[1];
-    nokta(j.sarj, '#2a9d8f', K * (yuvada ? 3.8 : 2.4)); // şarjdayken süpürge üstte, istasyon yeşil halka olarak görünür
-    nokta(j.robot, '#1d4ed8', K * 2.8);
-    $('hlyol').hidden = !(j.yol && j.yol.length > 1);
-    const dk = Math.round((Date.now() - j.zaman) / 60000);
-    $('hbil').textContent = (j.uyari ? '⚠ ' : '') + (dk < 1 ? 'şimdi' : dk + ' dk önce');
+    sonHarita = j; haritaCiz3(j);
   } catch (e) { $('hbil').textContent = 'harita alınamadı'; }
 }
 
@@ -246,6 +340,7 @@ if (HARITA) {
   $('w').hidden = true; $('harita').hidden = false;
   $('had').textContent = '🗺 ' + (D === 'alt' ? 'ALT KAT HARİTA' : 'ÜST KAT HARİTA');
   haritaCiz(); setInterval(haritaCiz, 15000);
+  $('hc').onclick = () => { MOD3D = !MOD3D; localStorage.setItem('harita3d', MOD3D ? '1' : '0'); if (sonHarita) haritaCiz3(sonHarita); };
 } else {
   $('ana').onclick = () => komut($('ana').dataset.k || 'baslat');
   $('sarj').onclick = () => komut('sarj');

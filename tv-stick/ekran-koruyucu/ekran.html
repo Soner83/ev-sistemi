@@ -78,6 +78,21 @@
   .yok { opacity: .5; font-size: 1.1vw; }
 
   /* ?tema=ihost — iHost Cast panosuyla aynı zemin (/tema/arkaplan.svg) ve kutular (iHost tableti) */
+  /* Müzik çalar (yalnız iHost tableti; Nest hoparlörde müzik çalarken görünür) */
+  .muzik { display: none; margin-top: 1.6vh; width: 46vw; padding: 1vw 1.4vw; gap: 1.6vw; align-items: center; }
+  body.ihost.caliyor .muzik { display: flex; }
+  body.ihost.caliyor .selam { display: none; }
+  .muzik .kapak { flex: none; width: 7.5vw; height: 7.5vw; border-radius: .8vw; background: rgba(0,0,0,.25) center / cover no-repeat; display: flex; align-items: center; justify-content: center; font-size: 4vw; }
+  .muzik .bilgi { flex: 1; min-width: 0; }
+  .muzik .sarki { font-size: 2vw; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .muzik .sanatci { font-size: 1.4vw; opacity: .8; margin-top: .3vh; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .muzik .cubuk { height: .6vw; border-radius: .3vw; background: rgba(255,255,255,.25); margin-top: 1vh; overflow: hidden; }
+  .muzik .cubuk b { display: block; height: 100%; width: 0; background: #ffb020; border-radius: .3vw; transition: width 1s linear; }
+  .muzik .sure { display: flex; justify-content: space-between; font-size: 1.1vw; opacity: .8; margin-top: .5vh; }
+  .muzik .tuslar { display: flex; gap: 1vw; margin-top: .6vh; align-items: center; }
+  .muzik .tuslar button { width: 3.8vw; height: 3.8vw; border-radius: 50%; border: 1px solid rgba(255,255,255,.35); background: rgba(255,255,255,.18); color: #fff; font-size: 1.9vw; display: flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; }
+  .muzik .tuslar button.ana { width: 4.6vw; height: 4.6vw; background: #ffb020; border-color: #ffb020; color: #2a1a00; font-size: 2.3vw; }
+  .muzik .tuslar .ses { margin-left: auto; font-size: 1.3vw; opacity: .85; }
   body.ihost { background: #3a2a4a url(/tema/arkaplan.svg) center / cover no-repeat; }
   body.ihost .kutu, body.ihost .takvim { background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.28); }
   body.ihost .namaz { background: rgba(255,255,255,.18); border-color: rgba(255,255,255,.28); }
@@ -120,6 +135,16 @@
       <div id="tarih"></div>
       <div id="hicri"></div>
       <div class="selam">Hoş geldiniz, <b>SONER KARADEMİR</b></div>
+      <div class="kutu muzik" id="muzik">
+        <div class="kapak" id="mKapak">♪</div>
+        <div class="bilgi">
+          <div class="sarki" id="mSarki"></div><div class="sanatci" id="mSanatci"></div>
+          <div class="cubuk"><b id="mCubuk"></b></div>
+          <div class="sure"><span id="mGecen">0:00</span><span id="mToplam">0:00</span></div>
+          <div class="tuslar"><button data-k="onceki">⏮</button><button class="ana" id="mOynat" data-k="duraklat">⏸</button><button data-k="sonraki">⏭</button>
+            <button data-k="ses-">−</button><button data-k="ses+">+</button><span class="ses" id="mSes"></span></div>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -293,6 +318,49 @@ function wifiGuncelle() {
   el('wifiYazi').textContent = s < 0 ? 'Bağlantı yok' : ['Çok zayıf', 'Zayıf', 'Orta', 'İyi', 'Çok iyi'][s];
 }
 
+
+// Müzik çalar (yalnız iHost tableti): /muzik/api/durum 3 sn'de bir; tuşlar /muzik/api/komut (hepsi).
+// Tablet uygulaması (1.3+) çalar kutusunun yerini bilirse dokunuş ekran koruyucuyu kapatmaz, tuşa gider.
+var muzikSon = null, muzikZaman = 0;
+function dk(sn) { sn = Math.max(0, Math.round(sn || 0)); return Math.floor(sn / 60) + ':' + ('0' + sn % 60).slice(-2); }
+function muzikAlan() {
+  if (!window.TabletEkran || !TabletEkran.alan) return;
+  var r = el('muzik').getBoundingClientRect(), g = document.body.classList.contains('caliyor');
+  try { TabletEkran.alan(g ? r.left : 0, g ? r.top : 0, g ? r.width : 0, g ? r.height : 0); } catch (e) {}
+}
+function muzikCiz() {
+  var d = muzikSon, g = !!(d && d.acik);
+  document.body.classList.toggle('caliyor', g);
+  if (g) {
+    el('mSarki').textContent = d.sarki || d.baslik || 'Müzik çalıyor';
+    el('mSanatci').textContent = (d.sanatci || '') + (d.katlar && d.katlar.length > 1 ? '' : '');
+    var k = el('mKapak');
+    if (d.resim) { k.style.backgroundImage = 'url("' + String(d.resim).replace(/"/g, '') + '")'; k.textContent = ''; } else { k.style.backgroundImage = ''; k.textContent = '♪'; }
+    var konum = (d.konum || 0) + (d.duraklatildi ? 0 : (Date.now() - muzikZaman) / 1000);
+    if (d.sure) konum = Math.min(konum, d.sure);
+    el('mCubuk').style.width = d.sure ? Math.min(100, konum / d.sure * 100) + '%' : '0';
+    el('mGecen').textContent = dk(konum); el('mToplam').textContent = d.sure ? dk(d.sure) : '';
+    el('mOynat').textContent = d.duraklatildi ? '▶' : '⏸'; el('mOynat').setAttribute('data-k', d.duraklatildi ? 'devam' : 'duraklat');
+    el('mSes').textContent = d.ses != null ? '🔊 %' + d.ses : '';
+  }
+  muzikAlan();
+}
+function muzikOku() {
+  fetch('/muzik/api/durum?h=hepsi', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+    muzikSon = j && j.durum; muzikZaman = Date.now(); muzikCiz();
+  }).catch(function () {});
+}
+function muzikKomut(k) {
+  if (muzikSon && (k === 'duraklat' || k === 'devam')) { muzikSon.duraklatildi = k === 'duraklat'; muzikCiz(); }
+  if (muzikSon && muzikSon.ses != null && (k === 'ses+' || k === 'ses-')) { muzikSon.ses = Math.max(0, Math.min(100, muzikSon.ses + (k === 'ses+' ? 5 : -5))); muzikCiz(); }
+  fetch('/muzik/api/komut', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ hedef: 'hepsi', komut: k }) })
+    .then(function () { setTimeout(muzikOku, 800); }).catch(function () {});
+}
+if (document.body.classList.contains('ihost')) {
+  var tl = el('muzik').querySelectorAll('button');
+  for (var ti = 0; ti < tl.length; ti++) tl[ti].onclick = function () { muzikKomut(this.getAttribute('data-k')); };
+  muzikOku(); setInterval(muzikOku, 3000); setInterval(muzikCiz, 1000);
+}
 havaCiz(oku('hava'));
 wifiGuncelle();
 setInterval(wifiGuncelle, 10000);

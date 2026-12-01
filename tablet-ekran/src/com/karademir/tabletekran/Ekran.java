@@ -10,6 +10,8 @@ import android.os.SystemClock;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
+import android.graphics.RectF;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -21,6 +23,15 @@ public class Ekran extends Activity {
   static final String ADRES = "http://192.168.1.112:1880/tv/ekran?ad=AKILLI%20EV%20PANEL%C4%B0";
   WebView w;
   final Handler h = new Handler(Looper.getMainLooper());
+  // Sayfadaki müzik çalar kutusu (ekran pikseli). İçine dokunulursa ekran koruyucu kapanmaz, dokunuş sayfaya gider.
+  volatile RectF alan = new RectF();
+  boolean sayfaya = false;
+  public class Kopru {
+    @JavascriptInterface public void alan(float x, float y, float wd, float ht) {
+      float d = getResources().getDisplayMetrics().density;
+      alan = new RectF(x * d, y * d, (x + wd) * d, (y + ht) * d);
+    }
+  }
 
   @Override protected void onCreate(Bundle b) {
     super.onCreate(b);
@@ -37,6 +48,7 @@ public class Ekran extends Activity {
     WebSettings s = w.getSettings();
     s.setJavaScriptEnabled(true);
     s.setDomStorageEnabled(true);
+    w.addJavascriptInterface(new Kopru(), "TabletEkran");
     w.setWebViewClient(new WebViewClient() {
       @Override public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
         if (r.isForMainFrame()) h.postDelayed(new Runnable() { public void run() { if (w != null) w.loadUrl(ADRES); } }, 30000);
@@ -56,7 +68,11 @@ public class Ekran extends Activity {
   }
 
   @Override public boolean dispatchTouchEvent(MotionEvent e) {
-    if (e.getAction() == MotionEvent.ACTION_DOWN) finish();
+    if (e.getActionMasked() == MotionEvent.ACTION_DOWN) {
+      sayfaya = !alan.isEmpty() && alan.contains(e.getX(), e.getY());
+      if (!sayfaya) { finish(); return true; }
+    }
+    if (sayfaya) return super.dispatchTouchEvent(e);
     return true;
   }
 
