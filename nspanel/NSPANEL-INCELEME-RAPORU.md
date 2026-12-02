@@ -1,4 +1,4 @@
-# SONOFF NSPanel – İnceleme Raporu (2026-12-02)
+﻿# SONOFF NSPanel – İnceleme Raporu (2026-12-02)
 
 Yalnız inceleme yapıldı. NSPanel'e, iHost'a, modeme **hiçbir şey yazılmadı**.
 Yapılanlar: ping, port taraması, mDNS dinleme (NSPanel'in kendi duyurusu), iHost cihaz listesini Ev Paneli API'sinden okuma.
@@ -13,7 +13,7 @@ Yapılanlar: ping, port taraması, mDNS dinleme (NSPanel'in kendi duyurusu), iHo
 
 NSPanel'in bilinen iç yapısı (genel bilgi, cihaz açılmadan doğrulanamaz):
 - **ESP32** (4 MB flash) – röleleri, tuşları, sensörü, Wi-Fi'ı yönetir.
-- **Ekran:** ayrı bir Nextion uyumlu **TJC** ekran; ESP32 ile seri hatla (UART) konuşur. EU (kare, 480×480) ve US (dikey) modellerde ekran farklı → **modelinizin EU mu US mi olduğu bakılmalı**.
+- **Ekran:** ayrı bir Nextion uyumlu **TJC** ekran; ESP32 ile seri hatla (UART) konuşur. EU: 480×320 yatay, US: aynı çözünürlükte dikey (düzeltme: 2026-12-02, kullanıcının paneli EU).
 - 2 röle, 2 fiziksel tuş, sıcaklık sensörü (NTC), buzzer.
 - "E32-MSW-NX" = ESP32 + Nextion ekranlı çok fonksiyonlu anahtar donanım adı.
 
