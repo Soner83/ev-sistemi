@@ -1,0 +1,18 @@
+# NSPanel EU – SONER SMART HOME ekranı
+
+Raporlar: `NSPANEL-INCELEME-RAPORU.md`, `ASAMA1-RAPOR.md`, `ASAMA2-TEST-RAPORU.md`.
+
+## Üretme ve test (PC'de, hiçbir cihaza dokunmaz)
+```
+node araclar/arayuz-yap.mjs          # tanım + doğrulama + BILESEN-LISTESI.md
+powershell -File araclar/resim-uret.ps1   # 7 resim (480x320)
+node node-red/build-flow.mjs         # node-red/flow.json (yüklemez)
+node test/test.mjs                   # 84 test
+node test/onizleme-yap.mjs           # tjc/onizleme.html
+```
+Arayüzde bir değişiklik: önce `arayuz-yap.mjs`, sonra sırayla yukarıdakiler.
+
+## Henüz yapılmayanlar (her biri ayrı onayla)
+1. USART HMI editöründe `BILESEN-LISTESI.md`'ye göre `.HMI` kurup `.tft` derlemek.
+2. Node-RED'e ayrı "NSPanel" sekmesini yüklemek.
+3. Orijinal ekran yazılımına dönüş yolu netleşince: ESP32 yedeği, Tasmota, sürücü, ekran dosyası.

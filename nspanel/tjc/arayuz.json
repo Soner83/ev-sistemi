@@ -1,0 +1,1273 @@
+{
+ "ekran": {
+  "w": 480,
+  "h": 320,
+  "model": "TJC4832T135_011 (NSPanel EU, yatay)",
+  "kodlama": "iso-8859-9"
+ },
+ "renk": {
+  "zemin1": "#05060d",
+  "zemin2": "#0d0822",
+  "kart": "#11132a",
+  "cizgi": "#262a52",
+  "mavi": "#00d4ff",
+  "mor": "#a64dff",
+  "beyaz": "#ffffff",
+  "gri": "#8f97b8",
+  "acikmor": "#c9b6ff",
+  "acikmavi": "#9fefff",
+  "gece": "#7a5cff",
+  "gecegri": "#5b5f80"
+ },
+ "renk565": {
+  "zemin1": 33,
+  "zemin2": 2116,
+  "kart": 4229,
+  "cizgi": 8522,
+  "mavi": 1727,
+  "mor": 41599,
+  "beyaz": 65535,
+  "gri": 36023,
+  "acikmor": 52671,
+  "acikmavi": 40831,
+  "gece": 31487,
+  "gecegri": 23280
+ },
+ "font": [
+  {
+   "id": 0,
+   "ad": "f16",
+   "boy": 16,
+   "kalinlik": "normal",
+   "karakterler": " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~ÇĞİÖŞÜçğıöşü°·",
+   "not": "Tarih, durum yazıları"
+  },
+  {
+   "id": 1,
+   "ad": "f24",
+   "boy": 24,
+   "kalinlik": "normal",
+   "karakterler": " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~ÇĞİÖŞÜçğıöşü°·",
+   "not": "Gece tarih/derece"
+  },
+  {
+   "id": 2,
+   "ad": "r40",
+   "boy": 40,
+   "kalinlik": "ince",
+   "karakterler": "0123456789:,.%°- ",
+   "not": "Saat (üst), oda sıcaklığı"
+  },
+  {
+   "id": 3,
+   "ad": "r72",
+   "boy": 72,
+   "kalinlik": "ince",
+   "karakterler": "0123456789:",
+   "not": "Gece saati"
+  }
+ ],
+ "resim": [
+  "ana_kapali",
+  "ana_acik",
+  "perde_normal",
+  "perde_basili",
+  "led_kapali",
+  "led_acik",
+  "gece"
+ ],
+ "program_s": [
+  "bkcmd=0",
+  "baud=115200",
+  "dim=100",
+  "sys0=0",
+  "page 0"
+ ],
+ "sayfalar": [
+  {
+   "id": 0,
+   "ad": "ana",
+   "pic": 0,
+   "gir": [
+    "sys0=0",
+    "prints \"P:ana\",0",
+    "printh FF FF FF"
+   ],
+   "dokunma": [
+    "sys0=0"
+   ],
+   "bilesen": [
+    {
+     "tur": "t",
+     "ad": "t_saat",
+     "x": 330,
+     "y": 4,
+     "w": 140,
+     "h": 40,
+     "font": 2,
+     "pco": "beyaz",
+     "xcen": 2,
+     "sta": "crop",
+     "picc": 0,
+     "txt": "21:47",
+     "txt_maxl": 5
+    },
+    {
+     "tur": "t",
+     "ad": "t_tarih",
+     "x": 14,
+     "y": 27,
+     "w": 260,
+     "h": 18,
+     "font": 0,
+     "pco": "gri",
+     "xcen": 0,
+     "sta": "crop",
+     "picc": 0,
+     "txt": "2 Aralık Salı",
+     "txt_maxl": 24
+    },
+    {
+     "tur": "t",
+     "ad": "t_sic",
+     "x": 12,
+     "y": 120,
+     "w": 116,
+     "h": 48,
+     "font": 2,
+     "pco": "mavi",
+     "xcen": 1,
+     "sta": "crop",
+     "picc": 0,
+     "txt": "21,4°",
+     "txt_maxl": 6
+    },
+    {
+     "tur": "t",
+     "ad": "t_nem",
+     "x": 14,
+     "y": 184,
+     "w": 112,
+     "h": 20,
+     "font": 0,
+     "pco": "acikmor",
+     "xcen": 1,
+     "sta": "crop",
+     "picc": 0,
+     "txt": "Nem %62",
+     "txt_maxl": 8
+    },
+    {
+     "tur": "q",
+     "ad": "q_av1",
+     "x": 138,
+     "y": 56,
+     "w": 78,
+     "h": 125,
+     "picc": 0,
+     "olay": {
+      "serbest": [
+       "sys0=0",
+       "prints \"D:avize1\",0",
+       "printh FF FF FF"
+      ]
+     },
+     "cizim": {
+      "tip": "kutu",
+      "etiket": "AVİZE 1",
+      "ikon": "avize",
+      "renk": "mor"
+     }
+    },
+    {
+     "tur": "t",
+     "ad": "s_av1",
+     "x": 141,
+     "y": 156,
+     "w": 72,
+     "h": 18,
+     "font": 0,
+     "pco": "gri",
+     "xcen": 1,
+     "sta": "crop",
+     "picc": 0,
+     "txt": "Kapalı",
+     "txt_maxl": 10,
+     "durumYazisi": true
+    },
+    {
+     "tur": "q",
+     "ad": "q_av2",
+     "x": 222,
+     "y": 56,
+     "w": 78,
+     "h": 125,
+     "picc": 0,
+     "olay": {
+      "serbest": [
+       "sys0=0",
+       "prints \"D:avize2\",0",
+       "printh FF FF FF"
+      ]
+     },
+     "cizim": {
+      "tip": "kutu",
+      "etiket": "AVİZE 2",
+      "ikon": "avize",
+      "renk": "mor"
+     }
+    },
+    {
+     "tur": "t",
+     "ad": "s_av2",
+     "x": 225,
+     "y": 156,
+     "w": 72,
+     "h": 18,
+     "font": 0,
+     "pco": "gri",
+     "xcen": 1,
+     "sta": "crop",
+     "picc": 0,
+     "txt": "Kapalı",
+     "txt_maxl": 10,
+     "durumYazisi": true
+    },
+    {
+     "tur": "q",
+     "ad": "q_hol",
+     "x": 306,
+     "y": 56,
+     "w": 78,
+     "h": 125,
+     "picc": 0,
+     "olay": {
+      "serbest": [
+       "sys0=0",
+       "prints \"D:hol\",0",
+       "printh FF FF FF"
+      ]
+     },
+     "cizim": {
+      "tip": "kutu",
+      "etiket": "HOL",
+      "ikon": "ampul",
+      "renk": "mor"
+     }
+    },
+    {
+     "tur": "t",
+     "ad": "s_hol",
+     "x": 309,
+     "y": 156,
+     "w": 72,
+     "h": 18,
+     "font": 0,
+     "pco": "gri",
+     "xcen": 1,
+     "sta": "crop",
+     "picc": 0,
+     "txt": "Kapalı",
+     "txt_maxl": 10,
+     "durumYazisi": true
+    },
+    {
+     "tur": "q",
+     "ad": "q_mut",
+     "x": 390,
+     "y": 56,
+     "w": 78,
+     "h": 125,
+     "picc": 0,
+     "olay": {
+      "serbest": [
+       "sys0=0",
+       "prints \"D:mutfak\",0",
+       "printh FF FF FF"
+      ]
+     },
+     "cizim": {
+      "tip": "kutu",
+      "etiket": "MUTFAK",
+      "ikon": "ampul",
+      "renk": "mor"
+     }
+    },
+    {
+     "tur": "t",
+     "ad": "s_mut",
+     "x": 393,
+     "y": 156,
+     "w": 72,
+     "h": 18,
+     "font": 0,
+     "pco": "gri",
+     "xcen": 1,
+     "sta": "crop",
+     "picc": 0,
+     "txt": "Kapalı",
+     "txt_maxl": 10,
+     "durumYazisi": true
+    },
+    {
+     "tur": "q",
+     "ad": "q_yem",
+     "x": 138,
+     "y": 187,
+     "w": 78,
+     "h": 125,
+     "picc": 0,
+     "olay": {
+      "serbest": [
+       "sys0=0",
+       "prints \"D:yemek\",0",
+       "printh FF FF FF"
+      ]
+     },
+     "cizim": {
+      "tip": "kutu",
+      "etiket": "YEMEK|ODASI",
+      "ikon": "ampul",
+      "renk": "mor"
+     }
+    },
+    {
+     "tur": "t",
+     "ad": "s_yem",
+     "x": 141,
+     "y": 287,
+     "w": 72,
+     "h": 18,
+     "font": 0,
+     "pco": "gri",
+     "xcen": 1,
+     "sta": "crop",
+     "picc": 0,
+     "txt": "Kapalı",
+     "txt_maxl": 10,
+     "durumYazisi": true
+    },
+    {
+     "tur": "q",
+     "ad": "q_per",
+     "x": 222,
+     "y": 187,
+     "w": 78,
+     "h": 125,
+     "picc": 0,
+     "olay": {
+      "serbest": [
+       "sys0=0",
+       "page perde"
+      ]
+     },
+     "cizim": {
+      "tip": "kutu",
+      "etiket": "PERDE ›",
+      "ikon": "perde",
+      "renk": "mavi"
+     }
+    },
+    {
+     "tur": "t",
+     "ad": "s_per",
+     "x": 225,
+     "y": 287,
+     "w": 72,
+     "h": 18,
+     "font": 0,
+     "pco": "gri",
+     "xcen": 1,
+     "sta": "crop",
+     "picc": 0,
+     "txt": "Kapalı",
+     "txt_maxl": 10,
+     "durumYazisi": true
+    },
+    {
+     "tur": "q",
+     "ad": "q_led",
+     "x": 306,
+     "y": 187,
+     "w": 78,
+     "h": 125,
+     "picc": 0,
+     "olay": {
+      "serbest": [
+       "sys0=0",
+       "page led"
+      ]
+     },
+     "cizim": {
+      "tip": "kutu",
+      "etiket": "LED ›",
+      "ikon": "led",
+      "renk": "mavi"
+     }
+    },
+    {
+     "tur": "t",
+     "ad": "s_led",
+     "x": 309,
+     "y": 287,
+     "w": 72,
+     "h": 18,
+     "font": 0,
+     "pco": "gri",
+     "xcen": 1,
+     "sta": "crop",
+     "picc": 0,
+     "txt": "Kapalı",
+     "txt_maxl": 10,
+     "durumYazisi": true
+    },
+    {
+     "tur": "b",
+     "ad": "b_hep",
+     "x": 390,
+     "y": 187,
+     "w": 78,
+     "h": 125,
+     "sta": "crop",
+     "picc": 0,
+     "picc2": 1,
+     "txt": "",
+     "olay": {
+      "serbest": [
+       "sys0=0",
+       "prints \"D:hepsikapat\",0",
+       "printh FF FF FF"
+      ]
+     },
+     "cizim": {
+      "tip": "kutu",
+      "etiket": "HEPSİNİ|KAPAT",
+      "ikon": "guc",
+      "renk": "kesik"
+     }
+    },
+    {
+     "tur": "tm",
+     "ad": "tm0",
+     "tim": 1000,
+     "en": 1,
+     "olay": {
+      "zaman": [
+       "sys0++",
+       "if(sys0>=60)",
+       "{",
+       "  page gece",
+       "}"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": 1,
+   "ad": "perde",
+   "pic": 2,
+   "gir": [
+    "sys0=0",
+    "prints \"P:perde\",0",
+    "printh FF FF FF"
+   ],
+   "dokunma": [
+    "sys0=0"
+   ],
+   "bilesen": [
+    {
+     "tur": "b",
+     "ad": "b_geri",
+     "x": 8,
+     "y": 6,
+     "w": 96,
+     "h": 36,
+     "sta": "crop",
+     "picc": 2,
+     "picc2": 3,
+     "txt": "",
+     "olay": {
+      "serbest": [
+       "sys0=0",
+       "page ana"
+      ]
+     },
+     "cizim": {
+      "tip": "geri"
+     }
+    },
+    {
+     "tur": "t",
+     "ad": "t_saat",
+     "x": 330,
+     "y": 4,
+     "w": 140,
+     "h": 40,
+     "font": 2,
+     "pco": "beyaz",
+     "xcen": 2,
+     "sta": "crop",
+     "picc": 2,
+     "txt": "21:47",
+     "txt_maxl": 5
+    },
+    {
+     "tur": "j",
+     "ad": "j_p1",
+     "x": 22,
+     "y": 92,
+     "w": 124,
+     "h": 12,
+     "val": 60,
+     "bco": "#1d2045",
+     "pco": "mavi"
+    },
+    {
+     "tur": "t",
+     "ad": "s_p1",
+     "x": 16,
+     "y": 110,
+     "w": 136,
+     "h": 18,
+     "font": 0,
+     "pco": "acikmavi",
+     "xcen": 1,
+     "sta": "crop",
+     "picc": 2,
+     "txt": "%60 açık",
+     "txt_maxl": 12,
+     "durumYazisi": true
+    },
+    {
+     "tur": "b",
+     "ad": "b_p1ac",
+     "x": 20,
+     "y": 140,
+     "w": 128,
+     "h": 50,
+     "sta": "crop",
+     "picc": 2,
+     "picc2": 3,
+     "txt": "",
+     "olay": {
+      "serbest": [
+       "sys0=0",
+       "prints \"D:p1_ac\",0",
+       "printh FF FF FF"
+      ]
+     },
+     "cizim": {
+      "tip": "tus",
+      "etiket": "AÇ",
+      "ikon": "yukari"
+     }
+    },
+    {
+     "tur": "b",
+     "ad": "b_p1dur",
+     "x": 20,
+     "y": 196,
+     "w": 128,
+     "h": 50,
+     "sta": "crop",
+     "picc": 2,
+     "picc2": 3,
+     "txt": "",
+     "olay": {
+      "serbest": [
+       "sys0=0",
+       "prints \"D:p1_dur\",0",
+       "printh FF FF FF"
+      ]
+     },
+     "cizim": {
+      "tip": "tus",
+      "etiket": "DURDUR",
+      "ikon": "dur"
+     }
+    },
+    {
+     "tur": "b",
+     "ad": "b_p1kapat",
+     "x": 20,
+     "y": 252,
+     "w": 128,
+     "h": 50,
+     "sta": "crop",
+     "picc": 2,
+     "picc2": 3,
+     "txt": "",
+     "olay": {
+      "serbest": [
+       "sys0=0",
+       "prints \"D:p1_kapat\",0",
+       "printh FF FF FF"
+      ]
+     },
+     "cizim": {
+      "tip": "tus",
+      "etiket": "KAPAT",
+      "ikon": "asagi"
+     }
+    },
+    {
+     "tur": "not",
+     "kart": {
+      "x": 10,
+      "y": 52,
+      "w": 148,
+      "h": 260,
+      "baslik": "PERDE 1"
+     }
+    },
+    {
+     "tur": "j",
+     "ad": "j_p2",
+     "x": 178,
+     "y": 92,
+     "w": 124,
+     "h": 12,
+     "val": 60,
+     "bco": "#1d2045",
+     "pco": "mavi"
+    },
+    {
+     "tur": "t",
+     "ad": "s_p2",
+     "x": 172,
+     "y": 110,
+     "w": 136,
+     "h": 18,
+     "font": 0,
+     "pco": "acikmavi",
+     "xcen": 1,
+     "sta": "crop",
+     "picc": 2,
+     "txt": "%60 açık",
+     "txt_maxl": 12,
+     "durumYazisi": true
+    },
+    {
+     "tur": "b",
+     "ad": "b_p2ac",
+     "x": 176,
+     "y": 140,
+     "w": 128,
+     "h": 50,
+     "sta": "crop",
+     "picc": 2,
+     "picc2": 3,
+     "txt": "",
+     "olay": {
+      "serbest": [
+       "sys0=0",
+       "prints \"D:p2_ac\",0",
+       "printh FF FF FF"
+      ]
+     },
+     "cizim": {
+      "tip": "tus",
+      "etiket": "AÇ",
+      "ikon": "yukari"
+     }
+    },
+    {
+     "tur": "b",
+     "ad": "b_p2dur",
+     "x": 176,
+     "y": 196,
+     "w": 128,
+     "h": 50,
+     "sta": "crop",
+     "picc": 2,
+     "picc2": 3,
+     "txt": "",
+     "olay": {
+      "serbest": [
+       "sys0=0",
+       "prints \"D:p2_dur\",0",
+       "printh FF FF FF"
+      ]
+     },
+     "cizim": {
+      "tip": "tus",
+      "etiket": "DURDUR",
+      "ikon": "dur"
+     }
+    },
+    {
+     "tur": "b",
+     "ad": "b_p2kapat",
+     "x": 176,
+     "y": 252,
+     "w": 128,
+     "h": 50,
+     "sta": "crop",
+     "picc": 2,
+     "picc2": 3,
+     "txt": "",
+     "olay": {
+      "serbest": [
+       "sys0=0",
+       "prints \"D:p2_kapat\",0",
+       "printh FF FF FF"
+      ]
+     },
+     "cizim": {
+      "tip": "tus",
+      "etiket": "KAPAT",
+      "ikon": "asagi"
+     }
+    },
+    {
+     "tur": "not",
+     "kart": {
+      "x": 166,
+      "y": 52,
+      "w": 148,
+      "h": 260,
+      "baslik": "PERDE 2"
+     }
+    },
+    {
+     "tur": "b",
+     "ad": "b_p12ac",
+     "x": 332,
+     "y": 140,
+     "w": 128,
+     "h": 50,
+     "sta": "crop",
+     "picc": 2,
+     "picc2": 3,
+     "txt": "",
+     "olay": {
+      "serbest": [
+       "sys0=0",
+       "prints \"D:p12_ac\",0",
+       "printh FF FF FF"
+      ]
+     },
+     "cizim": {
+      "tip": "tus",
+      "etiket": "AÇ",
+      "ikon": "yukari"
+     }
+    },
+    {
+     "tur": "b",
+     "ad": "b_p12dur",
+     "x": 332,
+     "y": 196,
+     "w": 128,
+     "h": 50,
+     "sta": "crop",
+     "picc": 2,
+     "picc2": 3,
+     "txt": "",
+     "olay": {
+      "serbest": [
+       "sys0=0",
+       "prints \"D:p12_dur\",0",
+       "printh FF FF FF"
+      ]
+     },
+     "cizim": {
+      "tip": "tus",
+      "etiket": "DURDUR",
+      "ikon": "dur"
+     }
+    },
+    {
+     "tur": "b",
+     "ad": "b_p12kapat",
+     "x": 332,
+     "y": 252,
+     "w": 128,
+     "h": 50,
+     "sta": "crop",
+     "picc": 2,
+     "picc2": 3,
+     "txt": "",
+     "olay": {
+      "serbest": [
+       "sys0=0",
+       "prints \"D:p12_kapat\",0",
+       "printh FF FF FF"
+      ]
+     },
+     "cizim": {
+      "tip": "tus",
+      "etiket": "KAPAT",
+      "ikon": "asagi"
+     }
+    },
+    {
+     "tur": "not",
+     "kart": {
+      "x": 322,
+      "y": 52,
+      "w": 148,
+      "h": 260,
+      "baslik": "İKİSİ BİRDEN"
+     }
+    },
+    {
+     "tur": "tm",
+     "ad": "tm0",
+     "tim": 1000,
+     "en": 1,
+     "olay": {
+      "zaman": [
+       "sys0++",
+       "if(sys0>=60)",
+       "{",
+       "  page gece",
+       "}"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "ad": "led",
+   "pic": 4,
+   "gir": [
+    "sys0=0",
+    "prints \"P:led\",0",
+    "printh FF FF FF"
+   ],
+   "dokunma": [
+    "sys0=0"
+   ],
+   "bilesen": [
+    {
+     "tur": "b",
+     "ad": "b_geri",
+     "x": 8,
+     "y": 6,
+     "w": 96,
+     "h": 36,
+     "sta": "crop",
+     "picc": 4,
+     "picc2": 5,
+     "txt": "",
+     "olay": {
+      "serbest": [
+       "sys0=0",
+       "page ana"
+      ]
+     },
+     "cizim": {
+      "tip": "geri"
+     }
+    },
+    {
+     "tur": "t",
+     "ad": "t_saat",
+     "x": 330,
+     "y": 4,
+     "w": 140,
+     "h": 40,
+     "font": 2,
+     "pco": "beyaz",
+     "xcen": 2,
+     "sta": "crop",
+     "picc": 4,
+     "txt": "21:47",
+     "txt_maxl": 5
+    },
+    {
+     "tur": "q",
+     "ad": "q_led0",
+     "x": 10,
+     "y": 52,
+     "w": 148,
+     "h": 100,
+     "picc": 4,
+     "olay": {
+      "serbest": [
+       "sys0=0",
+       "prints \"D:led0\",0",
+       "printh FF FF FF"
+      ]
+     },
+     "cizim": {
+      "tip": "ledkutu",
+      "etiket": "TV LED"
+     }
+    },
+    {
+     "tur": "t",
+     "ad": "s_led0",
+     "x": 68,
+     "y": 110,
+     "w": 84,
+     "h": 18,
+     "font": 0,
+     "pco": "gri",
+     "xcen": 0,
+     "sta": "crop",
+     "picc": 4,
+     "txt": "Kapalı",
+     "txt_maxl": 10,
+     "durumYazisi": true
+    },
+    {
+     "tur": "q",
+     "ad": "q_led1",
+     "x": 166,
+     "y": 52,
+     "w": 148,
+     "h": 100,
+     "picc": 4,
+     "olay": {
+      "serbest": [
+       "sys0=0",
+       "prints \"D:led1\",0",
+       "printh FF FF FF"
+      ]
+     },
+     "cizim": {
+      "tip": "ledkutu",
+      "etiket": "PERDE LED"
+     }
+    },
+    {
+     "tur": "t",
+     "ad": "s_led1",
+     "x": 224,
+     "y": 110,
+     "w": 84,
+     "h": 18,
+     "font": 0,
+     "pco": "gri",
+     "xcen": 0,
+     "sta": "crop",
+     "picc": 4,
+     "txt": "Kapalı",
+     "txt_maxl": 10,
+     "durumYazisi": true
+    },
+    {
+     "tur": "q",
+     "ad": "q_led2",
+     "x": 322,
+     "y": 52,
+     "w": 148,
+     "h": 100,
+     "picc": 4,
+     "olay": {
+      "serbest": [
+       "sys0=0",
+       "prints \"D:led2\",0",
+       "printh FF FF FF"
+      ]
+     },
+     "cizim": {
+      "tip": "ledkutu",
+      "etiket": "PERDE LED 2"
+     }
+    },
+    {
+     "tur": "t",
+     "ad": "s_led2",
+     "x": 380,
+     "y": 110,
+     "w": 84,
+     "h": 18,
+     "font": 0,
+     "pco": "gri",
+     "xcen": 0,
+     "sta": "crop",
+     "picc": 4,
+     "txt": "Kapalı",
+     "txt_maxl": 10,
+     "durumYazisi": true
+    },
+    {
+     "tur": "q",
+     "ad": "q_led3",
+     "x": 10,
+     "y": 158,
+     "w": 148,
+     "h": 100,
+     "picc": 4,
+     "olay": {
+      "serbest": [
+       "sys0=0",
+       "prints \"D:led3\",0",
+       "printh FF FF FF"
+      ]
+     },
+     "cizim": {
+      "tip": "ledkutu",
+      "etiket": "MUTFAK LED"
+     }
+    },
+    {
+     "tur": "t",
+     "ad": "s_led3",
+     "x": 68,
+     "y": 216,
+     "w": 84,
+     "h": 18,
+     "font": 0,
+     "pco": "gri",
+     "xcen": 0,
+     "sta": "crop",
+     "picc": 4,
+     "txt": "Kapalı",
+     "txt_maxl": 10,
+     "durumYazisi": true
+    },
+    {
+     "tur": "q",
+     "ad": "q_led4",
+     "x": 166,
+     "y": 158,
+     "w": 148,
+     "h": 100,
+     "picc": 4,
+     "olay": {
+      "serbest": [
+       "sys0=0",
+       "prints \"D:led4\",0",
+       "printh FF FF FF"
+      ]
+     },
+     "cizim": {
+      "tip": "ledkutu",
+      "etiket": "MUTFAK LED 2"
+     }
+    },
+    {
+     "tur": "t",
+     "ad": "s_led4",
+     "x": 224,
+     "y": 216,
+     "w": 84,
+     "h": 18,
+     "font": 0,
+     "pco": "gri",
+     "xcen": 0,
+     "sta": "crop",
+     "picc": 4,
+     "txt": "Kapalı",
+     "txt_maxl": 10,
+     "durumYazisi": true
+    },
+    {
+     "tur": "q",
+     "ad": "q_led5",
+     "x": 322,
+     "y": 158,
+     "w": 148,
+     "h": 100,
+     "picc": 4,
+     "olay": {
+      "serbest": [
+       "sys0=0",
+       "prints \"D:led5\",0",
+       "printh FF FF FF"
+      ]
+     },
+     "cizim": {
+      "tip": "ledkutu",
+      "etiket": "KAPI ÜSTÜ LED"
+     }
+    },
+    {
+     "tur": "t",
+     "ad": "s_led5",
+     "x": 380,
+     "y": 216,
+     "w": 84,
+     "h": 18,
+     "font": 0,
+     "pco": "gri",
+     "xcen": 0,
+     "sta": "crop",
+     "picc": 4,
+     "txt": "Kapalı",
+     "txt_maxl": 10,
+     "durumYazisi": true
+    },
+    {
+     "tur": "b",
+     "ad": "b_ledac",
+     "x": 10,
+     "y": 266,
+     "w": 226,
+     "h": 46,
+     "sta": "crop",
+     "picc": 4,
+     "picc2": 5,
+     "txt": "",
+     "olay": {
+      "serbest": [
+       "sys0=0",
+       "prints \"D:ledhepsi_ac\",0",
+       "printh FF FF FF"
+      ]
+     },
+     "cizim": {
+      "tip": "tus",
+      "etiket": "TÜMÜNÜ AÇ",
+      "ikon": "led"
+     }
+    },
+    {
+     "tur": "b",
+     "ad": "b_ledkap",
+     "x": 244,
+     "y": 266,
+     "w": 226,
+     "h": 46,
+     "sta": "crop",
+     "picc": 4,
+     "picc2": 5,
+     "txt": "",
+     "olay": {
+      "serbest": [
+       "sys0=0",
+       "prints \"D:ledhepsi_kapat\",0",
+       "printh FF FF FF"
+      ]
+     },
+     "cizim": {
+      "tip": "tus",
+      "etiket": "TÜMÜNÜ KAPAT",
+      "ikon": "guc"
+     }
+    },
+    {
+     "tur": "tm",
+     "ad": "tm0",
+     "tim": 1000,
+     "en": 1,
+     "olay": {
+      "zaman": [
+       "sys0++",
+       "if(sys0>=60)",
+       "{",
+       "  page gece",
+       "}"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "ad": "gece",
+   "pic": 6,
+   "gir": [
+    "sys0=0",
+    "prints \"P:gece\",0",
+    "printh FF FF FF"
+   ],
+   "dokunma": [
+    "sys0=0",
+    "dim=100",
+    "page ana"
+   ],
+   "bilesen": [
+    {
+     "tur": "t",
+     "ad": "t_saat",
+     "x": 0,
+     "y": 70,
+     "w": 480,
+     "h": 80,
+     "font": 3,
+     "pco": "gece",
+     "xcen": 1,
+     "sta": "crop",
+     "picc": 6,
+     "txt": "21:47",
+     "txt_maxl": 5
+    },
+    {
+     "tur": "t",
+     "ad": "t_tarih",
+     "x": 0,
+     "y": 162,
+     "w": 480,
+     "h": 28,
+     "font": 1,
+     "pco": "gecegri",
+     "xcen": 1,
+     "sta": "crop",
+     "picc": 6,
+     "txt": "2 Aralık Salı",
+     "txt_maxl": 24
+    },
+    {
+     "tur": "t",
+     "ad": "t_sic",
+     "x": 0,
+     "y": 200,
+     "w": 480,
+     "h": 28,
+     "font": 1,
+     "pco": "gecegri",
+     "xcen": 1,
+     "sta": "crop",
+     "picc": 6,
+     "txt": "21,4° · Nem %62",
+     "txt_maxl": 24
+    }
+   ]
+  }
+ ],
+ "anahtarlar": [
+  "avize1",
+  "avize2",
+  "hol",
+  "mutfak",
+  "yemek",
+  "hepsikapat",
+  "p1_ac",
+  "p1_dur",
+  "p1_kapat",
+  "p2_ac",
+  "p2_dur",
+  "p2_kapat",
+  "p12_ac",
+  "p12_dur",
+  "p12_kapat",
+  "led0",
+  "led1",
+  "led2",
+  "led3",
+  "led4",
+  "led5",
+  "ledhepsi_ac",
+  "ledhepsi_kapat"
+ ],
+ "gunler": [
+  "Pazar",
+  "Pazartesi",
+  "Salı",
+  "Çarşamba",
+  "Perşembe",
+  "Cuma",
+  "Cumartesi"
+ ],
+ "aylar": [
+  "Ocak",
+  "Şubat",
+  "Mart",
+  "Nisan",
+  "Mayıs",
+  "Haziran",
+  "Temmuz",
+  "Ağustos",
+  "Eylül",
+  "Ekim",
+  "Kasım",
+  "Aralık"
+ ]
+}
