@@ -967,7 +967,7 @@
      },
      "cizim": {
       "tip": "ledkutu",
-      "etiket": "PERDE LED 2"
+      "etiket": "MUTFAK LED"
      }
     },
     {
@@ -1003,7 +1003,7 @@
      },
      "cizim": {
       "tip": "ledkutu",
-      "etiket": "MUTFAK LED"
+      "etiket": "MUTFAK LED 2"
      }
     },
     {
@@ -1039,7 +1039,7 @@
      },
      "cizim": {
       "tip": "ledkutu",
-      "etiket": "MUTFAK LED 2"
+      "etiket": "KAPI ÜSTÜ LED"
      }
     },
     {
@@ -1075,7 +1075,7 @@
      },
      "cizim": {
       "tip": "ledkutu",
-      "etiket": "KAPI ÜSTÜ LED"
+      "etiket": "ÇOCUK ODASI LED"
      }
     },
     {

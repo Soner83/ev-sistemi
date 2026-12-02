@@ -70,6 +70,58 @@ t('izin yok: 10.0.0.5', !NSP.izinli('10.0.0.5'));
 const izinliAnahtar = new Set(['power', 'toggle', 'motor-control']);
 t('yalnız izinli durum anahtarları', UI.anahtarlar.filter(a => !a.startsWith('avize')).every(a => NSP.plan(a, liste).is.every(x => Object.keys(x.state).every(k => izinliAnahtar.has(k)))));
 
+console.log('\n3b) LED eşleşmeleri (kullanıcı seçimi: 5 LED cihazı + Mutfak anahtarı k2)');
+const DL = liste.data.device_list;
+const BEKLENEN_LED = [
+  ['led0', 'TV LED', '2b24da63-d203-460d-a6ca-b073ebad7d48', null],
+  ['led1', 'PERDE LED', '15eb0f13-44c2-4741-8e6d-2a1b3122942b', null],
+  ['led2', 'MUTFAK LED', '944b8891-8c32-441d-9689-f3a8984f206f', null],
+  ['led3', 'MUTFAK LED', '84b80651-91d5-4ba8-88ef-e13b001b1aa4', '2'],
+  ['led4', 'KAPI ÜSTÜ LED', 'f74b834b-8d17-4b03-a003-c364b766f98c', null],
+  ['led5', 'ÇOCUK O. LED', '0xa4c138086eefffff', null],
+];
+for (const [k, ad, sn, kanal] of BEKLENEN_LED) {
+  const c = NSP.CIHAZ[k], dv = DL.find(x => x.serial_number === sn);
+  const iHostAd = dv ? (kanal ? (dv.toggle_names || {})[kanal] : dv.name) : '';
+  t(`${k} = ${ad}${kanal ? ' (kanal ' + kanal + ')' : ''} → iHost "${(iHostAd || '').trim()}"`, c.sn === sn && (c.k || null) === kanal && (iHostAd || '').includes(ad));
+}
+const ledAnahtar = NSP.LEDLER.map(k => NSP.CIHAZ[k].sn + '#' + (NSP.CIHAZ[k].k || '-'));
+t('6 LED, tekrar yok (cihaz+kanal benzersiz)', NSP.LEDLER.length === 6 && new Set(ledAnahtar).size === 6);
+t('MUTFAK LED ve MUTFAK LED 2 farklı iHost cihazları', NSP.CIHAZ.led2.sn !== NSP.CIHAZ.led3.sn);
+t('MUTFAK LED 2, Mutfak lambasıyla (k1) çakışmıyor', NSP.CIHAZ.led3.sn === NSP.CIHAZ.mutfak.sn && NSP.CIHAZ.led3.k !== NSP.CIHAZ.mutfak.k);
+t('Oturma Odası anahtarı (68ce…) hiçbir eşlemede yok', !Object.values(NSP.CIHAZ).some(c => c.sn.startsWith('68ce3dd1')));
+const ekranLed = UI.sayfalar.find(s => s.ad === 'led').bilesen.filter(b => /^q_led\d$/.test(b.ad)).map(b => b.cizim.etiket);
+t('Ekrandaki sıra: ' + ekranLed.join(', '), JSON.stringify(ekranLed) === JSON.stringify(['TV LED', 'PERDE LED', 'MUTFAK LED', 'MUTFAK LED 2', 'KAPI ÜSTÜ LED', 'ÇOCUK ODASI LED']));
+for (let i = 0; i < 6; i++) { const p = NSP.plan('led' + i, liste).is; t(`led${i} dokunuşu yalnız kendi cihazına gider`, p.length === 1 && p[0].sn === NSP.CIHAZ['led' + i].sn && (!NSP.CIHAZ['led' + i].k || Object.keys(p[0].state.toggle).join() === NSP.CIHAZ['led' + i].k)); }
+
+console.log('\n3c) HEPSİNİ KAPAT kapsamı');
+const HK = NSP.plan('hepsikapat', liste).is;
+const BEKLENEN_HK = {
+  '6d8f39cc-4781-4a65-9e06-6364e66a2428': { power: { powerState: 'off' } },                                    // HOL
+  '84b80651-91d5-4ba8-88ef-e13b001b1aa4': { toggle: { 1: { toggleState: 'off' }, 2: { toggleState: 'off' } } }, // MUTFAK k1 + MUTFAK LED 2 (k2)
+  'd27e2a5a-8adb-49e9-9331-c43b67c025de': { power: { powerState: 'off' } },                                    // YEMEK ODASI
+  '2b24da63-d203-460d-a6ca-b073ebad7d48': { power: { powerState: 'off' } },                                    // TV LED
+  '15eb0f13-44c2-4741-8e6d-2a1b3122942b': { power: { powerState: 'off' } },                                    // PERDE LED
+  '944b8891-8c32-441d-9689-f3a8984f206f': { power: { powerState: 'off' } },                                    // MUTFAK LED
+  'f74b834b-8d17-4b03-a003-c364b766f98c': { power: { powerState: 'off' } },                                    // KAPI ÜSTÜ LED
+  '0xa4c138086eefffff': { power: { powerState: 'off' } },                                                       // ÇOCUK O. LED
+};
+const adi = (sn) => (DL.find(x => x.serial_number === sn) || {}).name?.trim();
+console.log('    Gönderilecek iHost komutları:');
+HK.forEach((x, i) => console.log(`     ${i + 1}. ${adi(x.sn)}  ${JSON.stringify(x.state)}`));
+console.log('     + panel içinde: Röle 1 (AVİZE 1) kapat, Röle 2 (AVİZE 2) kapat');
+t('tam 8 iHost komutu', HK.length === 8);
+t('komutlar beklenen cihaz ve durumla birebir aynı', HK.every(x => JSON.stringify(x.state) === JSON.stringify(BEKLENEN_HK[x.sn])) && Object.keys(BEKLENEN_HK).every(sn => HK.some(x => x.sn === sn)));
+t('perdelere komut YOK', !HK.some(x => x.sn === NSP.CIHAZ.p1.sn || x.sn === NSP.CIHAZ.p2.sn || x.state['motor-control']));
+t('hiçbir komut "on" değil', !JSON.stringify(HK).includes('"on"'));
+t('Oturma Odası anahtarına komut yok', !HK.some(x => x.sn.startsWith('68ce3dd1')));
+const kapsanan = ['hol', 'mutfak', 'yemek', ...NSP.LEDLER].every(k => { const c = NSP.CIHAZ[k]; const x = HK.find(y => y.sn === c.sn); return x && (c.k ? x.state.toggle[c.k].toggleState === 'off' : x.state.power.powerState === 'off'); });
+t('HOL, MUTFAK, YEMEK ODASI ve 6 LED\'in hepsi kapsamda (9 çıkış)', kapsanan);
+const blok = BERRY.slice(BERRY.indexOf('if a == "hepsikapat"'), BERRY.indexOf('self.komut(a)'));
+t('Berry: iki avize (röle 1 ve 2) kapatılıyor', blok.includes('tasmota.set_power(0, false)') && blok.includes('tasmota.set_power(1, false)'));
+t('Ekrandaki HEPSİNİ KAPAT tuşu "hepsikapat" gönderiyor', UI.sayfalar[0].bilesen.find(b => b.ad === 'b_hep').olay.serbest.includes('prints "D:hepsikapat",0'));
+t('Perde sayfası komutları HEPSİNİ KAPAT\'ta kullanılmıyor (yalnız p1/p2/p12 tuşları)', UI.anahtarlar.filter(a => /^p(1|2|12)_/.test(a)).length === 9);
+
 console.log('\n4) Node-RED işlevleri (sahte sunucu, gerçek cihaz yok)');
 const flow = JSON.parse(oku('node-red/flow.json'));
 const gelen = [];

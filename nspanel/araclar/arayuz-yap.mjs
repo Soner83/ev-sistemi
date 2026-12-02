@@ -84,7 +84,7 @@ const perdeBilesen = [geri(P('perde_normal'), P('perde_basili')), saat(P('perde_
 perdeBilesen.push(zamanlayici);
 
 // ---- LED SAYFASI (6 LED ayrı) ----
-const LEDLER = ['TV LED', 'PERDE LED', 'PERDE LED 2', 'MUTFAK LED', 'MUTFAK LED 2', 'KAPI ÜSTÜ LED'];
+const LEDLER = ['TV LED', 'PERDE LED', 'MUTFAK LED', 'MUTFAK LED 2', 'KAPI ÜSTÜ LED', 'ÇOCUK ODASI LED']; // sıra = node-red/mantik.js led0..led5
 const ledBilesen = [geri(P('led_kapali'), P('led_acik')), saat(P('led_kapali'))];
 LEDLER.forEach((et, i) => {
   const x = PX[i % 3], y = [52, 158][Math.floor(i / 3)];

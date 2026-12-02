@@ -6,12 +6,14 @@ const NSP = (() => {
     hol: { sn: '6d8f39cc-4781-4a65-9e06-6364e66a2428', tur: 'guc' },
     mutfak: { sn: '84b80651-91d5-4ba8-88ef-e13b001b1aa4', tur: 'kanal', k: '1' },
     yemek: { sn: 'd27e2a5a-8adb-49e9-9331-c43b67c025de', tur: 'guc' },
+    // 6 LED (kullanıcı seçimi 2026-12-02): 5 ayrı LED cihazı + Mutfak anahtarının 2. kanalı.
+    // Oturma Odası anahtarının 1. kanalı ("PERDE LED" adlı kanal) bilerek YOK.
     led0: { sn: '2b24da63-d203-460d-a6ca-b073ebad7d48', tur: 'guc', ad: 'TV LED' },
     led1: { sn: '15eb0f13-44c2-4741-8e6d-2a1b3122942b', tur: 'guc', ad: 'PERDE LED' },
-    led2: { sn: '68ce3dd1-e975-47ca-ac03-7599ba9d7616', tur: 'kanal', k: '1', ad: 'PERDE LED 2 (Oturma anahtarı k1)' },
-    led3: { sn: '944b8891-8c32-441d-9689-f3a8984f206f', tur: 'guc', ad: 'MUTFAK LED' },
-    led4: { sn: '84b80651-91d5-4ba8-88ef-e13b001b1aa4', tur: 'kanal', k: '2', ad: 'MUTFAK LED 2 (Mutfak anahtarı k2)' },
-    led5: { sn: 'f74b834b-8d17-4b03-a003-c364b766f98c', tur: 'guc', ad: 'KAPI ÜSTÜ LED' },
+    led2: { sn: '944b8891-8c32-441d-9689-f3a8984f206f', tur: 'guc', ad: 'MUTFAK LED' },
+    led3: { sn: '84b80651-91d5-4ba8-88ef-e13b001b1aa4', tur: 'kanal', k: '2', ad: 'MUTFAK LED 2 (Mutfak anahtarı k2)' },
+    led4: { sn: 'f74b834b-8d17-4b03-a003-c364b766f98c', tur: 'guc', ad: 'KAPI ÜSTÜ LED' },
+    led5: { sn: '0xa4c138086eefffff', tur: 'guc', ad: 'ÇOCUK O. LED' },
     p1: { sn: '0x00124b002b489466', tur: 'perde' },
     p2: { sn: '0x00124b002b7c5175', tur: 'perde' },
   };

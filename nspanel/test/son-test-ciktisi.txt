@@ -1,0 +1,141 @@
+Canlı liste okundu: 45 kayıt
+
+1) Cihaz eşleme
+  ✓ hol iHost'ta var (💡 HOL)
+  ✓ mutfak iHost'ta var (💡 MUTFAK)
+  ✓ mutfak kanal 1 var
+  ✓ yemek iHost'ta var (💡 YEMEK ODASI)
+  ✓ led0 iHost'ta var (🌈 TV LED)
+  ✓ led1 iHost'ta var (🌈 PERDE LED)
+  ✓ led2 iHost'ta var (🌈 MUTFAK LED)
+  ✓ led3 iHost'ta var (💡 MUTFAK)
+  ✓ led3 kanal 2 var
+  ✓ led4 iHost'ta var (🌈 KAPI ÜSTÜ LED)
+  ✓ led5 iHost'ta var (🌈 ÇOCUK O. LED)
+  ✓ p1 iHost'ta var (🌤 PERDE 1)
+  ✓ p1 perde kontrolü var
+  ✓ p2 iHost'ta var (🌤 PERDE 2)
+  ✓ p2 perde kontrolü var
+  ✓ Cosa sıcaklık cihazı var
+
+2) Durum
+    {"ok":1,"hol":0,"mutfak":0,"yemek":0,"led":[0,0,0,0,0,0],"perde":[0,0],"sic":"21,2","nem":59}
+  ✓ ok=1
+  ✓ 6 LED durumu
+  ✓ 2 perde açıklığı 0..100
+  ✓ sıcaklık virgüllü (ör. 21,4)
+  ✓ nem tam sayı
+  ✓ boş liste → ok=0
+  ✓ çevrimdışı cihaz → -1
+  ✓ perde %30 kapalı → %70 açık
+
+3) Komut planı (ekrandaki her anahtar)
+  ✓ avize1 → Berry'de yerel röle
+  ✓ avize2 → Berry'de yerel röle
+  ✓ hol → 1 komut
+  ✓ mutfak → 1 komut
+  ✓ yemek → 1 komut
+  ✓ hepsikapat → 8 komut
+  ✓ p1_ac → 1 komut
+  ✓ p1_dur → 1 komut
+  ✓ p1_kapat → 1 komut
+  ✓ p2_ac → 1 komut
+  ✓ p2_dur → 1 komut
+  ✓ p2_kapat → 1 komut
+  ✓ p12_ac → 2 komut
+  ✓ p12_dur → 2 komut
+  ✓ p12_kapat → 2 komut
+  ✓ led0 → 1 komut
+  ✓ led1 → 1 komut
+  ✓ led2 → 1 komut
+  ✓ led3 → 1 komut
+  ✓ led4 → 1 komut
+  ✓ led5 → 1 komut
+  ✓ ledhepsi_ac → 6 komut
+  ✓ ledhepsi_kapat → 6 komut
+  ✓ hepsikapat: Mutfak k1 + k2 tek komutta
+  ✓ hepsikapat: 8 cihaz, hepsi kapat
+  ✓ hepsikapat perdeye dokunmaz
+  ✓ p12_kapat: iki perde close
+  ✓ p1_dur: stop
+  ✓ hol değiştir: tersine çevirir
+  ✓ çevrimdışı cihaz değiştirilmez
+  ✓ bilinmeyen anahtar reddedilir
+  ✓ izin: 192.168.1.50
+  ✓ izin yok: 10.0.0.5
+  ✓ yalnız izinli durum anahtarları
+
+3b) LED eşleşmeleri (kullanıcı seçimi: 5 LED cihazı + Mutfak anahtarı k2)
+  ✓ led0 = TV LED → iHost "🌈 TV LED"
+  ✓ led1 = PERDE LED → iHost "🌈 PERDE LED"
+  ✓ led2 = MUTFAK LED → iHost "🌈 MUTFAK LED"
+  ✓ led3 = MUTFAK LED (kanal 2) → iHost "🌈 MUTFAK LED"
+  ✓ led4 = KAPI ÜSTÜ LED → iHost "🌈 KAPI ÜSTÜ LED"
+  ✓ led5 = ÇOCUK O. LED → iHost "🌈 ÇOCUK O. LED"
+  ✓ 6 LED, tekrar yok (cihaz+kanal benzersiz)
+  ✓ MUTFAK LED ve MUTFAK LED 2 farklı iHost cihazları
+  ✓ MUTFAK LED 2, Mutfak lambasıyla (k1) çakışmıyor
+  ✓ Oturma Odası anahtarı (68ce…) hiçbir eşlemede yok
+  ✓ Ekrandaki sıra: TV LED, PERDE LED, MUTFAK LED, MUTFAK LED 2, KAPI ÜSTÜ LED, ÇOCUK ODASI LED
+  ✓ led0 dokunuşu yalnız kendi cihazına gider
+  ✓ led1 dokunuşu yalnız kendi cihazına gider
+  ✓ led2 dokunuşu yalnız kendi cihazına gider
+  ✓ led3 dokunuşu yalnız kendi cihazına gider
+  ✓ led4 dokunuşu yalnız kendi cihazına gider
+  ✓ led5 dokunuşu yalnız kendi cihazına gider
+
+3c) HEPSİNİ KAPAT kapsamı
+    Gönderilecek iHost komutları:
+     1. 💡 HOL  {"power":{"powerState":"off"}}
+     2. 💡 MUTFAK  {"toggle":{"1":{"toggleState":"off"},"2":{"toggleState":"off"}}}
+     3. 💡 YEMEK ODASI  {"power":{"powerState":"off"}}
+     4. 🌈 TV LED  {"power":{"powerState":"off"}}
+     5. 🌈 PERDE LED  {"power":{"powerState":"off"}}
+     6. 🌈 MUTFAK LED  {"power":{"powerState":"off"}}
+     7. 🌈 KAPI ÜSTÜ LED  {"power":{"powerState":"off"}}
+     8. 🌈 ÇOCUK O. LED  {"power":{"powerState":"off"}}
+     + panel içinde: Röle 1 (AVİZE 1) kapat, Röle 2 (AVİZE 2) kapat
+  ✓ tam 8 iHost komutu
+  ✓ komutlar beklenen cihaz ve durumla birebir aynı
+  ✓ perdelere komut YOK
+  ✓ hiçbir komut "on" değil
+  ✓ Oturma Odası anahtarına komut yok
+  ✓ HOL, MUTFAK, YEMEK ODASI ve 6 LED'in hepsi kapsamda (9 çıkış)
+  ✓ Berry: iki avize (röle 1 ve 2) kapatılıyor
+  ✓ Ekrandaki HEPSİNİ KAPAT tuşu "hepsikapat" gönderiyor
+  ✓ Perde sayfası komutları HEPSİNİ KAPAT'ta kullanılmıyor (yalnız p1/p2/p12 tuşları)
+
+4) Node-RED işlevleri (sahte sunucu, gerçek cihaz yok)
+  ✓ ayrı sekme, mevcut sekme id'si kullanılmıyor
+  ✓ yalnız /nspanel/ adresleri
+  ✓ durum 200 + ok=1
+  ✓ komut hepsikapat 200, 8 PUT
+  ✓ PUT gövdesi {state:...}
+  ✓ dış adres 403, istek yok
+  ✓ bozuk anahtar 400
+  ✓ tft yokken 404
+
+5) Ekran – sürücü uyumu
+  ✓ ana: sürücünün yazdığı 18 bileşen ekranda var
+  ✓ led: sürücünün yazdığı 13 bileşen ekranda var
+  ✓ perde: sürücünün yazdığı 5 bileşen ekranda var
+  ✓ gece: sürücünün yazdığı 3 bileşen ekranda var
+  ✓ Berry "ana" sayfasını tanıyor
+  ✓ Berry "perde" sayfasını tanıyor
+  ✓ Berry "led" sayfasını tanıyor
+  ✓ Berry "gece" sayfasını tanıyor
+  ✓ dinamik yazılar sığıyor ve yazı tiplerinde var (hata yoksa)
+
+6) Türkçe karakter dönüşümü (Berry tr() eşlemesi, iso-8859-9 ile çapraz kontrol)
+  ✓ UTF-8 → iso-8859-9 → geri aynı
+  ✓ Berry dosyasında aynı eşleme
+  ✓ yazı tipi f16: tüm karakterler iso-8859-9
+  ✓ yazı tipi f24: tüm karakterler iso-8859-9
+  ✓ yazı tipi r40: tüm karakterler iso-8859-9
+  ✓ yazı tipi r72: tüm karakterler iso-8859-9
+
+7) Berry kaba sözdizimi denetimi (yorumlayıcı yok; blok sayımı)
+  ✓ blok açılış 48 = kapanış 48
+  ✓ çift tırnaklar dengeli
+
+SONUÇ: 109 geçti, 0 kaldı
