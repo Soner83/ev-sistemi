@@ -111,6 +111,7 @@ const IC = {
   pencere:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 3h16a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm1 2v6h6V5zm8 0v6h6V5zm-8 8v6h6v-6zm8 0v6h6v-6z"/></svg>',
   hareket:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.5 5.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM9.8 8.9L7 23h2.1l1.8-8 2.1 2v6h2v-7.5l-2.1-2 .6-3A7.3 7.3 0 0 0 19 13v-2a5 5 0 0 1-4.3-2.4l-1-1.6A2 2 0 0 0 12 6c-.3 0-.5 0-.8.1L6 8.3V13h2V9.6z"/></svg>',
   kamera:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 6h11a2 2 0 0 1 2 2v1.5l4-2.5v10l-4-2.5V16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/></svg>',
+  kombi:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="16" rx="2.5"/><path d="M9 6h6"/><path d="M12 15.4c-1.8 0-2.8-1.2-2.8-2.6 0-1.6 1.5-2.4 1.7-3.9 1.1.8 1.5 1.4 1.7 2.2.4-.3.7-.8.8-1.2.9.9 1.4 1.8 1.4 2.8 0 1.5-1.1 2.7-2.8 2.7z" fill="currentColor" stroke="none"/><path d="M9 18v4M15 18v4"/></svg>',
   alev:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.5 1s1 3-1.5 6.5C10 10.3 8 11 8 14a4 4 0 0 0 8 0c0-1.7-1-3-1-3s3 1.6 3 5.2A6 6 0 0 1 6 16c0-6 7.5-8.5 7.5-15z"/></svg>',
   termo:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a3 3 0 0 1 3 3v8.5a5 5 0 1 1-6 0V5a3 3 0 0 1 3-3zm0 2a1 1 0 0 0-1 1v9.6l-.4.3a3 3 0 1 0 2.8 0l-.4-.3V5a1 1 0 0 0-1-1z"/></svg>',
   gunes:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10zM11 1h2v3h-2zm0 19h2v3h-2zM1 11h3v2H1zm19 0h3v2h-3zM4.2 2.8l2.1 2.1-1.4 1.4-2.1-2.1zm14.9 14.9 2.1 2.1-1.4 1.4-2.1-2.1zM2.8 19.8l2.1-2.1 1.4 1.4-2.1 2.1zM17.7 4.9l2.1-2.1 1.4 1.4-2.1 2.1z"/></svg>',
@@ -134,7 +135,7 @@ const GRUP = {
     T('Hub Lambası', '486d34e1-6f10-4053-a3b1-61593440212a', 'ampul', 'var(--sari)'),
     T('Annem Priz', '94ff917e-9669-4471-b194-caeb8718c846', 'priz', 'var(--yesil)', { haric: true }),
   ]},
-  led: { baslik: 'LED VE PRİZLER', bic: 'led', brenk: 'var(--led)', sut: 2, ogeler: [
+  led: { baslik: 'LED VE PRİZLER', bic: 'led', brenk: 'var(--led)', sut: 2, hepsi: true, ogeler: [
     T('Perde Led', '15eb0f13-44c2-4741-8e6d-2a1b3122942b', 'led', 'var(--led)'),
     T('Perde Led','68ce3dd1-e975-47ca-ac03-7599ba9d7616', 'led', 'var(--led)', { kanal: '1' }),
     T('Mutfak Led', '944b8891-8c32-441d-9689-f3a8984f206f', 'led', 'var(--led)'),
@@ -143,8 +144,8 @@ const GRUP = {
     T('Kapı Üstü Led', 'f74b834b-8d17-4b03-a003-c364b766f98c', 'led', 'var(--led)'),
     T('Çocuk Odası Led', '0xa4c138086eefffff', 'led', 'var(--led)', { watt: true }),
     T('Vantilatör', '5e357b27-0d8b-4dc8-b6ef-d30c997ce593', 'fan', 'var(--yesil)'),
-    T('Tablet Şarjı', 'c81846e6-7266-479c-9230-a3dd71280e02', 'pil', 'var(--yesil)'),
-    T('Tablet İnterneti', '14977fe1-3775-4a3e-ae01-f14bff15cc61', 'wifi', 'var(--yesil)', { bekleMs: 25000 }),
+    T('Tablet Şarjı', 'c81846e6-7266-479c-9230-a3dd71280e02', 'pil', 'var(--yesil)', { haric: true }),
+    T('Tablet İnterneti', '14977fe1-3775-4a3e-ae01-f14bff15cc61', 'wifi', 'var(--yesil)', { bekleMs: 25000, haric: true }),
   ]},
   perde: { baslik: 'PERDELER', bic: 'perde', brenk: 'var(--mavi)', sut: 1, ogeler: [
     T('Perde 1', '0x00124b002b489466', 'perde', 'var(--mavi)', { perde: true }),
@@ -173,7 +174,7 @@ const GRUP = {
   // 2×2 tek kutu kartları
   alarm: { tek: true, ogeler: [ T('Alarm Kur', '2f11983a-e1fc-464f-872c-5df9aca213a2', 'kalkan', 'var(--kirmizi)', { onay: true }) ]},
   tablet: { tek: true, ogeler: [ T('Tablet İnterneti', '14977fe1-3775-4a3e-ae01-f14bff15cc61', 'wifi', 'var(--yesil)') ]},
-  kombi: { tek: true, ogeler: [ T('Kombi', 'ce3580fe-d4b5-413c-af65-773b7978d5aa', 'alev', 'var(--turuncu)', { sensor: 'detect', evet: 'Yanıyor', hayir: 'Beklemede' }) ]},
+  kombi: { tek: true, ogeler: [ T('Kombi', 'ce3580fe-d4b5-413c-af65-773b7978d5aa', 'kombi', 'var(--turuncu)', { sensor: 'detect', evet: 'Yanıyor', hayir: 'Beklemede' }) ]},
   // 6×2 bilgi şeridi (salt okunur)
   bilgi: { tek: true, sut: 3, ogeler: [
     T('Isıtma', 'd450a6e4-2168-4295-8702-ae33804154da', 'alev', 'var(--turuncu)', { sensor: 'guc' }),
@@ -217,10 +218,13 @@ function sensor(o, d) {
   if (o.sensor === 'lux') { const l = s.illumination ? s.illumination.illumination : null; return { on: l > 0, yazi: l == null ? '–' : l + ' lx' }; }
   return { uyari: false, yazi: '' };
 }
+let xpil = {};
+async function xpilOku() { try { const j = await (await fetch('/xiaomi/api/pil', { cache: 'no-store' })).json(); xpil = j.pil || {}; } catch (e) {} }
 function pilRozet(d) {
-  const b = d && d.state && d.state.battery ? d.state.battery.battery : null;
+  const x = d && xpil[d.serial_number];
+  const b = d && d.state && d.state.battery ? d.state.battery.battery : x ? x.yuzde : null;
   if (b == null) return '';
-  return `<span class="pilr${b <= 20 ? ' az' : ''}" title="Pil"><svg viewBox="0 0 26 14"><rect x="1" y="1" width="21" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="23" y="4.5" width="2.5" height="5" rx="1" fill="currentColor"/><rect x="3.5" y="3.5" width="${Math.max(1, Math.round(16 * b / 100))}" height="7" rx="1" fill="currentColor"/></svg>%${b}</span>`;
+  return `<span class="pilr${b <= 20 ? ' az' : ''}" title="Pil${x ? ' ' + (x.mv / 1000).toFixed(2).replace('.', ',') + ' V' : ''}"><svg viewBox="0 0 26 14"><rect x="1" y="1" width="21" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="23" y="4.5" width="2.5" height="5" rx="1" fill="currentColor"/><rect x="3.5" y="3.5" width="${Math.max(1, Math.round(16 * b / 100))}" height="7" rx="1" fill="currentColor"/></svg>%${b}</span>`;
 }
 function satir(o, i) {
   const d = cihaz[o.sn]; const yok = !d || d.online === false;
@@ -325,6 +329,7 @@ let lambaKuruldu = false, surukle = false;
 function kisIc(p, v) { const ic = p.querySelector('.lt .ic'); if (ic) { ic.classList.add('kis'); ic.style.setProperty('--p', v); } }
 function lambaCiz() {
   const iz = $('iz');
+  { const n = G.ogeler.filter((o, i) => bekle[i] ? bekle[i].ac : acikMi(o, cihaz[o.sn])).length; $('ozet').textContent = n ? n + ' Açık' : 'Hepsi Kapalı'; }
   if (!lambaKuruldu) {
     iz.className = 'lmb';
     iz.innerHTML = G.ogeler.map((o, i) => `<div class="lp" data-l="${i}"><div class="lt"></div>
@@ -405,6 +410,6 @@ $('iz').addEventListener('click', async (e) => {
 });
 if (G.ozel === 'mod') { modOku(); setInterval(modOku, 5000); }
 else if (G.ozel === 'gunluk') { logOku(); setInterval(logOku, 30000); }
-else { oku(); setInterval(oku, 3000); if (G.ozel === 'olcum') { gecmisOku(); setInterval(gecmisOku, 300000); } }
+else { if (g === 'guvenlik') { xpilOku().then(ciz); setInterval(xpilOku, 300000); } oku(); setInterval(oku, 3000); if (G.ozel === 'olcum') { gecmisOku(); setInterval(gecmisOku, 300000); } }
 </script>
 </body></html>

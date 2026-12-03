@@ -534,6 +534,101 @@
    "id": "xmk0000000000025",
    "z": "e1f424c481c90ca1",
    "y": 700
+  },
+  {
+   "id": "xmkpil0000000001",
+   "type": "function",
+   "name": "sensör pilleri",
+   "func": "\nconst DIR = '/data/xiaomi-kopru';\nconst SESSION_FILE = DIR + '/oturum.json';\nconst STATE_FILE = DIR + '/durum.json';\nconst IHOST_TOKEN_FILE = '/data/ev-paneli-token.txt';\nconst SERVICE_ADDR = 'http://192.168.1.112:1880/xiaomi/service';\nconst COUNTRY = 'sg';\nconst SENSORS = [{\"did\":\"lumi.158d00054309f1\",\"name\":\"Xiaomi Yemek Odası Penceresi\",\"kind\":\"contact\",\"model\":\"lumi.sensor_magnet.v2\"},{\"did\":\"lumi.158d00054309d8\",\"name\":\"Xiaomi Oturma Odası Penceresi\",\"kind\":\"contact\",\"model\":\"lumi.sensor_magnet.v2\"},{\"did\":\"lumi.158d00057319c1\",\"name\":\"Xiaomi Merdiven Hareket\",\"kind\":\"motion\",\"model\":\"lumi.sensor_motion.v2\"},{\"did\":\"lumi.158d0005732237\",\"name\":\"Xiaomi Üst Kat Hareket\",\"kind\":\"motion\",\"model\":\"lumi.sensor_motion.v2\"},{\"did\":\"lumi.158d0005731676\",\"name\":\"Xiaomi Kumanda\",\"kind\":\"button\",\"model\":\"lumi.sensor_switch.v2\"}];\nfunction readJson(f, d) { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { return d; } }\nfunction writeJson(f, o) { fs.mkdirSync(DIR, { recursive: true }); fs.writeFileSync(f, JSON.stringify(o, null, 1)); }\nfunction req(opts, body) {\n  return new Promise((res, rej) => {\n    const lib = opts.protocol === 'http:' ? http : https;\n    const r = lib.request(opts, (resp) => { let d = ''; resp.setEncoding('utf8'); resp.on('data', (c) => d += c); resp.on('end', () => res({ status: resp.statusCode, body: d })); });\n    r.setTimeout(8000, () => r.destroy(new Error('zaman aşımı')));\n    r.on('error', rej); if (body) r.write(body); r.end();\n  });\n}\nconst b64 = (b) => Buffer.from(b).toString('base64');\nconst unb64 = (s) => Buffer.from(s, 'base64');\nfunction rc4(keyB64, data) {\n  const key = unb64(keyB64); const T = []; for (let i = 0; i < 256; i++) T[i] = i; let j = 0;\n  for (let i = 0; i < 256; i++) { j = (j + T[i] + key[i % key.length]) & 255; const t = T[i]; T[i] = T[j]; T[j] = t; }\n  let i = 0; j = 0;\n  const step = () => { i = (i + 1) & 255; j = (j + T[i]) & 255; const t = T[i]; T[i] = T[j]; T[j] = t; return T[(T[i] + T[j]) & 255]; };\n  for (let k = 0; k < 1024; k++) step();\n  const out = Buffer.alloc(data.length); for (let k = 0; k < data.length; k++) out[k] = data[k] ^ step();\n  return out;\n}\nasync function xiaomi(S, path, data) {\n  const nb = Buffer.alloc(12); crypto.randomBytes(8).copy(nb); nb.writeUInt32BE(Math.floor(Date.now() / 60000), 8);\n  const nonce = b64(nb);\n  const sn = b64(crypto.createHash('sha256').update(Buffer.concat([unb64(S.ssecurity), unb64(nonce)])).digest());\n  const sig = (p) => b64(crypto.createHash('sha1').update(['POST', path, ...Object.keys(p).map((k) => k + '=' + p[k]), sn].join('&')).digest());\n  const p = { data: JSON.stringify(data) };\n  p.rc4_hash__ = sig(p);\n  for (const k of Object.keys(p)) p[k] = b64(rc4(sn, Buffer.from(p[k], 'utf8')));\n  p.signature = sig(p); p.ssecurity = S.ssecurity; p._nonce = nonce;\n  const body = Object.keys(p).map((k) => encodeURIComponent(k) + '=' + encodeURIComponent(p[k])).join('&');\n  const r = await req({ protocol: 'https:', hostname: COUNTRY + '.api.io.mi.com', path: '/app' + path, method: 'POST', headers: {\n    'Accept-Encoding': 'identity', 'User-Agent': 'Android-7.1.1-1.0.0-ONEPLUS A3010-136-KQWERTYUIOPAS APP/xiaomi.smarthome APPV/62830',\n    'Content-Type': 'application/x-www-form-urlencoded', 'Content-Length': Buffer.byteLength(body),\n    'x-xiaomi-protocal-flag-cli': 'PROTOCAL-HTTP2', 'MIOT-ENCRYPT-ALGORITHM': 'ENCRYPT-RC4',\n    Cookie: 'userId=' + S.userId + '; yetAnotherServiceToken=' + S.serviceToken + '; serviceToken=' + S.serviceToken + '; locale=en_GB; timezone=GMT+03:00; is_daylight=0; dst_offset=0; channel=MI_APP_STORE' } }, body);\n  if (r.status === 401 || r.status === 403) { const e = new Error('xiaomi_auth'); e.auth = true; throw e; }\n  if (r.status !== 200) throw new Error('Xiaomi HTTP ' + r.status);\n  let j; try { j = JSON.parse(rc4(sn, unb64(r.body)).toString('utf8')); } catch (e) { const er = new Error('xiaomi_auth'); er.auth = true; throw er; }\n  if (j.code !== 0) { const e = new Error('Xiaomi kod ' + j.code + ' ' + (j.message || '')); if (j.code === 3 || /auth/i.test(j.message || '')) e.auth = true; throw e; }\n  return j.result;\n}\nasync function ihost(event) {\n  const tok = fs.readFileSync(IHOST_TOKEN_FILE, 'utf8').trim();\n  const body = JSON.stringify({ event });\n  const r = await req({ protocol: 'http:', hostname: '192.168.1.112', port: 80, path: '/open-api/v2/rest/thirdparty/event', method: 'POST',\n    headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) } }, body);\n  let j; try { j = JSON.parse(r.body); } catch (e) { j = { raw: r.body.slice(0, 200) }; }\n  return { status: r.status, json: j };\n}\nconst third = (s) => 'xiaomi-' + s.did.replace(/^lumi\\./, '');\nconst META = {\n  contact: { cat: 'contactSensor', caps: [{ capability: 'contact', permission: '0100' }], st: (v) => ({ contact: { contact: v } }) },\n  motion: { cat: 'motionSensor', caps: [{ capability: 'motion', permission: '0110' }], st: (v) => ({ motion: { motion: v } }) },\n  button: { cat: 'button', caps: [{ capability: 'press', permission: '1100' }], st: (v) => ({ press: { press: v } }) },\n  illum: { cat: 'sensor', caps: [{ capability: 'illumination', permission: '0100', settings: { illuminationRange: { permission: '01', type: 'numeric', min: 0, max: 160000 } } }], st: (v) => ({ illumination: { illumination: v } }) },\n  alarm: { cat: 'sensor', caps: [{ capability: 'detect', permission: '0110' }], st: (v) => ({ detect: { detected: v } }) },\n  sw: { cat: 'switch', caps: [{ capability: 'power', permission: '1100' }], st: (v) => ({ power: { powerState: v ? 'on' : 'off' } }) },\n  vac: { cat: 'switch', caps: [{ capability: 'power', permission: '1100' }, { capability: 'battery', permission: '0100' }],\n    st: (v) => ({ power: { powerState: v && v.on ? 'on' : 'off' }, battery: { battery: Math.max(0, Math.min(100, Number(v && v.bat) || 0)) } }) },\n};\n// Robot süpürgeler (MIoT bulut). Aç = süpürmeye başla, kapat = şarja dön. st/bat = [siid,piid], start/dock = [siid,aiid].\n// p = okunacak özellikler [siid,piid]; a = komutlar [siid,aiid]; durumAd = durum kodu → Türkçe; calisan/duran/sarjda = durum kodları.\nconst VACS = [\n  { key: 'vac:ust', kind: 'vac', kisa: 'ust', did: '1171638380', model: 'xiaomi.vacuum.ov51gl', name: 'XIAOMI ÜST KAT SÜPÜRGE', baslik: 'ÜST KAT SÜPÜRGE', t3: 'xiaomi-vacuum-1171638380',\n    p: { durum: [2, 2], pil: [3, 1], mod: [2, 9], sure: [2, 7], ilerleme: [2, 89], filtre: [14, 1], firca: [12, 1], hata: [2, 66] }, sureSn: true,\n    a: { baslat: [2, 1], duraklat: [2, 7], devam: [2, 8], sarj: [2, 3], bul: [6, 1] },\n    on: [4, 7, 8, 10, 12, 16, 17, 22], duran: [5, 18, 19, 20], sarjda: [2, 3, 9], donen: [6, 13, 21, 24],\n    durumAd: { 1: 'Boşta', 2: 'Şarj oluyor', 3: 'Şarj oluyor', 4: 'Süpürüyor', 5: 'Duraklatıldı', 6: 'Şarja dönüyor', 7: 'Paspas yıkamaya gidiyor', 8: 'Uzaktan kumanda', 9: 'Şarj Dolu', 10: 'Harita çıkarıyor', 11: 'Güncelleniyor', 12: 'İstasyon çalışıyor', 13: 'Şarja dönüyor', 14: 'İstasyon çalışıyor', 15: 'Hata', 16: 'Süpürüp siliyor', 17: 'Siliyor', 18: 'Harita duraklatıldı', 19: 'Dönüş duraklatıldı', 20: 'Yıkama duraklatıldı', 21: 'Şarja dönüyor', 22: 'İstasyon yardımı', 23: 'İstasyon yardımı bitti', 24: 'Şarja dönüyor' } },\n  { key: 'vac:alt', kind: 'vac', kisa: 'alt', did: '375902119', model: 'zhimi.vacuum.xa2', name: 'XIAOMI ALT KAT SÜPÜRGE', baslik: 'ALT KAT SÜPÜRGE', t3: 'xiaomi-vacuum-375902119',\n    p: { durum: [2, 1], pil: [3, 1], mod: [2, 4], sure: [2, 11], filtre: [8, 1], firca: [9, 2], hata: [2, 2] }, sureSn: true, // 2/11 belgede dakika ama cihaz saniye veriyor (1355 = ~23 dk, 2026-12-03 ölçüldü)\n    a: { baslat: [2, 1], duraklat: [2, 5], devam: [7, 12], sarj: [3, 1], bul: [7, 3] },\n    on: [4], duran: [3, 11], sarjda: [6, 9], donen: [5],\n    durumAd: { 1: 'Uykuda', 2: 'Boşta', 3: 'Duraklatıldı', 4: 'Süpürüyor', 5: 'Şarja dönüyor', 6: 'Şarj oluyor', 7: 'Hata', 8: 'Uzaktan kumanda', 9: 'Şarj Dolu', 10: 'Kapalı', 11: 'Dönüş duraklatıldı' },\n    hataAd: { 1: 'Pil zayıf, şarj arıyor', 2: 'Pil bitti', 3: 'Tekerlek sıkıştı', 4: 'Çarpma sensörü', 6: 'Lazer hatası', 8: 'Sensör kirli', 9: 'Ana fırça sıkıştı', 10: 'Yan fırça sıkıştı', 11: 'Fan hatası', 12: 'Lazer kapağı', 13: 'Toz haznesi dolu', 14: 'Toz haznesi takılı değil', 15: 'Hazne dolu/yok', 16: 'Sıkıştı', 17: 'Yerden kaldırıldı', 19: 'Su haznesi boş', 20: 'Hedefe ulaşamıyor', 22: 'Düşme sensörü', 24: 'Şarj istasyonu bulunamadı', 27: 'Lazer hatası', 28: 'Şarj istasyonu hatası', 29: 'Şarj hatası' } },\n];\nconst MODLAR = { 1: 'Sessiz', 2: 'Normal', 3: 'Güçlü', 4: 'Maks' };\nconst VAC_KOMUT = ['baslat', 'duraklat', 'devam', 'sarj', 'bul'];\nasync function vacKomut(S, v, komut, deger) {\n  let r;\n  if (komut === 'mod') {\n    const m = Number(deger); if (!MODLAR[m]) throw new Error('geçersiz mod');\n    r = await xiaomi(S, '/miotspec/prop/set', { params: [{ did: v.did, siid: v.p.mod[0], piid: v.p.mod[1], value: m }] });\n    const x = Array.isArray(r) ? r[0] : r;\n    if (!x || (x.code !== undefined && x.code !== 0)) throw new Error('mod ayarı kod ' + (x && x.code));\n    return r;\n  }\n  if (!VAC_KOMUT.includes(komut)) throw new Error('geçersiz komut');\n  const a = v.a[komut];\n  r = await xiaomi(S, '/miotspec/action', { params: { did: v.did, siid: a[0], aiid: a[1], in: [] } });\n  if (!r || (r.code !== undefined && r.code !== 0)) throw new Error('süpürge komutu kod ' + (r && r.code));\n  return r;\n}\nconst vacAction = (S, v, on) => vacKomut(S, v, on ? 'baslat' : 'sarj');\n// Ham değerlerden kart için özet (gizli bilgi yok)\nfunction vacOzet(v, raw) {\n  const d = raw.durum == null ? null : Number(raw.durum);\n  let hata = null;\n  if (v.hataAd) { const h = Number(raw.hata) || 0; if (h) hata = v.hataAd[h] || ('Hata ' + h); }\n  else { try { const f = (JSON.parse(raw.hata || '{}').fault || []).filter((x) => x); if (f.length) hata = 'Hata ' + f.join(','); } catch (e) {} }\n  if (d === 15 && v.kisa === 'ust' && !hata) hata = 'Hata';\n  if (d === 7 && v.kisa === 'alt' && !hata) hata = 'Hata';\n  const sure = raw.sure == null ? null : Math.round(v.sureSn ? Number(raw.sure) / 60 : Number(raw.sure));\n  return { kisa: v.kisa, baslik: v.baslik, durumKod: d, durum: d == null ? 'Bilinmiyor' : (v.durumAd[d] || ('Durum ' + d)),\n    calisiyor: d != null && v.on.includes(d), duraklatildi: d != null && v.duran.includes(d), sarjda: d != null && v.sarjda.includes(d), donuyor: d != null && v.donen.includes(d),\n    pil: raw.pil == null ? null : Number(raw.pil), mod: raw.mod == null ? null : Number(raw.mod), sureDk: sure,\n    ilerleme: raw.ilerleme == null ? null : Number(raw.ilerleme), filtre: raw.filtre == null ? null : Number(raw.filtre), firca: raw.firca == null ? null : Number(raw.firca), hata };\n}\nconst toState = (s, v) => META[s.kind].st(v);\nconst BUTTON_MAP = { 'event.click': 'singlePress', 'event.double_click': 'doublePress', 'event.long_click_press': 'longPress' };\nconst HUB = { did: '374407429', model: 'lumi.gateway.mieu01' };\nconst HUB_EPS = [\n  { key: 'hub:illum', kind: 'illum', name: 'Xiaomi Hub Işık Seviyesi', t3: 'xiaomi-hub-374407429-isik' },\n  { key: 'hub:alarm', kind: 'alarm', name: 'Xiaomi Alarm Kurulu', t3: 'xiaomi-hub-374407429-alarm' },\n  { key: 'hub:sw', kind: 'sw', name: 'Xiaomi Alarm', t3: 'xiaomi-hub-374407429-alarm-anahtar' },\n  { key: 'hub:lamp', kind: 'sw', name: 'Xiaomi Hub Lambası', t3: 'xiaomi-hub-374407429-lamba' },\n];\n// Hub lambası: set_rgb [parlaklık<<24 | renk]; 0 = kapalı. Açarken hub'ın kayıtlı gece lambası rengi kullanılır.\nconst LAMP_DEFAULT = (100 << 24) | 0xfffefb;\nasync function lampSet(S, on) {\n  let rgb = 0;\n  if (on) {\n    const nl = await xiaomi(S, '/home/rpc/' + HUB.did, { method: 'get_night_light_rgb', params: [] }).catch(() => null);\n    rgb = Array.isArray(nl) && (Number(nl[0]) >>> 24) > 0 ? Number(nl[0]) : LAMP_DEFAULT;\n  }\n  return xiaomi(S, '/home/rpc/' + HUB.did, { method: 'set_rgb', params: [rgb] });\n}\n// Gece lambası: 18:00-07:00 arası hareket → lamba yanar; son hareketten 3 dk sonra (hareket bittikten ~2 dk sonra) söner.\nconst GECE = { bas: 18, bit: 7, sondurSn: 180 };\nasync function register(info, t3, name, kind, model, v0) {\n  const ep = { third_serial_number: t3, name, display_category: META[kind].cat, capabilities: META[kind].caps, state: META[kind].st(v0),\n    manufacturer: 'Xiaomi', model, firmware_version: '1.0.0', service_address: SERVICE_ADDR, tags: { kaynak: 'xiaomi-kopru' } };\n  const r = await ihost({ header: { name: 'DiscoveryRequest', message_id: crypto.randomUUID(), version: '2' }, payload: { endpoints: [ep] } });\n  const sn = r.json && r.json.payload && r.json.payload.endpoints && r.json.payload.endpoints[0] && r.json.payload.endpoints[0].serial_number;\n  info.kayitYaniti = name + ': ' + JSON.stringify(r.json).slice(0, 300);\n  if (!sn) throw new Error('iHost kayıt başarısız (' + name + '): HTTP ' + r.status + ' ' + JSON.stringify(r.json).slice(0, 200));\n  return { serial_number: sn, third_serial_number: t3 };\n}\nasync function report(reg, state) {\n  return ihost({ header: { name: 'DeviceStatesChangeReport', message_id: crypto.randomUUID(), version: '2' }, endpoint: reg, payload: { state } });\n}\n\nconst st = readJson(STATE_FILE, { reg: {} });\nconst S = readJson(SESSION_FILE, null);\nif (!S || !S.ssecurity) return null;\nconst liste = SENSORS.filter((s) => st.reg[s.did]);\ntry {\n  const r = await xiaomi(S, '/home/rpc/' + HUB.did, { method: 'get_device_prop_exp', params: liste.map((s) => [s.did, 'voltage']) });\n  const pil = {};\n  liste.forEach((s, i) => { const mv = Number(Array.isArray(r) && Array.isArray(r[i]) ? r[i][0] : NaN);\n    if (mv > 1000 && mv < 4000) pil[st.reg[s.did].serial_number] = { yuzde: Math.max(0, Math.min(100, Math.round((mv - 2850) / 1.5))), mv, ad: s.name }; });\n  flow.set('pil', { zaman: Date.now(), pil });\n  node.status({ fill: 'green', shape: 'dot', text: Object.values(pil).map((p) => p.mv).join(' / ') + ' mV' });\n} catch (e) { node.status({ fill: 'red', shape: 'ring', text: String(e.message).slice(0, 40) }); }\nreturn null;\n",
+   "outputs": 0,
+   "libs": [
+    {
+     "var": "crypto",
+     "module": "crypto"
+    },
+    {
+     "var": "fs",
+     "module": "fs"
+    },
+    {
+     "var": "https",
+     "module": "https"
+    },
+    {
+     "var": "http",
+     "module": "http"
+    }
+   ],
+   "x": 420,
+   "wires": [],
+   "z": "e1f424c481c90ca1",
+   "y": 780
+  },
+  {
+   "id": "xmkpil0000000002",
+   "type": "inject",
+   "name": "30 dk",
+   "props": [],
+   "repeat": "1800",
+   "crontab": "",
+   "once": true,
+   "onceDelay": "20",
+   "topic": "",
+   "x": 150,
+   "wires": [
+    [
+     "xmkpil0000000001"
+    ]
+   ],
+   "z": "e1f424c481c90ca1",
+   "y": 780
+  },
+  {
+   "id": "xmkpil0000000003",
+   "type": "http response",
+   "name": "json",
+   "statusCode": "200",
+   "headers": {
+    "content-type": "application/json",
+    "cache-control": "no-store",
+    "access-control-allow-origin": "*"
+   },
+   "x": 640,
+   "wires": [],
+   "z": "e1f424c481c90ca1",
+   "y": 860
+  },
+  {
+   "id": "xmkpil0000000004",
+   "type": "function",
+   "name": "pil durumu",
+   "outputs": 1,
+   "x": 420,
+   "wires": [
+    [
+     "xmkpil0000000003"
+    ]
+   ],
+   "func": "const p = flow.get('pil') || {};\nmsg.payload = { ok: !!p.zaman, zaman: p.zaman || null, pil: p.pil || {} };\nreturn msg;",
+   "z": "e1f424c481c90ca1",
+   "y": 860
+  },
+  {
+   "id": "xmkpil0000000005",
+   "type": "http in",
+   "name": "GET /xiaomi/api/pil",
+   "url": "/xiaomi/api/pil",
+   "method": "get",
+   "upload": false,
+   "swaggerDoc": "",
+   "x": 170,
+   "wires": [
+    [
+     "xmkpil0000000004"
+    ]
+   ],
+   "z": "e1f424c481c90ca1",
+   "y": 860
   }
  ],
  "configs": []

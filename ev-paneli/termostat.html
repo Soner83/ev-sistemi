@@ -47,12 +47,14 @@ body{background:var(--bg);border-radius:12px;box-shadow:inset 0 0 0 1px rgba(255
   .alt{font-size:11px}.alt #durum{font-size:9px}
   .top{min-height:26px}.top>span{display:none}.guc{width:26px;height:26px}
 }
+.kb{display:flex;align-items:center;gap:7px}.kb .bi{width:24px;height:24px;border-radius:50%;background:#ff8a1f;color:rgba(30,15,0,.8);display:grid;place-items:center;flex:none;box-shadow:0 0 10px rgba(255,138,31,.6)}.kb .bi svg{width:66%;height:66%}
+@media (max-width:200px){.kb{gap:4px}.kb .bi{width:17px;height:17px}}
 </style>
 <link rel="stylesheet" href="/tema/kart.css">
 </head>
 <body>
 <div class="w">
-  <div class="top">🔥 KOMBİ <button class="guc" id="guc" aria-label="Isıtmayı aç/kapat" disabled><svg viewBox="0 0 24 24"><path d="M12 3v8"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg></button><span id="mod">Nem …</span></div>
+  <div class="top"><span class="kb"><span class="bi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="16" rx="2.5"/><path d="M9 6h6"/><path d="M12 15.4c-1.8 0-2.8-1.2-2.8-2.6 0-1.6 1.5-2.4 1.7-3.9 1.1.8 1.5 1.4 1.7 2.2.4-.3.7-.8.8-1.2.9.9 1.4 1.8 1.4 2.8 0 1.5-1.1 2.7-2.8 2.7z" fill="currentColor" stroke="none"/><path d="M9 18v4M15 18v4"/></svg></span>KOMBİ</span> <button class="guc" id="guc" aria-label="Isıtmayı aç/kapat" disabled><svg viewBox="0 0 24 24"><path d="M12 3v8"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg></button><span id="mod">Nem …</span></div>
   <div class="oda">Oda Sıcaklığı<b id="oda">--°</b></div>
   <div class="ayar">
     <button class="btn" id="eksi" aria-label="Azalt">−</button>

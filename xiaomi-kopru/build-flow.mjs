@@ -761,6 +761,33 @@ return null;
   add({ type: 'inject', name: 'bir kez', props: [], repeat: '', crontab: '', once: true, onceDelay: '15', topic: '', x: 150, wires: [[fn]] });
   row();
 }
+// ---------------- 9) Sensör pilleri (2026-12-03): 30 dk'da bir hub'dan (bulut RPC, salt okunur get_device_prop_exp) voltaj ----------------
+// Yüzde: zigbee2mqtt'nin Xiaomi aralığı 2850 mV = %0 … 3000 mV = %100 (CR2032/CR2450). GET /xiaomi/api/pil → { ok, pil: { <iHost seri>: { yuzde, mv, ad } } }
+// Kimlikler sabit (xmkpil…): diğer düğümlerin sıralı kimlikleri kaymasın.
+{
+  const PIL = COMMON + String.raw`
+const st = readJson(STATE_FILE, { reg: {} });
+const S = readJson(SESSION_FILE, null);
+if (!S || !S.ssecurity) return null;
+const liste = SENSORS.filter((s) => st.reg[s.did]);
+try {
+  const r = await xiaomi(S, '/home/rpc/' + HUB.did, { method: 'get_device_prop_exp', params: liste.map((s) => [s.did, 'voltage']) });
+  const pil = {};
+  liste.forEach((s, i) => { const mv = Number(Array.isArray(r) && Array.isArray(r[i]) ? r[i][0] : NaN);
+    if (mv > 1000 && mv < 4000) pil[st.reg[s.did].serial_number] = { yuzde: Math.max(0, Math.min(100, Math.round((mv - 2850) / 1.5))), mv, ad: s.name }; });
+  flow.set('pil', { zaman: Date.now(), pil });
+  node.status({ fill: 'green', shape: 'dot', text: Object.values(pil).map((p) => p.mv).join(' / ') + ' mV' });
+} catch (e) { node.status({ fill: 'red', shape: 'ring', text: String(e.message).slice(0, 40) }); }
+return null;
+`;
+  const fn = add({ id: 'xmkpil0000000001', type: 'function', name: 'sensör pilleri', func: PIL, outputs: 0, libs: LIBS, x: 420, wires: [] });
+  add({ id: 'xmkpil0000000002', type: 'inject', name: '30 dk', props: [], repeat: '1800', crontab: '', once: true, onceDelay: '20', topic: '', x: 150, wires: [[fn]] });
+  row();
+  const res = add({ id: 'xmkpil0000000003', type: 'http response', name: 'json', statusCode: '200', headers: { 'content-type': 'application/json', 'cache-control': 'no-store', 'access-control-allow-origin': '*' }, x: 640, wires: [] });
+  const fn2 = add({ id: 'xmkpil0000000004', type: 'function', name: 'pil durumu', outputs: 1, x: 420, wires: [[res]], func: "const p = flow.get('pil') || {};\nmsg.payload = { ok: !!p.zaman, zaman: p.zaman || null, pil: p.pil || {} };\nreturn msg;" });
+  add({ id: 'xmkpil0000000005', type: 'http in', name: 'GET /xiaomi/api/pil', url: '/xiaomi/api/pil', method: 'get', upload: false, swaggerDoc: '', x: 170, wires: [[fn2]] });
+  row();
+}
 
 const flowObj = { id: TAB, label: 'Xiaomi Köprüsü', disabled: false, info: 'Xiaomi bulutu → iHost sanal sensörler. Salt okur (Xiaomi). Geri almak: bu sekmeyi sil + iHost\'tan sanal cihazı sil.', nodes, configs: [] };
 writeFileSync(join(here, 'kopru-flow.json'), JSON.stringify(flowObj, null, 1));
