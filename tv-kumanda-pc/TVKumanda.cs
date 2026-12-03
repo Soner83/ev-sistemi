@@ -56,10 +56,15 @@ static class Adb {
 // ------------------------------------------------------------------ gonderici
 class Gonderici {
     const int YerelPort = 28080;
+    // Bu kadar sn tus gelmezse TV'deki dinleyici kapatilir. Sebep: "monkey --port" baglaninca TV'de
+    // UiAutomation acar; o acikken TV'nin kendi kumandasi ve iHost kumandasi tuslari kayboluyor,
+    // EvTusu gibi erisilebilirlik servisleri de duruyor (Oturma Odasi TV, 2026-12-03).
+    const int BostaSn = 60;
     readonly BlockingCollection<string> kuyruk = new BlockingCollection<string>();
     readonly Action<string, bool> durum;
     volatile Tv hedef;
     Tv bagliTv;
+    Tv dinleyiciTv;   // monkey'in baslatildigi TV (baglanti yarim kalsa da TV'de kapatmak icin)
     Process dinleyici;
     TcpClient soket;
     StreamWriter yaz;
@@ -71,15 +76,18 @@ class Gonderici {
     public void HedefSec(Tv tv) { hedef = tv; kuyruk.Add(null); }        // null = sadece baglan
     public void Gonder(string komut) { if (kuyruk.Count < 50) kuyruk.Add(komut); }
     public void Kapat() {
-        var tv = bagliTv;
         try { if (yaz != null) yaz.WriteLine("quit"); } catch { }
-        Kopar();
-        // TV'de dinleyici kalmasin (adb oturumu kapansa da bazen yasiyor)
-        if (tv != null) Adb.Calistir("-s " + tv.Adres + " shell pkill -f com.android.commands.monkey", 3000);
+        Kopar();   // TV'deki dinleyiciyi de kapatir
     }
 
     void Dongu() {
-        foreach (var komut in kuyruk.GetConsumingEnumerable()) {
+        while (true) {
+            string komut;
+            if (!kuyruk.TryTake(out komut, BostaSn * 1000)) {
+                var bos = bagliTv ?? dinleyiciTv;
+                if (bos != null) { Kopar(); durum("Boşta: " + bos.Ad + " serbest (tuşa basınca yeniden bağlanır)", false); }
+                continue;
+            }
             var tv = hedef;
             if (tv == null) { durum("TV seçilmedi", true); continue; }
             for (int deneme = 0; deneme < 2; deneme++) {
@@ -109,6 +117,7 @@ class Gonderici {
         durum("Bağlanıyor: " + tv.Ad + " …", false);
         Adb.Calistir("connect " + tv.Adres, 6000);
         Adb.Calistir("-s " + tv.Adres + " shell pkill -f com.android.commands.monkey", 5000);
+        dinleyiciTv = tv;
         try {
             var bi = new ProcessStartInfo(Adb.Yol, "-s " + tv.Adres + " shell monkey --port 1080");
             bi.UseShellExecute = false; bi.CreateNoWindow = true;
@@ -139,9 +148,13 @@ class Gonderici {
     }
 
     void Kopar() {
+        var eski = dinleyiciTv;
         try { if (soket != null) soket.Close(); } catch { }
         try { if (dinleyici != null && !dinleyici.HasExited) dinleyici.Kill(); } catch { }
-        soket = null; yaz = null; dinleyici = null; bagliTv = null;
+        soket = null; yaz = null; dinleyici = null; bagliTv = null; dinleyiciTv = null;
+        // Yerel adb sureci olse de TV'de monkey yasamaya devam ediyor (21:51'den 00:05'e kadar kalmisti):
+        // baska TV'ye gecince, bosta kalinca ve kapanista TV'de de kapat.
+        if (eski != null) Adb.Calistir("-s " + eski.Adres + " shell pkill -f com.android.commands.monkey", 4000);
     }
 }
 
