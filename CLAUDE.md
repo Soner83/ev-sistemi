@@ -22,6 +22,7 @@ Detaylı notlar ayrıca `C:\Users\soner\.claude\projects\C--Users-soner-Desktop-
 3. **Reolink Bursa** — Bursa'daki Reolink kamerayı eve bağlama denemesi. Neolink kimlik doğrulamada başarısız; temizlendi. Öneri: RTSP destekli, prize takılı model. Ayrıntı: memory `reolink-bursa-projesi.md`.
 
 ## Açık işler
+- **Oturma Odası TV kanal geçişi hâlâ yavaş** (kullanıcı, 2026-12-04 gece; ara verildi). Ölçülen ~2,2 sn (alıcı kilidi ~0,6 + ilk kare ~1,5). Yarın: gerçek kumandayla (BT_RC833) tuş→geçiş süresini `getevent -lt` + logcat ile ölç (şimdiye kadar yalnız adb/iHost tuşu ölçüldü; EvTusu tuş süzgeci gecikme ekliyor olabilir), kullanıcıya hangi yolla geçtiğini sor (CH+/−, kanal listesi, SONER SMART TV kanal kartları), HbbTV'yi Canlı TV menüsünden kapatmayı dene, uydu/DiSEqC ayarına salt okunur bak.
 - SONER SMART TV kamera HD (ara verildi 2026-11-28): go2rtc'ye `*_hd` satırları kayıtlı değil (yeniden başlatma sonrası 404). Kullanıcı go2rtc editörüne (:1984, şifre onda) giriş yapınca Claude satırları kontrol edip ekleyecek ve yeniden başlatacak (`tv-stick\tcl\soner-smart-tv\HD-KAMERA-EKLEME.md`). TV uygulaması ve Node-RED aktarması HD'ye hazır; HD gelince kendiliğinden kullanılır. Yatak Odası kamerası zayıf Wi-Fi yüzünden çoğu zaman açılmıyor.
 - SONER SMART HOME (ara verildi 2026-11-25): önce iOS uygulamasını Windows'tan yükleme (2. yol: bulut Mac .ipa + Sideloadly/AltStore), Android sürümü yapıldı (2026-11-29, `soner-smart-home-android\`, indirme `:1880/uygulama`); telefonda/MatePad'de deneme kullanıcıda.
 - Kamera Wi-Fi sinyali (yatak odası), Huawei AP kanalı.
