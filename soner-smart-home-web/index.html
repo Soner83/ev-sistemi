@@ -245,6 +245,13 @@ function gorunum(ad) {
   ustAyarla();
 }
 
+// Hangi bakış açısındayız (genel = ⌂ Kat, ustten = ⬒ Üstten, null = odaya yakın/serbest): seçili olan turuncu
+let bakisAd = 'genel';
+function bakisSec(ad) {
+  bakisAd = ad;
+  document.querySelectorAll('[data-kamera="genel"],[data-kamera="ustten"]').forEach(x => x.classList.toggle('secili', x.dataset.kamera === bakisAd));
+}
+
 function katTuslari() {
   $('katTuslari').innerHTML = plan.katlar.map(k => `<button data-kat="${esc(k.id)}" class="${ev && k.id === ev.katId ? 'secili' : ''}">${esc(k.ad)}</button>`).join(' ');
 }
@@ -288,8 +295,8 @@ async function planGetir() {
 async function ev3dKur() {
   try {
     plan = await planGetir();
-    ev = new Ev3D($('ev3dKap'), plan, { cihazaDokun: sayfaAc, cihazTasindi, zemineDokun, uzakCarpan: CAST ? 1.2 : 1 });
-    katTuslari();
+    ev = new Ev3D($('ev3dKap'), plan, { cihazaDokun: sayfaAc, cihazTasindi, zemineDokun, odayaDokun: () => bakisSec(null), uzakCarpan: CAST ? 1.2 : 1 });
+    katTuslari(); bakisSec('genel');
     ev3dGuncelle(b.durum);
   } catch (e) {
     $('ev3dBilgi').textContent = '3D açılamadı: ' + e.message;
@@ -422,11 +429,11 @@ document.addEventListener('click', async e => {
   const gv = e.target.closest('[data-gorunum]');
   if (gv) { gorunum(gv.dataset.gorunum); return; }
   const kt = e.target.closest('[data-kat]');
-  if (kt && ev) { sayfaKapat(); ev.katSec(kt.dataset.kat); katTuslari(); ev3dGuncelle(b.durum); return; }
+  if (kt && ev) { sayfaKapat(); ev.katSec(kt.dataset.kat); katTuslari(); bakisSec('genel'); ev3dGuncelle(b.durum); return; }
   const km = e.target.closest('[data-kamera]');
   if (km && ev) {
     const a = km.dataset.kamera;
-    if (a === 'genel') ev.genel(); else if (a === 'ustten') ev.ustten();
+    if (a === 'genel') { ev.genel(); bakisSec('genel'); } else if (a === 'ustten') { ev.ustten(); bakisSec('ustten'); }
     else { duvarSira = (duvarSira + 1) % H_DUVAR.length; ev.duvarYuksekligi(H_DUVAR[duvarSira]); }
     return;
   }
