@@ -187,14 +187,31 @@ for (const s of UI.sayfalar) for (const b of s.bilesen) {
 }
 t('dinamik yazılar sığıyor ve yazı tiplerinde var (hata yoksa)', true);
 
-console.log('\n6) Türkçe karakter dönüşümü (Berry tr() eşlemesi, iso-8859-9 ile çapraz kontrol)');
-// Berry'deki eşlemenin JS kopyası
-const tr = (s) => { const g = Buffer.from(s, 'utf8'), r = []; for (let i = 0; i < g.length;) { const c = g[i]; if (c < 0x80) { r.push(c); i++; continue; } const c2 = g[i + 1]; let o = 0x3f; if (c === 0xc3) o = c2 + 0x40; else if (c === 0xc2) o = c2; else if (c === 0xc4) o = { 0x9e: 0xd0, 0x9f: 0xf0, 0xb0: 0xdd, 0xb1: 0xfd }[c2] ?? 0x3f; else if (c === 0xc5) o = { 0x9e: 0xde, 0x9f: 0xfe }[c2] ?? 0x3f; r.push(o); i += 2; } return Buffer.from(r); };
-const dec = new TextDecoder('iso-8859-9');
+console.log('\n6) Türkçe karakter aktarımı (Berry tr(), ekran projesi UTF-8)');
+// Berry'deki tr() mantığının JS kopyası (aynı izinli çok baytlı diziler)
+const IZIN = { 0xc3: [0x87, 0x96, 0x9c, 0xa7, 0xb6, 0xbc], 0xc4: [0x9e, 0x9f, 0xb0, 0xb1], 0xc5: [0x9e, 0x9f], 0xc2: [0xb0, 0xb7] };
+const tr = (s) => { const g = Buffer.from(s, 'utf8'), r = []; const n = g.length; for (let i = 0; i < n;) { const c = g[i]; if (c < 0x80) { r.push(c); i++; continue; } const u = c >= 0xf0 ? 4 : c >= 0xe0 ? 3 : c >= 0xc0 ? 2 : 1; let ok = false; if (u === 2 && i + 1 < n) { const c2 = g[i + 1]; ok = (IZIN[c] || []).includes(c2); if (ok) r.push(c, c2); } if (!ok) r.push(0x3f); i += u; } return Buffer.from(r); };
+const dec = new TextDecoder('utf-8', { fatal: true });
 const metin = 'ÇĞİÖŞÜçğıöşü°· ' + UI.gunler.join(' ') + ' ' + UI.aylar.join(' ');
-t('UTF-8 → iso-8859-9 → geri aynı', dec.decode(tr(metin)) === metin, dec.decode(tr(metin)));
-t('Berry dosyasında aynı eşleme', ['0xD0', '0xF0', '0xDD', '0xFD', '0xDE', '0xFE', 'c2 + 0x40'].every(x => BERRY.includes(x)));
-for (const f of UI.font) t(`yazı tipi ${f.ad}: tüm karakterler iso-8859-9`, [...f.karakterler].every(ch => dec.decode(Buffer.from([...new TextEncoder().encode(ch)].length === 1 ? [ch.charCodeAt(0)] : tr(ch))) === ch));
+t('UTF-8 metin bayt bayt AYNI geçer (çift kodlama yok)', Buffer.compare(tr(metin), Buffer.from(metin, 'utf8')) === 0);
+t('çıktı geçerli UTF-8 ve metinle aynı', dec.decode(tr(metin)) === metin, dec.decode(tr(metin)));
+for (const ch of 'şıçŞÇİöüğ') t(`harf "${ch}" doğru aktarılıyor (2 bayt)`, dec.decode(tr('x' + ch + 'y')) === 'x' + ch + 'y' && tr(ch).length === 2);
+t('"İ" (U+0130) = C4 B0', tr('İ').equals(Buffer.from([0xc4, 0xb0])));
+t('"ı" (U+0131) = C4 B1', tr('ı').equals(Buffer.from([0xc4, 0xb1])));
+t('çift kodlama oluşmadı (Ã Ä Å Â kalıntısı yok)', !/[ÃÄÅÂ]/.test(dec.decode(tr(metin))));
+t('ASCII komut aynen geçer', tr('t_sic.txt="21,4°"').toString('utf8') === 't_sic.txt="21,4°"');
+t('ekran komutu: Türkçe + ASCII karışık', dec.decode(tr('s_led0.txt="Açık"')) === 's_led0.txt="Açık"');
+t('ekranda olmayan harf "?" olur (é)', dec.decode(tr('aéb')) === 'a?b');
+t('emoji (4 bayt) tek "?" olur', dec.decode(tr('a😀b')) === 'a?b');
+t('3 baytlık karakter (€) tek "?" olur', dec.decode(tr('a€b')) === 'a?b');
+t('yarım dizi (sonda tek C4 baytı) çökmez, "?" olur', tr(Buffer.from([0x61, 0xc4]).toString('latin1')).length >= 1);
+t('boş metin boş çıkar', tr('').length === 0);
+t('çıktı her zaman geçerli UTF-8', ['aéb', 'a😀b', 'a€b', 'ÇĞİÖŞÜçğıöşü', 'ǅ', '中'].every(x => { try { dec.decode(tr(x)); return true; } catch { return false; } }));
+for (const f of UI.font) t(`yazı tipi ${f.ad}: her karakter aynen geçer`, [...f.karakterler].every(ch => dec.decode(tr(ch)) === ch));
+t('Berry dosyasında iso-8859-9 sabitleri kalmadı', !['o = 0xD0', 'o = 0xF0', 'o = 0xDD', 'o = 0xFD', 'o = 0xDE', 'o = 0xFE', 'c2 + 0x40', 'o = c2', 'r.add(o, 1)', 'iso-8859-9 (Türkçe)'].some(x => BERRY.includes(x)));
+t('Berry dosyasında izinli diziler JS ile aynı', Object.entries(IZIN).every(([c, l]) => BERRY.includes('c == 0x' + Number(c).toString(16).toUpperCase().padStart(2, '0')) && l.every(x => BERRY.includes('0x' + x.toString(16).toUpperCase()))));
+t('Berry: gonder() hâlâ tr() çağırıp FFFFFF ekliyor', /var b = self\.tr\(komut\)\s+b \+= bytes\("FFFFFF"\)/.test(BERRY));
+
 
 console.log('\n7) Berry kaba sözdizimi denetimi (yorumlayıcı yok; blok sayımı)');
 const temiz = BERRY.split('\n').map(l => l.replace(/"([^"\\]|\\.)*"/g, '""').replace(/#.*/, ''));

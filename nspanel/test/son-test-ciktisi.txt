@@ -19,7 +19,7 @@ Canlı liste okundu: 45 kayıt
   ✓ Cosa sıcaklık cihazı var
 
 2) Durum
-    {"ok":1,"hol":0,"mutfak":0,"yemek":0,"led":[0,0,0,0,0,0],"perde":[0,0],"sic":"21,2","nem":59}
+    {"ok":1,"hol":0,"mutfak":0,"yemek":1,"led":[0,0,0,0,0,0],"perde":[0,0],"sic":"21,9","nem":50}
   ✓ ok=1
   ✓ 6 LED durumu
   ✓ 2 perde açıklığı 0..100
@@ -126,16 +126,39 @@ Canlı liste okundu: 45 kayıt
   ✓ Berry "gece" sayfasını tanıyor
   ✓ dinamik yazılar sığıyor ve yazı tiplerinde var (hata yoksa)
 
-6) Türkçe karakter dönüşümü (Berry tr() eşlemesi, iso-8859-9 ile çapraz kontrol)
-  ✓ UTF-8 → iso-8859-9 → geri aynı
-  ✓ Berry dosyasında aynı eşleme
-  ✓ yazı tipi f16: tüm karakterler iso-8859-9
-  ✓ yazı tipi f24: tüm karakterler iso-8859-9
-  ✓ yazı tipi r40: tüm karakterler iso-8859-9
-  ✓ yazı tipi r72: tüm karakterler iso-8859-9
+6) Türkçe karakter aktarımı (Berry tr(), ekran projesi UTF-8)
+  ✓ UTF-8 metin bayt bayt AYNI geçer (çift kodlama yok)
+  ✓ çıktı geçerli UTF-8 ve metinle aynı
+  ✓ harf "ş" doğru aktarılıyor (2 bayt)
+  ✓ harf "ı" doğru aktarılıyor (2 bayt)
+  ✓ harf "ç" doğru aktarılıyor (2 bayt)
+  ✓ harf "Ş" doğru aktarılıyor (2 bayt)
+  ✓ harf "Ç" doğru aktarılıyor (2 bayt)
+  ✓ harf "İ" doğru aktarılıyor (2 bayt)
+  ✓ harf "ö" doğru aktarılıyor (2 bayt)
+  ✓ harf "ü" doğru aktarılıyor (2 bayt)
+  ✓ harf "ğ" doğru aktarılıyor (2 bayt)
+  ✓ "İ" (U+0130) = C4 B0
+  ✓ "ı" (U+0131) = C4 B1
+  ✓ çift kodlama oluşmadı (Ã Ä Å Â kalıntısı yok)
+  ✓ ASCII komut aynen geçer
+  ✓ ekran komutu: Türkçe + ASCII karışık
+  ✓ ekranda olmayan harf "?" olur (é)
+  ✓ emoji (4 bayt) tek "?" olur
+  ✓ 3 baytlık karakter (€) tek "?" olur
+  ✓ yarım dizi (sonda tek C4 baytı) çökmez, "?" olur
+  ✓ boş metin boş çıkar
+  ✓ çıktı her zaman geçerli UTF-8
+  ✓ yazı tipi f16: her karakter aynen geçer
+  ✓ yazı tipi f24: her karakter aynen geçer
+  ✓ yazı tipi r40: her karakter aynen geçer
+  ✓ yazı tipi r72: her karakter aynen geçer
+  ✓ Berry dosyasında iso-8859-9 sabitleri kalmadı
+  ✓ Berry dosyasında izinli diziler JS ile aynı
+  ✓ Berry: gonder() hâlâ tr() çağırıp FFFFFF ekliyor
 
 7) Berry kaba sözdizimi denetimi (yorumlayıcı yok; blok sayımı)
-  ✓ blok açılış 48 = kapanış 48
+  ✓ blok açılış 50 = kapanış 50
   ✓ çift tırnaklar dengeli
 
-SONUÇ: 109 geçti, 0 kaldı
+SONUÇ: 132 geçti, 0 kaldı

@@ -1,5 +1,5 @@
 # SONER SMART HOME – NSPanel EU sürücüsü (Tasmota ESP32 + Berry)
-# Ekran: TJC 480x320 yatay, arayüz nspanel\tjc (iso-8859-9). Sunucu: Node-RED NSPanel sekmesi.
+# Ekran: TJC 480x320 yatay, arayüz nspanel\tjc (utf-8). Sunucu: Node-RED NSPanel sekmesi.
 # Kurulum (ileride, onayla): dosyayı Tasmota dosya sistemine yükle, autoexec.be içine: load("soner_nspanel.be")
 # Röleler: Röle1 = AVİZE 1, Röle2 = AVİZE 2 (Tasmota'nın kendi tuş→röle bağı korunur; ağ olmadan da çalışır).
 
@@ -27,36 +27,40 @@ class SonerPanel
     tasmota.set_timer(3000, / -> self.tam_yenile())
   end
 
-  # UTF-8 → iso-8859-9 (Türkçe). Bilinmeyen karakter "?"
+  # UTF-8 ekran (USART HMI projesi utf-8): metin AYNEN geçer, çevrilmez (çift kodlama yok).
+  # Yalnız ekran yazı tiplerinde bulunan çok baytlı harfler geçer (Ç Ğ İ Ö Ş Ü ç ğ ı ö ş ü ° ·);
+  # başka bir çok baytlı karakter (emoji, vb.) tek "?" olur; yarım/bozuk dizi de "?" olur.
   static def tr(s)
     var g = bytes().fromstring(s)
     var r = bytes()
+    var n = size(g)
     var i = 0
-    while i < size(g)
+    while i < n
       var c = g[i]
       if c < 0x80
         r.add(c, 1)
         i += 1
-      elif i + 1 < size(g)
-        var c2 = g[i + 1]
-        var o = 0x3F
-        if c == 0xC3       o = c2 + 0x40             # Ç Ö Ü ç ö ü (latin-1 ile aynı)
-        elif c == 0xC2     o = c2                    # ° ·
-        elif c == 0xC4
-          if c2 == 0x9E    o = 0xD0                  # Ğ
-          elif c2 == 0x9F  o = 0xF0                  # ğ
-          elif c2 == 0xB0  o = 0xDD                  # İ
-          elif c2 == 0xB1  o = 0xFD                  # ı
+      else
+        var u = 1                                    # dizinin uzunluğu (baştaki bayttan)
+        if c >= 0xF0     u = 4
+        elif c >= 0xE0   u = 3
+        elif c >= 0xC0   u = 2
+        end
+        var ok = false
+        if u == 2 && i + 1 < n
+          var c2 = g[i + 1]
+          if c == 0xC3       ok = (c2 == 0x87 || c2 == 0x96 || c2 == 0x9C || c2 == 0xA7 || c2 == 0xB6 || c2 == 0xBC)  # Ç Ö Ü ç ö ü
+          elif c == 0xC4     ok = (c2 == 0x9E || c2 == 0x9F || c2 == 0xB0 || c2 == 0xB1)                              # Ğ ğ İ ı
+          elif c == 0xC5     ok = (c2 == 0x9E || c2 == 0x9F)                                                          # Ş ş
+          elif c == 0xC2     ok = (c2 == 0xB0 || c2 == 0xB7)                                                          # ° ·
           end
-        elif c == 0xC5
-          if c2 == 0x9E    o = 0xDE                  # Ş
-          elif c2 == 0x9F  o = 0xFE                  # ş
+          if ok
+            r.add(c, 1)
+            r.add(c2, 1)
           end
         end
-        r.add(o, 1)
-        i += 2
-      else
-        i += 1
+        if !ok r.add(0x3F, 1) end
+        i += u
       end
     end
     return r
