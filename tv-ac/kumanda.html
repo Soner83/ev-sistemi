@@ -66,6 +66,24 @@ html.tel .yon button{font-size:calc(var(--u)*8)}
 #esp .sat{display:flex;gap:calc(var(--u)*2.4)}#esp .sat button{flex:1;height:calc(var(--u)*13);font-size:calc(var(--u)*5)}
 #esp .ana{background:#ff8a1f}
 html.tel #liste button{height:calc(var(--u)*15)}
+/* Yatay kart (6×2, ~450×146; 2026-12-03 DURUM kartının yerinde): solda güç/ad/sessiz, ortada yön tuşları, sağda ses */
+@media (min-aspect-ratio:2/1){
+  html:not(.tel) body{flex-direction:row;--u:calc(1vh*1.85);gap:calc(var(--u)*2.6);padding:calc(var(--u)*2.8)}
+  html:not(.tel) .ust{flex:0 0 31%;display:grid;grid-template-columns:auto auto;grid-template-rows:1fr auto;gap:calc(var(--u)*2) calc(var(--u)*2.4);align-items:center;justify-content:center}
+  html:not(.tel) #guc,html:not(.tel) #ses0{height:auto;width:calc(var(--u)*17);justify-self:center}
+  html:not(.tel) .ad{grid-column:1/3;grid-row:2;align-items:center;text-align:center}
+  html:not(.tel) .ad b{font-size:calc(var(--u)*5)}html:not(.tel) .ad small{font-size:calc(var(--u)*4.3)}
+  html:not(.tel) .yon{flex:1;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:calc(var(--u)*1.6)}
+  html:not(.tel) .yon button{font-size:calc(var(--u)*5);border-radius:calc(var(--u)*3)}
+  html:not(.tel) .yon .ok{height:100%;font-size:calc(var(--u)*5)}
+  html:not(.tel) .alt{flex:0 0 18%;flex-direction:column;gap:calc(var(--u)*1.6)}
+  html:not(.tel) .alt button{font-size:calc(var(--u)*5);border-radius:calc(var(--u)*3)}
+  html:not(.tel) #sv{flex:1;font-size:calc(var(--u)*5);border-radius:calc(var(--u)*3)}
+  html:not(.tel) .alt > :first-child{order:3}html:not(.tel) #sv{order:2}html:not(.tel) .alt > :last-child{order:1}
+  html:not(.tel) #liste button{height:calc(var(--u)*13);font-size:calc(var(--u)*4.6)}
+  html:not(.tel) #liste{justify-content:flex-start;overflow:auto;gap:calc(var(--u)*1.5);padding:calc(var(--u)*3)}
+  html:not(.tel) #esp{gap:calc(var(--u)*1.5);padding:calc(var(--u)*3)}
+}
 </style>
 <link rel="stylesheet" href="/tema/kart.css">
 <style>/* telefonda Cast zemini yok: kendi koyu zemini (kart.css'ten sonra) */

@@ -203,7 +203,7 @@ function katGeometri(kat, { duvarH, isikliOdalar }) {
   for (const o of kat.odalar) {
     minX = Math.min(minX, o.x); minZ = Math.min(minZ, o.z); maxX = Math.max(maxX, o.x + o.en); maxZ = Math.max(maxZ, o.z + o.boy);
   }
-  kutu(d, minX - 2, -0.06, minZ - 2, maxX + 2, -0.01, maxZ + 2, hex('#1a2430'));
+  if (!/\/cast\b/.test(location.pathname)) kutu(d, minX - 2, -0.06, minZ - 2, maxX + 2, -0.01, maxZ + 2, hex('#1a2430')); // Cast kartında koyu taban yok
   if (kat.izgara) izgaraZeminDuvar(d, kat, { duvarH, isikliOdalar });
   for (const o of kat.odalar) {
     if (!kat.izgara) {
@@ -262,7 +262,7 @@ export class Ev3D {
     this.katman = document.createElement('div'); this.katman.className = 'ev3d-katman';
     kap.append(this.tuval, this.katman);
 
-    const gl = this.tuval.getContext('webgl', { antialias: true }) || this.tuval.getContext('experimental-webgl');
+    const gl = this.tuval.getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: true }) || this.tuval.getContext('experimental-webgl');
     if (!gl) throw new Error('Bu tarayıcı 3D (WebGL) desteklemiyor');
     this.gl = gl;
     const derle = (tur, kod) => { const s = gl.createShader(tur); gl.shaderSource(s, kod); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
@@ -271,7 +271,9 @@ export class Ev3D {
     this.pr = pr; this.uM = gl.getUniformLocation(pr, 'm');
     this.aP = gl.getAttribLocation(pr, 'p'); this.aN = gl.getAttribLocation(pr, 'n'); this.aC = gl.getAttribLocation(pr, 'c');
     this.bP = gl.createBuffer(); this.bN = gl.createBuffer(); this.bC = gl.createBuffer();
-    gl.enable(gl.DEPTH_TEST); gl.clearColor(0.059, 0.09, 0.125, 1);
+    gl.enable(gl.DEPTH_TEST);
+    // Cast kartında (/ssh/cast) zemin saydam: diğer kartlarla aynı yarı saydam beyaz kutu görünür
+    if (/\/cast\b/.test(location.pathname)) gl.clearColor(0, 0, 0, 0); else gl.clearColor(0.059, 0.09, 0.125, 1);
 
     this._olaylar();
     new ResizeObserver(() => this._boyut()).observe(kap);

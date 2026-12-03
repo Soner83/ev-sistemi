@@ -14,7 +14,7 @@ const dosya = (k, url, ad, tur, y) => [
 ];
 // iHost Cast UI kartları (Mushroom tarzı): açılışta bir kez; aynı adresli kart varsa yenisini açmaz.
 const KARTLAR = [['isik', 'IŞIKLAR'], ['led', 'LED VE PRİZLER'], ['perde', 'PERDELER'], ['guvenlik', 'GÜVENLİK'], ['alarm', 'ALARM KUR'], ['kombi', 'KOMBİ YANIYOR'], ['bilgi', 'DURUM'], ['sahne', 'SENARYOLAR'],
-  ['mod', 'GÜVENLİK MODLARI'], ['gunluk', 'SAHNE GÜNLÜĞÜ'], ['olcum', 'ÖLÇÜMLER'], ['lamba', 'LAMBADERLER'], ['tablet', 'TABLET İNTERNETİ']];
+  ['mod', 'GÜVENLİK MODLARI'], ['gunluk', 'SAHNE GÜNLÜĞÜ'], ['lamba', 'LAMBADERLER'], ['tablet', 'TABLET İNTERNETİ']];
 // Gizli 2. pano (cid 3, '⚙ SİSTEM (dokunmayın)': senaryo 1,3,2,7,4 ve güvenlik 1-3 bu panoda kayıtlı) şifresiz anahtarıyla (cast/3/access_token) iHost'a istek. Anahtar 10 dk saklanır.
 const CAST = String.raw`
 const cast = (yol, method, govde) => new Promise((ok, red) => {
@@ -61,12 +61,29 @@ if (![1, 2, 3].includes(sid)) { msg.statusCode = 403; msg.payload = { ok: false 
 try { const s = await castYetkili('/security/' + sid, 'PUT', { enable: acik }); msg.payload = { ok: s.error === 0, error: s.error }; }
 catch (e) { msg.statusCode = 502; msg.payload = { ok: false, hata: e.message }; }
 return msg;`;
-// Sahne günlüğü (iHost): GET /tema/api/sahne-log
+// Sahne günlüğü (iHost) + tablet şarj olayları: GET /tema/api/sahne-log
 const logFn = CAST + String.raw`
+let sarj = []; try { sarj = JSON.parse(fs.readFileSync('/data/tema/sarj.json', 'utf8')).olaylar || []; } catch (e) {}
 try { const s = await castYetkili('/scene/snapshots?num=20'); const l = (s.data && s.data.logs) || [];
-  msg.payload = { ok: s.error === 0, logs: l.map(x => ({ ad: String(x.scene_name || '').trim(), zaman: x.opt_time, ok: x.exec_result === 1, tip: x.scene_type })) };
+  const logs = l.map(x => ({ ad: String(x.scene_name || '').trim(), zaman: x.opt_time, ok: x.exec_result === 1, tip: x.scene_type }))
+    .concat(sarj.map(x => ({ ad: x.basladi ? 'Tablet şarjı başladı' : 'Tablet şarjı bitti', zaman: x.zaman, ok: true, tip: 'sarj', basladi: x.basladi })))
+    .sort((a, b) => b.zaman - a.zaman).slice(0, 20);
+  msg.payload = { ok: s.error === 0, logs };
 } catch (e) { msg.statusCode = 502; msg.payload = { ok: false, hata: e.message }; }
 return msg;`;
+// Tablet şarjı (TABLET ŞARJI prizi) açılınca/kapanınca olay kaydı: 20 sn'de bir okunur, /data/tema/sarj.json (son 30 olay)
+const sarjIzle = String.raw`
+const SN = 'c81846e6-7266-479c-9230-a3dd71280e02', DOSYA = '/data/tema/sarj.json';
+const al = () => new Promise((ok, red) => { http.get({ hostname: '127.0.0.1', port: 1880, path: '/panel/api/devices', timeout: 15000 }, res => { let b = ''; res.on('data', d => b += d); res.on('end', () => { try { ok(JSON.parse(b)); } catch (e) { red(e); } }); }).on('error', red); });
+const j = await al(); const l = (j.data && (j.data.device_list || j.data)) || [];
+const d = l.find(x => x.serial_number === SN); if (!d || !d.state || !d.state.power) return null;
+const acik = d.state.power.powerState === 'on';
+let k = { son: null, olaylar: [] }; try { k = JSON.parse(fs.readFileSync(DOSYA, 'utf8')); } catch (e) {}
+if (k.son === acik) return null;
+k.olaylar = k.olaylar || []; if (!k.olaylar.length || k.son !== null) k.olaylar.unshift({ basladi: acik, zaman: d.state.power.updated_at || Date.now() });
+k.son = acik; k.olaylar = (k.olaylar || []).slice(0, 30);
+fs.mkdirSync('/data/tema', { recursive: true }); fs.writeFileSync(DOSYA, JSON.stringify(k));
+return null;`;
 // Ölçüm geçmişi: 10 dk'da bir Ev Paneli API'sinden oku, son 24 saati (144 nokta) sakla.
 const gecmisTopla = String.raw`
 const al = () => new Promise((ok, red) => { http.get({ hostname: '127.0.0.1', port: 1880, path: '/panel/api/devices', timeout: 15000 }, res => { let b = ''; res.on('data', d => b += d); res.on('end', () => { try { ok(JSON.parse(b)); } catch (e) { red(e); } }); }).on('error', red); });
@@ -126,7 +143,9 @@ const flow = {
     n('gyi', { type: 'http in', name: 'POST /tema/api/guvenlik/:sid', url: '/tema/api/guvenlik/:sid', method: 'post', x: 170, y: 540, wires: [['ctgyf']] }),
     n('gyf', { type: 'function', name: 'güvenlik modu değiştir', func: modYazFn, outputs: 1, libs: [{ var: 'http', module: 'http' }], x: 400, y: 540, wires: [['ctout']] }),
     n('sli', { type: 'http in', name: 'GET /tema/api/sahne-log', url: '/tema/api/sahne-log', method: 'get', x: 170, y: 580, wires: [['ctslf']] }),
-    n('slf', { type: 'function', name: 'iHost sahne günlüğü', func: logFn, outputs: 1, libs: [{ var: 'http', module: 'http' }], x: 400, y: 580, wires: [['ctout']] }),
+    n('sji', { type: 'inject', name: '20 sn', props: [], repeat: '20', crontab: '', once: true, onceDelay: '6', topic: '', x: 150, y: 620, wires: [['ctsjf']] }),
+    n('sjf', { type: 'function', name: 'tablet şarj izle', func: sarjIzle, outputs: 0, libs: [{ var: 'http', module: 'http' }, { var: 'fs', module: 'fs' }], x: 400, y: 620, wires: [] }),
+    n('slf', { type: 'function', name: 'iHost sahne günlüğü', func: logFn, outputs: 1, libs: [{ var: 'http', module: 'http' }, { var: 'fs', module: 'fs' }], x: 400, y: 580, wires: [['ctout']] }),
     n('gti', { type: 'inject', name: '10 dk', props: [], repeat: '600', crontab: '', once: true, onceDelay: '8', topic: '', x: 150, y: 640, wires: [['ctgtf']] }),
     n('gtf', { type: 'function', name: 'ölçüm geçmişi topla', func: gecmisTopla, outputs: 0, libs: [{ var: 'http', module: 'http' }], x: 400, y: 640, wires: [] }),
     n('goi', { type: 'http in', name: 'GET /tema/api/gecmis', url: '/tema/api/gecmis', method: 'get', x: 170, y: 680, wires: [['ctgof']] }),

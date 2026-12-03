@@ -53,9 +53,10 @@
   /* iHost Cast kartı (/ssh/cast): başlık, liste ve düzenleme yok; küçük düğmeler */
   html.cast, html.cast body { background:transparent; }
   html.cast #ust, html.cast #listeGorunum, html.cast #duzenTus, html.cast [data-kamera="duvar"], html.cast .ev3d-bilgi { display:none !important; }
-  html.cast #ev3dGorunum { top:0 !important; border-radius:12px; overflow:hidden; background:#0f1720; }
+  html.cast #ev3dGorunum { top:0 !important; border-radius:14px; overflow:hidden; background:rgba(255,255,255,.3); box-shadow:inset 0 0 0 1px rgba(255,255,255,.28); }
   html.cast .ev3d-arac { left:6px; top:6px; right:6px; gap:5px; }
-  html.cast .ev3d-arac button { padding:5px 8px; font-size:12px; border-radius:8px; }
+  html.cast .ev3d-arac button { padding:5px 8px; font-size:12px; border-radius:8px; background:rgba(255,255,255,.2); border-color:rgba(255,255,255,.3); color:#fff; }
+  html.cast .ev3d-arac button.secili { background:var(--amber); color:#1a1205; }
   html.cast .sayfa { left:0; right:0; bottom:0; width:auto; border-radius:14px 14px 0 0; padding:10px 12px 12px; max-height:92vh; }
   html.cast .ev3d-ikon { width:30px; height:30px; font-size:14px; } html.cast .ev3d-oda { font-size:10px; padding:2px 6px; }
   /* görünüm seçici */

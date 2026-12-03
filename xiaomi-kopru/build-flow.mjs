@@ -103,7 +103,7 @@ const VACS = [
     on: [4, 7, 8, 10, 12, 16, 17, 22], duran: [5, 18, 19, 20], sarjda: [2, 3, 9], donen: [6, 13, 21, 24],
     durumAd: { 1: 'Boşta', 2: 'Şarj oluyor', 3: 'Şarj oluyor', 4: 'Süpürüyor', 5: 'Duraklatıldı', 6: 'Şarja dönüyor', 7: 'Paspas yıkamaya gidiyor', 8: 'Uzaktan kumanda', 9: 'Şarj Dolu', 10: 'Harita çıkarıyor', 11: 'Güncelleniyor', 12: 'İstasyon çalışıyor', 13: 'Şarja dönüyor', 14: 'İstasyon çalışıyor', 15: 'Hata', 16: 'Süpürüp siliyor', 17: 'Siliyor', 18: 'Harita duraklatıldı', 19: 'Dönüş duraklatıldı', 20: 'Yıkama duraklatıldı', 21: 'Şarja dönüyor', 22: 'İstasyon yardımı', 23: 'İstasyon yardımı bitti', 24: 'Şarja dönüyor' } },
   { key: 'vac:alt', kind: 'vac', kisa: 'alt', did: '375902119', model: 'zhimi.vacuum.xa2', name: 'XIAOMI ALT KAT SÜPÜRGE', baslik: 'ALT KAT SÜPÜRGE', t3: 'xiaomi-vacuum-375902119',
-    p: { durum: [2, 1], pil: [3, 1], mod: [2, 4], sure: [2, 11], filtre: [8, 1], firca: [9, 2], hata: [2, 2] }, sureSn: false,
+    p: { durum: [2, 1], pil: [3, 1], mod: [2, 4], sure: [2, 11], filtre: [8, 1], firca: [9, 2], hata: [2, 2] }, sureSn: true, // 2/11 belgede dakika ama cihaz saniye veriyor (1355 = ~23 dk, 2026-12-03 ölçüldü)
     a: { baslat: [2, 1], duraklat: [2, 5], devam: [7, 12], sarj: [3, 1], bul: [7, 3] },
     on: [4], duran: [3, 11], sarjda: [6, 9], donen: [5],
     durumAd: { 1: 'Uykuda', 2: 'Boşta', 3: 'Duraklatıldı', 4: 'Süpürüyor', 5: 'Şarja dönüyor', 6: 'Şarj oluyor', 7: 'Hata', 8: 'Uzaktan kumanda', 9: 'Şarj Dolu', 10: 'Kapalı', 11: 'Dönüş duraklatıldı' },
