@@ -90,5 +90,10 @@ public class Ekran extends DreamService {
         zamanlayici.removeCallbacks(yenidenDene);
         if (web != null) { web.destroy(); web = null; }
         super.onDetachedFromWindow();
+        // Ekran koruyucu bitince sureci tamamen kapat: yoksa WebView ile ~110 MB bellekte kaliyor,
+        // 1,8 GB'lik TV'de Canli TV ve kanal gecisi yavasliyor (2026-12-04). Sonraki seferde yeniden acilir.
+        new Handler().postDelayed(new Runnable() {
+            @Override public void run() { android.os.Process.killProcess(android.os.Process.myPid()); }
+        }, 1500);
     }
 }
