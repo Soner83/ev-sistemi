@@ -308,8 +308,14 @@ function haritaCiz3(j) {
   }
   // Süpürge (silindir) ve şarj istasyonu
   const yuvada = j.sarj && j.robot && j.sarj[0] === j.robot[0] && j.sarj[1] === j.robot[1];
-  const disk = (p, renk, rr, hz) => { const u = U(p[0]) + 0.5, v = Vy(p[1]) + 0.5;
-    ciz.push({ v: v + rr, u, f: () => {
+  // Nokta duvar çizgisine binmesin: odanın içinde, çevresi (yarıçap + duvar payı) tamamen aynı odada olan en yakın yere kaydır
+  const ice = (p, rr) => { const c0 = Math.min(W - 1, Math.max(0, U(p[0]))), r0 = Math.min(H - 1, Math.max(0, Vy(p[1])));
+    let oda = G[r0 * W + c0]; if (!oda) { let en = 1e9; for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) { const d = (c - c0) ** 2 + (r - r0) ** 2; if (G[r * W + c] && d < en) { en = d; oda = G[r * W + c]; } } }
+    const pay = Math.ceil(rr + (MOD3D ? 5 : 2.5)), uygun = (c, r) => { for (let dr = -pay; dr <= pay; dr++) for (let dc = -pay; dc <= pay; dc++) { const cc = c + dc, rw = r + dr; if (cc < 0 || rw < 0 || cc >= W || rw >= H || G[rw * W + cc] !== oda) return false; } return true; };
+    let en = null, ed = 1e9; for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) { const d = (c - c0) ** 2 + (r - r0) ** 2; if (d < ed && G[r * W + c] === oda && uygun(c, r)) { ed = d; en = [c, r]; } }
+    return en ? [en[0] + 0.5, en[1] + 0.5] : [c0 + 0.5, r0 + 0.5]; };
+  const disk = (p, renk, rr, hz) => { const [u, v] = ice(p, yuvada ? 3.8 : rr); // yuvadayken ikisi aynı yerde
+    ciz.push({ v: 1e9, u, f: () => { // en son çizilir: duvar altında kalmasın
       const elips = (z, c) => { const [X, Y] = P(u, v, z); g.beginPath(); g.ellipse(X, Y, rr * K, rr * K * B.cy, 0, 0, 7); g.fillStyle = c; g.fill(); return [X, Y]; };
       if (MOD3D) { elips(0, 'rgba(0,0,0,.25)'); const [Xa, Ya] = P(u - rr, v, 0), [Xb] = P(u + rr, v, 0), [, Yc] = P(u, v, hz); g.fillStyle = '#0d2a6b'; g.fillRect(Xa, Yc, Xb - Xa, Ya - Yc); }
       elips(MOD3D ? hz : 0, renk); g.lineWidth = Math.max(2, K * 0.5); g.strokeStyle = '#fff'; g.stroke(); } }); };

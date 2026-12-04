@@ -17,7 +17,7 @@ New-Item -ItemType Directory -Force "$O\sinif", "$O\dex" | Out-Null
 & "$BT\aapt2.exe" compile --dir "$K\res" -o "$O\res.zip"
 if ($LASTEXITCODE) { throw 'aapt2 compile basarisiz' }
 & "$BT\aapt2.exe" link -o "$O\taban.apk" -I $JAR --manifest "$K\AndroidManifest.xml" "$O\res.zip" `
-    --min-sdk-version 26 --target-sdk-version 28 --version-code 8 --version-name 3.3
+    --min-sdk-version 26 --target-sdk-version 28 --version-code 9 --version-name 4.0
 if ($LASTEXITCODE) { throw 'aapt2 basarisiz' }
 
 # 2) Java -> class

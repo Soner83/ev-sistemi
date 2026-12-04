@@ -2,11 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.karademir.tabletekran">
   <uses-permission android:name="android.permission.INTERNET"/>
   <application android:label="Tablet Ekran Koruyucu" android:usesCleartextTraffic="true" android:allowBackup="false">
-    <!-- v3.0: Cast'in kendi ekran koruyucusu açılınca (Bekci erişilebilirlik servisi görür) Ekran'ı üstüne açar.
-         Dokunuş izleyen pencere ve arka plan servisi yok. -->
-    <activity android:name=".Ekran" android:exported="false" android:excludeFromRecents="true" android:launchMode="singleInstance"
-      android:configChanges="orientation|screenSize|keyboardHidden"
-      android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen"/>
+    <!-- v4.0: Bekci, Cast'in ekran koruyucusu açılınca üstüne erişilebilirlik katmanı koyar (Activity yok). -->
     <service android:name=".Bekci" android:label="Tablet Ekran Koruyucu" android:exported="true"
       android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
       <intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter>

@@ -477,7 +477,7 @@ const dq = String((msg.req && (msg.req.originalUrl || msg.req.url)) || '');
 const v = VACS.find((x) => x.kisa === (/[?&]d=alt/i.test(dq) ? 'alt' : 'ust'));
 const k = flow.get('vac') || {};
 const calis = k[v.kisa] && (k[v.kisa].calisiyor || k[v.kisa].duraklatildi || k[v.kisa].donuyor);
-const onb = (flow.get('harita9') || {})[v.kisa];
+const onb = (flow.get('harita11') || {})[v.kisa];
 const yas = onb ? Date.now() - onb.zaman : Infinity;
 // Gittiği yol yalnız süpürge çalışırken/duraklatılmışken/dönerken gösterilir (2026-11-28: bitince harita temiz kalsın)
 // Şarjdayken süpürge noktası tam istasyonun üstüne çizilir
@@ -513,7 +513,7 @@ const indir = (url) => {
     r.on('timeout', () => r.destroy(new Error('zaman aşımı'))); r.on('error', no);
   });
 };
-const kaydet = (p) => { const h = flow.get('harita9') || {}; h[v.kisa] = p; flow.set('harita9', h); };
+const kaydet = (p) => { const h = flow.get('harita11') || {}; h[v.kisa] = p; flow.set('harita11', h); };
 // Kullanıcının haritadan çıkardığı alanlar (2026-11-25, işaretli resimden). oda = tümüyle gizle;
 // nokta = o oda değerinin bu noktayı içeren parçasını gizle (harita piksel koordinatı).
 const GIZLE = {
@@ -560,8 +560,8 @@ function gizle(px, W, H, kural) {
 // oturtulur, 1 blokluk basamaklar hizalanır, oda sınırları düz çizgi olur; yalnız dış kenara çizgi çekilir.
 const DOLDUR = {
   // 2026-11-28 (2): sarı odanın solu yeşille aynı hizaya [76,72,86,158], kırmızının sağındaki girinti [168,34,205,72]
-  ust: { kenar: [1, 255], odalar: [3, 4, 5, 6], kutu: [[76, 72, 86, 160], [76, 150, 150, 160], [168, 34, 205, 72], [144, 146, 157, 161], [146, 90, 152, 147], [140, 74, 152, 96], [196, 85, 206, 100], [176, 70, 206, 75], [168, 88, 197, 92], [169, 68, 176, 90], [77, 55, 93, 77], [116, 68, 126, 77], [118, 8, 125, 57], [105, 64, 114, 70], [77, 9, 122, 25], [146, 1, 168, 12]] },
-  alt: { kenar: [255, 20], odalar: [1, 2, 3], kutu: [[8, 125, 16, 138], [69, 101, 89, 116], [84, 81, 90, 91], [67, 75, 88, 83], [52, 80, 56, 84], [150, 82, 170, 90], [74, 38, 88, 57], [74, 12, 88, 23], [8, 76, 58, 95]] },
+  ust: { kenar: [1, 255], odalar: [3, 4, 5, 6], kutu: [[76, 72, 86, 160], [76, 150, 150, 160], [168, 34, 205, 72], [144, 146, 157, 161], [146, 90, 152, 147], [140, 74, 152, 96], [196, 85, 206, 100], [176, 70, 206, 75], [168, 88, 197, 92], [169, 68, 176, 90], [77, 55, 93, 77], [116, 68, 126, 77], [118, 8, 125, 57], [105, 64, 114, 70], [77, 9, 122, 25], [146, 1, 168, 12], [160, 148, 203, 160]] },
+  alt: { kenar: [255, 20], odalar: [1, 2, 3], kutu: [[8, 125, 16, 138], [69, 101, 89, 116], [84, 81, 90, 91], [67, 75, 88, 83], [52, 80, 56, 84], [150, 82, 170, 90], [74, 38, 88, 57], [74, 12, 88, 23], [8, 76, 58, 95], [69, 96, 92, 135]] },
 };
 function doldur(px, W, H, kural) {
   if (!kural) return px;
