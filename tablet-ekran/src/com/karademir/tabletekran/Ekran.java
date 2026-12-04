@@ -70,10 +70,24 @@ public class Ekran extends Activity {
   @Override public boolean dispatchTouchEvent(MotionEvent e) {
     if (e.getActionMasked() == MotionEvent.ACTION_DOWN) {
       sayfaya = !alan.isEmpty() && alan.contains(e.getX(), e.getY());
-      if (!sayfaya) { finish(); return true; }
+      if (!sayfaya) { cik(); return true; }
     }
     if (sayfaya) return super.dispatchTouchEvent(e);
     return true;
+  }
+
+  // Önce alttaki Cast ekran koruyucusunu kapat (Bekci dokunur), sonra biz kapanalım.
+  boolean cikiyor = false;
+  void cik() {
+    if (cikiyor) return;
+    cikiyor = true;
+    final Runnable kapan = new Runnable() { public void run() { if (!isFinishing()) finish(); } };
+    Bekci b = Bekci.ben;
+    if (b == null) { finish(); return; }
+    getWindow().addFlags(WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE);
+    Bekci.sonKapanis = 0;
+    b.castKapat(new Runnable() { public void run() { h.post(kapan); } });
+    h.postDelayed(kapan, 1500); // yedek
   }
 
   @Override protected void onDestroy() {

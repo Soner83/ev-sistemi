@@ -1,4 +1,4 @@
-# Ekran koruyucu APK'sini derler. Cikti: cikti\tablet-ekran.apk
+﻿# Ekran koruyucu APK'sini derler. Cikti: cikti\tablet-ekran.apk
 # Araclar: C:\Users\soner\android-build (jdk, bt\android-14, plat\android-9)
 $ErrorActionPreference = 'Stop'
 $B   = "$env:USERPROFILE\android-build"
@@ -13,11 +13,11 @@ $O = "$K\cikti"
 if (Test-Path $O) { Remove-Item $O -Recurse -Force }
 New-Item -ItemType Directory -Force "$O\sinif", "$O\dex" | Out-Null
 
-# 1) Kaynaklar (erişilebilirlik ayarı) + manifest -> taban APK
+# 1) Kaynaklar (eriÅŸilebilirlik ayarÄ±) + manifest -> taban APK
 & "$BT\aapt2.exe" compile --dir "$K\res" -o "$O\res.zip"
 if ($LASTEXITCODE) { throw 'aapt2 compile basarisiz' }
 & "$BT\aapt2.exe" link -o "$O\taban.apk" -I $JAR --manifest "$K\AndroidManifest.xml" "$O\res.zip" `
-    --min-sdk-version 26 --target-sdk-version 28 --version-code 6 --version-name 3.1
+    --min-sdk-version 26 --target-sdk-version 28 --version-code 7 --version-name 3.2
 if ($LASTEXITCODE) { throw 'aapt2 basarisiz' }
 
 # 2) Java -> class

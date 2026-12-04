@@ -16,7 +16,31 @@ public class Bekci extends AccessibilityService {
   static final Pattern TARIH = Pattern.compile("^[A-Z][a-z]{2,8}\\.? \\d{1,2}, \\d{4}$");
   static volatile long sonKapanis = 0;      // Ekran en son ne zaman kapandı
   static volatile boolean ekranAcik = false;
+  static volatile Bekci ben;                // Ekran'ın çağırabilmesi için
   long sonBakis = 0;
+  final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
+
+  @Override protected void onServiceConnected() { super.onServiceConnected(); ben = this; }
+  @Override public void onDestroy() { if (ben == this) ben = null; super.onDestroy(); }
+
+  // v3.2: Ekran'a dokununca Ekran dokunulmaz olur ve görünür kalır; biz ALTTAKİ Cast ekran koruyucusuna
+  // dokunup onu kapatırız, sonra Ekran kapanır → arada Cast'in ekran koruyucusu görünmez.
+  boolean castKapat(final Runnable bitti) {
+    final android.util.DisplayMetrics m = getResources().getDisplayMetrics();
+    h.postDelayed(new Runnable() { public void run() {
+      Path p = new Path();
+      p.moveTo(m.widthPixels / 2f, m.heightPixels / 2f);
+      try {
+        boolean ok = dispatchGesture(new GestureDescription.Builder().addStroke(new GestureDescription.StrokeDescription(p, 0, 60)).build(),
+          new GestureResultCallback() {
+            @Override public void onCompleted(GestureDescription g) { h.postDelayed(bitti, 350); }
+            @Override public void onCancelled(GestureDescription g) { bitti.run(); }
+          }, null);
+        if (!ok) bitti.run();
+      } catch (Exception x) { bitti.run(); }
+    } }, 120);
+    return true;
+  }
 
   @Override public void onAccessibilityEvent(AccessibilityEvent e) {
     long simdi = SystemClock.elapsedRealtime();

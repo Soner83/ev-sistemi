@@ -64,9 +64,12 @@ return msg;`;
 // Sahne günlüğü (iHost) + tablet şarj olayları: GET /tema/api/sahne-log
 const logFn = CAST + String.raw`
 let sarj = []; try { sarj = JSON.parse(fs.readFileSync('/data/tema/sarj.json', 'utf8')).olaylar || []; } catch (e) {}
+let sis = []; try { sis = JSON.parse(fs.readFileSync('/data/tema/sistem.json', 'utf8')).olaylar || []; } catch (e) {}
+const SISAD = { ihost: 'iHost yeniden başladı', modem: 'Modem yeniden başladı' };
 try { const s = await castYetkili('/scene/snapshots?num=20'); const l = (s.data && s.data.logs) || [];
   const logs = l.map(x => ({ ad: String(x.scene_name || '').trim(), zaman: x.opt_time, ok: x.exec_result === 1, tip: x.scene_type }))
     .concat(sarj.map(x => ({ ad: x.basladi ? 'Tablet şarjı başladı' : 'Tablet şarjı bitti', zaman: x.zaman, ok: true, tip: 'sarj', basladi: x.basladi })))
+    .concat(sis.map(x => ({ ad: SISAD[x.tip] || x.tip, zaman: x.zaman, ok: true, tip: 'sistem', sure: x.sure })))
     .sort((a, b) => b.zaman - a.zaman).slice(0, 20);
   msg.payload = { ok: s.error === 0, logs };
 } catch (e) { msg.statusCode = 502; msg.payload = { ok: false, hata: e.message }; }
@@ -83,6 +86,28 @@ if (k.son === acik) return null;
 k.olaylar = k.olaylar || []; if (!k.olaylar.length || k.son !== null) k.olaylar.unshift({ basladi: acik, zaman: d.state.power.updated_at || Date.now() });
 k.son = acik; k.olaylar = (k.olaylar || []).slice(0, 30);
 fs.mkdirSync('/data/tema', { recursive: true }); fs.writeFileSync(DOSYA, JSON.stringify(k));
+return null;`;
+// iHost ve modem yeniden başlama kaydı: 30 sn'de bir iHost arayüzüne (127.0.0.1:80) ve modeme (192.168.1.1:80) bakar.
+// Art arda 2+ kez (≥1 dk) cevap yoksa ve sonra gelirse "yeniden başladı" olayı yazar (zaman = ilk cevapsızlık).
+// Node-RED açılırken cihaz (iHost) çalışma süresi 15 dk'dan azsa iHost tamamen yeniden başlamış demektir.
+// Kayıt /data/tema/sistem.json (son 30 olay).
+const sistemIzle = String.raw`
+const DOSYA = '/data/tema/sistem.json';
+const dene = (host) => new Promise(ok => { const q = http.get({ host, port: 80, path: '/', timeout: 6000 }, r => { r.resume(); ok(true); }); q.on('timeout', () => { q.destroy(); ok(false); }); q.on('error', () => ok(false)); });
+let k = { olaylar: [] }; try { k = JSON.parse(fs.readFileSync(DOSYA, 'utf8')); } catch (e) {}
+k.olaylar = k.olaylar || [];
+let degisti = false;
+const ekle = (tip, zaman, sure) => { if (k.olaylar.some(o => o.tip === tip && Math.abs(o.zaman - zaman) < 10 * 60000)) return; k.olaylar.unshift({ tip, zaman, sure }); degisti = true; };
+if (!context.get('basladi')) { context.set('basladi', true); const up = os.uptime(); if (up < 900) ekle('ihost', Date.now() - up * 1000, null); }
+const st = context.get('st') || {};
+for (const [tip, host] of [['ihost', '127.0.0.1'], ['modem', '192.168.1.1']]) {
+  const s = st[tip] || (st[tip] = { hata: 0, ilk: null });
+  if (!(await dene(host))) { s.hata++; if (!s.ilk) s.ilk = Date.now(); }
+  else { if (s.hata >= 2) ekle(tip, s.ilk, Date.now() - s.ilk); s.hata = 0; s.ilk = null; }
+}
+context.set('st', st);
+node.status({ fill: 'green', shape: 'dot', text: 'iHost ' + (st.ihost.hata ? 'yok' : 'tamam') + ' · modem ' + (st.modem.hata ? 'yok' : 'tamam') });
+if (degisti) { k.olaylar = k.olaylar.slice(0, 30); fs.mkdirSync('/data/tema', { recursive: true }); fs.writeFileSync(DOSYA, JSON.stringify(k)); }
 return null;`;
 // Ölçüm geçmişi: 10 dk'da bir Ev Paneli API'sinden oku, son 24 saati (144 nokta) sakla.
 const gecmisTopla = String.raw`
@@ -146,6 +171,8 @@ const flow = {
     n('sji', { type: 'inject', name: '20 sn', props: [], repeat: '20', crontab: '', once: true, onceDelay: '6', topic: '', x: 150, y: 620, wires: [['ctsjf']] }),
     n('sjf', { type: 'function', name: 'tablet şarj izle', func: sarjIzle, outputs: 0, libs: [{ var: 'http', module: 'http' }, { var: 'fs', module: 'fs' }], x: 400, y: 620, wires: [] }),
     n('slf', { type: 'function', name: 'iHost sahne günlüğü', func: logFn, outputs: 1, libs: [{ var: 'http', module: 'http' }, { var: 'fs', module: 'fs' }], x: 400, y: 580, wires: [['ctout']] }),
+    n('ysi', { type: 'inject', name: '30 sn', props: [], repeat: '30', crontab: '', once: true, onceDelay: '10', topic: '', x: 150, y: 720, wires: [['ctysf']] }),
+    n('ysf', { type: 'function', name: 'iHost/modem yeniden başlama izle', func: sistemIzle, outputs: 0, libs: [{ var: 'http', module: 'http' }, { var: 'fs', module: 'fs' }, { var: 'os', module: 'os' }], x: 420, y: 720, wires: [] }),
     n('gti', { type: 'inject', name: '10 dk', props: [], repeat: '600', crontab: '', once: true, onceDelay: '8', topic: '', x: 150, y: 640, wires: [['ctgtf']] }),
     n('gtf', { type: 'function', name: 'ölçüm geçmişi topla', func: gecmisTopla, outputs: 0, libs: [{ var: 'http', module: 'http' }], x: 400, y: 640, wires: [] }),
     n('goi', { type: 'http in', name: 'GET /tema/api/gecmis', url: '/tema/api/gecmis', method: 'get', x: 170, y: 680, wires: [['ctgof']] }),
