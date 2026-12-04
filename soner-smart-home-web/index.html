@@ -295,7 +295,9 @@ async function planGetir() {
 async function ev3dKur() {
   try {
     plan = await planGetir();
-    ev = new Ev3D($('ev3dKap'), plan, { cihazaDokun: sayfaAc, cihazTasindi, zemineDokun, odayaDokun: () => bakisSec(null), uzakCarpan: CAST ? 1.2 : 1 });
+    ev = new Ev3D($('ev3dKap'), plan, { cihazaDokun: sayfaAc, cihazTasindi, zemineDokun, odayaDokun: () => bakisSec(null), uzakCarpan: CAST ? 1.2 : 1,
+      // Üst sınır: kat/bakış düğmelerinin altı (yazılar kapanmasın)
+      ustBosluk: () => { const a = document.querySelector('.ev3d-arac'), k = $('ev3dKap'); return a ? a.getBoundingClientRect().bottom - k.getBoundingClientRect().top + 4 : 0; } });
     katTuslari(); bakisSec('genel');
     ev3dGuncelle(b.durum);
   } catch (e) {

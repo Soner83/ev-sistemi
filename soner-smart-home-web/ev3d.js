@@ -300,7 +300,9 @@ export class Ev3D {
     const degisti = isikli.size !== this.isikliOdalar.size || [...isikli].some(o => !this.isikliOdalar.has(o));
     this.isikliOdalar = isikli;
     if (degisti) this._geometri();
+    const once = this.ikonlar ? this.ikonlar.size : 0;
     this._ikonlar();
+    if (this.ikonlar.size !== once) this._yenidenSigdir(); // simgeler gelince sığdırmayı simgelerle yenile
   }
 
   _geometri() {
@@ -371,16 +373,76 @@ export class Ev3D {
     const a = this.kap.clientWidth / Math.max(this.kap.clientHeight, 1);
     return (a < 1 ? Math.min(1 / a, 2.2) * 0.85 : 1) * (this.se.uzakCarpan || 1);
   }
+  // Evi ekrana sığdır: kat, duvar üstleri, oda adları ve cihaz simgeleri; üstte düğmelerin altı sınır (se.ustBosluk).
+  // Kutu küçükse (sayfa henüz yerleşmemiş) null döner; boyut gelince _boyut() yeniden sığdırır.
+  _sigdir(yaw, pitch) {
+    const W = this.kap.clientWidth, H = this.kap.clientHeight;
+    if (W < 60 || H < 60 || !this.sinir) return null;
+    const s = this.sinir, pay = this.se.kenarPay ?? 20, ust = Math.max(0, (this.se.ustBosluk && this.se.ustBosluk()) || 0);
+    const alan = { x0: pay, x1: W - pay, y0: ust + pay * 0.6, y1: H - pay };
+    if (alan.x1 - alan.x0 < 40 || alan.y1 - alan.y0 < 40) return null;
+    const pts = [];
+    // Odaların kendi köşeleri (L biçimli katta boş köşe hesaba girmesin), yoksa katın sınır kutusu
+    const odalar = (this.kat.odalar || []).filter(o => o.en > 0 && o.boy > 0);
+    if (odalar.length) { for (const o of odalar) for (const x of [o.x, o.x + o.en]) for (const z of [o.z, o.z + o.boy]) for (const y of [0, this.duvarH]) pts.push([x, y, z]); }
+    else for (const x of [s.minX, s.maxX]) for (const z of [s.minZ, s.maxZ]) for (const y of [0, this.duvarH]) pts.push([x, y, z]);
+    for (const e of this.etiketler || []) pts.push(e.p);
+    for (const x of (this.ikonlar || new Map()).values()) if (x.p) pts.push(x.p);
+    const kutu = (km) => {
+      const eski = this.kam; this.kam = km; const M = this._matris(); this.kam = eski;
+      let a = [1e9, 1e9, -1e9, -1e9];
+      for (const p of pts) {
+        const x = M[0] * p[0] + M[4] * p[1] + M[8] * p[2] + M[12], y = M[1] * p[0] + M[5] * p[1] + M[9] * p[2] + M[13];
+        const w = M[3] * p[0] + M[7] * p[1] + M[11] * p[2] + M[15];
+        if (w <= 0.05) return null;
+        const sx = (x / w + 1) / 2 * W, sy = (1 - y / w) / 2 * H;
+        a = [Math.min(a[0], sx), Math.min(a[1], sy), Math.max(a[2], sx), Math.max(a[3], sy)];
+      }
+      return a;
+    };
+    const merkez = (b) => [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2];
+    const km = { hedef: [(s.minX + s.maxX) / 2, 0, (s.minZ + s.maxZ) / 2], uzak: 20, yaw, pitch };
+    for (let tur = 0; tur < 6; tur++) {
+      let lo = 2.5, hi = 120;
+      for (let i = 0; i < 28; i++) {
+        const m = (lo + hi) / 2, b = kutu({ ...km, uzak: m });
+        if (b && b[2] - b[0] <= alan.x1 - alan.x0 && b[3] - b[1] <= alan.y1 - alan.y0) hi = m; else lo = m;
+      }
+      km.uzak = hi;
+      // Ortala: hedefi yerde iki yönde deneyip ekrandaki kaymayı ölç (2×2 çöz)
+      const b0 = kutu(km); if (!b0) break;
+      const c0 = merkez(b0), dx = (alan.x0 + alan.x1) / 2 - c0[0], dy = (alan.y0 + alan.y1) / 2 - c0[1];
+      if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) break;
+      const e = 0.1, sy = Math.sin(yaw), cy = Math.cos(yaw), u1 = [cy, 0, -sy], u2 = [sy, 0, cy];
+      const kay = (u) => { const b = kutu({ ...km, hedef: km.hedef.map((v, i) => v + u[i] * e) }); if (!b) return null; const c = merkez(b); return [(c[0] - c0[0]) / e, (c[1] - c0[1]) / e]; };
+      const j1 = kay(u1), j2 = kay(u2); if (!j1 || !j2) break;
+      const det = j1[0] * j2[1] - j2[0] * j1[1]; if (Math.abs(det) < 1e-6) break;
+      const a = (dx * j2[1] - j2[0] * dy) / det, c = (j1[0] * dy - dx * j1[1]) / det;
+      km.hedef = km.hedef.map((v, i) => v + u1[i] * a + u2[i] * c);
+    }
+    return km;
+  }
   genel(anlik = false) {
+    this.gorunumAd = 'genel';
+    const k = this._sigdir(0.6, 0.95);
+    if (k) return this._git(k, anlik);
     const s = this.sinir, gen = Math.max(s.maxX - s.minX, s.maxZ - s.minZ);
     this._git({ hedef: [(s.minX + s.maxX) / 2, 0, (s.minZ + s.maxZ) / 2], uzak: (gen * 1.35 + 3) * this._oranCarpan(), pitch: 0.95, yaw: 0.6 }, anlik);
   }
-  ustten() {
+  ustten(anlik = false) {
+    this.gorunumAd = 'ustten';
+    const k = this._sigdir(0, 1.55);
+    if (k) return this._git(k, anlik);
     const s = this.sinir, gen = Math.max(s.maxX - s.minX, (s.maxZ - s.minZ) * 1.3);
-    this._git({ hedef: [(s.minX + s.maxX) / 2, 0, (s.minZ + s.maxZ) / 2], uzak: (gen * 1.3 + 2) * this._oranCarpan(), pitch: 1.55, yaw: 0 });
+    this._git({ hedef: [(s.minX + s.maxX) / 2, 0, (s.minZ + s.maxZ) / 2], uzak: (gen * 1.3 + 2) * this._oranCarpan(), pitch: 1.55, yaw: 0 }, anlik);
+  }
+  // Kutu boyutu / simge sayısı değişince seçili bakışı (kullanıcı kamerayı oynatmadıysa) yeniden sığdır
+  _yenidenSigdir() {
+    if (this.gorunumAd === 'genel') this.genel(true); else if (this.gorunumAd === 'ustten') this.ustten(true);
   }
   odayaGit(id) {
     const o = this.kat.odalar.find(x => x.id === id); if (!o) return;
+    this.gorunumAd = null;
     this._git({ hedef: [o.x + o.en / 2, 0, o.z + o.boy / 2], uzak: (Math.max(o.en, o.boy) * 1.25 + 2.5) * this._oranCarpan(), pitch: 1.05 });
     this.se.odayaDokun && this.se.odayaDokun(id);
   }
@@ -433,6 +495,8 @@ export class Ev3D {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     this.tuval.width = Math.max(1, Math.round(this.kap.clientWidth * dpr));
     this.tuval.height = Math.max(1, Math.round(this.kap.clientHeight * dpr));
+    const boy = this.kap.clientWidth + 'x' + this.kap.clientHeight;
+    if (boy !== this._sonBoy) { this._sonBoy = boy; this._yenidenSigdir(); }
     this._iste();
   }
 
@@ -513,10 +577,12 @@ export class Ev3D {
       p.x = e.clientX; p.y = e.clientY;
       if (isaret.size === 2) {
         const s = ikiNokta();
+        this.gorunumAd = null;
         if (onceki) { this.kam.uzak = Math.min(Math.max(this.kam.uzak * onceki.d / Math.max(s.d, 1), 2.5), 45); kaydir(s.mx - onceki.mx, s.my - onceki.my); }
         onceki = s;
-      } else if (bas && (bas.dugme === 2 || bas.shift)) kaydir(dx, dy);
+      } else if (bas && (bas.dugme === 2 || bas.shift)) { this.gorunumAd = null; kaydir(dx, dy); }
       else {
+        if (Math.abs(dx) + Math.abs(dy) > 0) this.gorunumAd = null;
         this.kam.yaw -= dx * 0.008;
         this.kam.pitch = Math.min(Math.max(this.kam.pitch + dy * 0.006, 0.25), 1.55);
       }
@@ -539,7 +605,7 @@ export class Ev3D {
     el.addEventListener('contextmenu', e => e.preventDefault());
     el.addEventListener('wheel', e => {
       e.preventDefault();
-      this.anim = null;
+      this.anim = null; this.gorunumAd = null;
       this.kam.uzak = Math.min(Math.max(this.kam.uzak * Math.exp(e.deltaY * 0.0012), 2.5), 45);
       this._iste();
     }, { passive: false });
