@@ -87,7 +87,7 @@ public class Ekran extends Activity {
     getWindow().addFlags(WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE);
     Bekci.sonKapanis = 0;
     b.castKapat(new Runnable() { public void run() { h.post(kapan); } });
-    h.postDelayed(kapan, 1500); // yedek
+    h.postDelayed(kapan, 3000); // yedek
   }
 
   @Override protected void onDestroy() {
