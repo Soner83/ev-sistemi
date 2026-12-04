@@ -61,9 +61,10 @@ body.tek .m b{white-space:pre-line;font-size:14px;line-height:1.15}
 .kayit i{width:26px;height:26px;border-radius:50%;flex:none;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:14px;color:#08301d;background:var(--yesil)}
 .kayit i.x{background:var(--kirmizi);color:#3a0000}
 .kayit b{flex:1;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:none}
+.kayit i.renkli{color:rgba(25,12,0,.85)}.kayit.net i.x{background:var(--kirmizi);color:#3a0000}
 .kayit.sarj i{background:var(--yesil)}.kayit.sarj i.bitti{background:var(--mavi);color:#06233d}
 .kayit.sis i{background:var(--turuncu,#ff8a1f);color:#3a1a00}
-.kayit.net i{background:var(--yesil)}.kayit.net i.kes{background:var(--kirmizi,#ff4d4d);color:#fff}
+.kayit.net i{background:var(--yesil)}.kayit.net i.kes{background:rgba(255,255,255,.55);color:#1d2a33}
 .kayit span{font-size:13px;color:var(--soluk);flex:none}
 /* Ölçümler */
 .olc{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;min-height:0}
@@ -417,13 +418,14 @@ async function logOku() {
     const S_PERDE = sv('<path d="M3 4h18"/><path d="M5 4v16c2-1 3-3 3.5-6M5 20h4M19 4v16c-2-1-3-3-3.5-6M19 20h-4"/><path d="M9 4c0 4-.5 7-.5 10M15 4c0 4 .5 7 .5 10"/>');
     const S_AY = sv('<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>');
     const S_KALKAN = sv('<path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z"/>');
-    const konu = (a) => /LAMBADER/.test(a) ? S_LAMBADER : /PERDE/.test(a) ? S_PERDE : /KMR|KAMERA/.test(a) ? S_KAMERA : /IŞIK|LAMBA|LED/.test(a) ? S_AMPUL : /UYKU|GECE/.test(a) ? S_AY : /MOD|ALARM|GÜVENLİK|DIŞARI/.test(a) ? S_KALKAN : '';
+    // renkler kartlardakiyle aynı: ışık/lambader sarı, perde mor, kamera mavi, güvenlik modu kırmızı (Senaryolar ve Güvenlik Modları kartları)
+    const konu = (a) => /LAMBADER/.test(a) ? [S_LAMBADER, 'var(--sari)'] : /PERDE/.test(a) ? [S_PERDE, 'var(--mor)'] : /KMR|KAMERA/.test(a) ? [S_KAMERA, 'var(--mavi)'] : /IŞIK|LAMBA|LED/.test(a) ? [S_AMPUL, 'var(--sari)'] : /UYKU|GECE/.test(a) ? [S_AY, 'var(--kirmizi)'] : /MOD|ALARM|GÜVENLİK|DIŞARI/.test(a) ? [S_KALKAN, 'var(--kirmizi)'] : null;
     const YB = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg>';
     const h = (j.logs || []).slice(0, 12).map(l => { const ad = l.ad.replace(/^[^A-Za-zÇĞİÖŞÜçğıöşü0-9]+/, '').toLocaleUpperCase('tr-TR').replace(/\bKMR\b/g, 'KAMERA');
-      if (l.tip === 'internet') return `<div class="kayit net"><i class="${l.acik ? '' : 'kes'}">${l.ok ? WIFI : CARPI}</i><b>${ad}${l.ok ? '' : ' (OLMADI)'}</b><span>${zaman(l.zaman)}</span></div>`;
+      if (l.tip === 'internet') return `<div class="kayit net"><i class="${!l.ok ? 'x' : l.acik ? '' : 'kes'}">${l.ok ? WIFI : CARPI}</i><b>${ad}</b><span>${zaman(l.zaman)}</span></div>`;
       if (l.tip === 'sistem') return `<div class="kayit sis"><i>${YB}</i><b>${ad}</b><span>${zaman(l.zaman)}</span></div>`;
       if (l.tip === 'sarj') return `<div class="kayit sarj"><i class="${l.basladi ? '' : 'bitti'}">${PIL}</i><b>${ad}</b><span>${zaman(l.zaman)}</span></div>`;
-      return `<div class="kayit"><i class="${l.ok ? '' : 'x'}">${konu(ad) || (l.ok ? TIK : CARPI)}</i><b>${ad}${l.ok ? '' : ' (OLMADI)'}</b><span>${zaman(l.zaman)}</span></div>`; }).join('');
+      const k = l.ok ? konu(ad) : null; return `<div class="kayit"><i class="${l.ok ? (k ? 'renkli' : '') : 'x'}"${k ? ` style="background:${k[1]}"` : ''}>${l.ok ? (k ? k[0] : TIK) : CARPI}</i><b>${ad}</b><span>${zaman(l.zaman)}</span></div>`; }).join('');
     $('iz').className = 'liste'; $('iz').innerHTML = h || '<div class="durum">kayıt yok</div>';
   } catch (e) {}
 }

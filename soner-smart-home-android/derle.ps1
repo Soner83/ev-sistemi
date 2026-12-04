@@ -10,8 +10,8 @@ $env:PATH = "$JDK\bin;$env:PATH"
 
 $K = $PSScriptRoot
 $O = "$K\cikti"
-$SURUM_KOD = 1
-$SURUM_AD  = '1.0'
+$SURUM_KOD = 2
+$SURUM_AD  = '1.1'
 if (Test-Path $O) { Remove-Item $O -Recurse -Force }
 New-Item -ItemType Directory -Force "$O\sinif", "$O\dex", "$O\res" | Out-Null
 
