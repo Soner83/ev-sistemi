@@ -89,7 +89,7 @@ body.tek .m b{white-space:pre-line;font-size:14px;line-height:1.15}
 .ayar{display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:var(--soluk);font-weight:600}
 .ayar input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:40px;border-radius:20px;margin:0;background:rgba(255,255,255,.2);outline:none}
 .ayar input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:40px;height:40px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
-.ayar input.parl{background:linear-gradient(90deg,rgba(255,255,255,.15),var(--sari))}
+.ayar input.parl{background:linear-gradient(90deg,rgba(255,255,255,.15),var(--lr,var(--sari)))}
 .ayar input.ct{background:linear-gradient(90deg,#ff9a3c,#fff3dc,#9fd0ff)}
 .renkler{display:flex;gap:6px}
 .renkler button{flex:1;aspect-ratio:1;max-height:30px;border-radius:50%;border:2px solid rgba(255,255,255,.7);cursor:pointer;padding:0}
@@ -343,12 +343,13 @@ function lambaCiz() {
       [pr, ct].forEach(r => { r.addEventListener('pointerdown', () => surukle = true); r.addEventListener('change', () => setTimeout(() => surukle = false, 1500)); });
       pr.addEventListener('input', () => { p.querySelector('.pv').textContent = '%' + pr.value; kisIc(p, pr.value); gonderGec({ power: { powerState: 'on' }, brightness: { brightness: +pr.value } }); });
       ct.addEventListener('input', () => gonderGec({ power: { powerState: 'on' }, 'color-temperature': { colorTemperature: +ct.value } }));
-      p.querySelectorAll('.renkler button').forEach(b => b.addEventListener('click', () => { const [r, gg, bb] = b.dataset.c.split(',').map(Number); gonder(o.sn, { power: { powerState: 'on' }, 'color-rgb': { red: r, green: gg, blue: bb } }); }));    });
+      p.querySelectorAll('.renkler button').forEach(b => b.addEventListener('click', () => { const [r, gg, bb] = b.dataset.c.split(',').map(Number); p.style.setProperty('--lr', `rgb(${r},${gg},${bb})`); gonder(o.sn, { power: { powerState: 'on' }, 'color-rgb': { red: r, green: gg, blue: bb } }); }));    });
     lambaKuruldu = true;
   }
   iz.querySelectorAll('.lp').forEach(p => {
     const i = +p.dataset.l, o = G.ogeler[i], d = cihaz[o.sn];
     p.querySelector('.lt').innerHTML = satir(o, i);
+    { const lr = lambaRenk(d); if (lr) p.style.setProperty('--lr', lr); else p.style.removeProperty('--lr'); } // kısma çubuğu = lambanın yandığı renk
     if (surukle) kisIc(p, p.querySelector('.parl').value);
     if (surukle || !d) return;
     const s = d.state || {};

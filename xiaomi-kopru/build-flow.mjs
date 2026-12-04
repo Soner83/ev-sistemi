@@ -425,7 +425,7 @@ try {
 {
   const res = add({ type: 'http response', name: 'json', statusCode: '200', headers: { 'content-type': 'application/json', 'cache-control': 'no-store' }, x: 640, wires: [] });
   const fn = add({ type: 'function', name: 'süpürge durumu', outputs: 1, libs: LIBS, x: 420, wires: [[res]],
-    func: COMMON + `const k = flow.get('vac') || {}; const info = flow.get('info') || {};\nmsg.payload = { ok: true, modlar: MODLAR, supurge: k, hata: info.authHata ? 'Xiaomi girişi gerekli' : null };\nreturn msg;` });
+    func: COMMON + `const k = flow.get('vac') || {}; const info = flow.get('info') || {};\nconst tz = flow.get('temiz') || {}; const k2 = {}; for (const a of Object.keys(k)) { const t = tz[a] || {}; k2[a] = Object.assign({}, k[a], { sonBas: t.bas || null, sonBitis: t.bitis || null, sonSureDk: t.sureDk != null ? t.sureDk : null }); }\nmsg.payload = { ok: true, modlar: MODLAR, supurge: k2, hata: info.authHata ? 'Xiaomi girişi gerekli' : null };\nreturn msg;` });
   add({ type: 'http in', name: 'GET /xiaomi/api/supurge', url: '/xiaomi/api/supurge', method: 'get', upload: false, swaggerDoc: '', x: 170, wires: [[fn]] });
   row();
 }
