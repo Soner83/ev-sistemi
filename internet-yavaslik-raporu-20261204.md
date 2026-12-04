@@ -45,3 +45,18 @@ Sonuç: Daha hızlı bir DNS **işe yaramaz**, şu anki en hızlısı.
 ## Genel sonuç
 Bilgisayar ve 5 GHz Wi-Fi sağlam, arka planda veri yiyen yok, DNS en iyisi. Son 48 saatte bağlantı izleme internet kopması kaydetmedi.
 Yavaşlığın muhtemel sebepleri: (a) abonelik hızı (~100 Mbps paket ise sonuç normal), (b) 2.4 GHz'teki cihazlar için kanal 11 kalabalığı, (c) aynı anda başka cihazların (TV, telefonlar) bant kullanması.
+
+## Değişiklik (kullanıcı onayıyla, 04.12.2026 ~19:00)
+- Modem 2.4 GHz kanal **11 → 1** (otomatik kanal kapalı kaldı). Yedek: `ev-paneli\yedek\modem-wifi-kanal-oncesi-20261204.txt`. Geri alma: modem arayüzünde 2.4 GHz kanalını 11 yap.
+- Alt_Kat_Hol ağı modemi takip edip o da kanal 1'e geçti.
+- Huawei 2.4 GHz kanalı **değiştirilemedi**: yönetim sayfası ağdan kapalı, yalnız telefondaki AI Life uygulamasından. Şu an 11'de (Alt Kat 5Ghz_2G ve bir komşu ile).
+
+## Hız testi önce / sonra (bilgisayar, 5 GHz)
+| | Önce | Sonra |
+|---|---|---|
+| İndirme | 65–83 Mbps (ort. 74) | 47–95 Mbps (5 ölçüm, ort. 71) |
+| Yükleme | 25–28 Mbps | 22–27 Mbps |
+| Ping modem | 1 ms | 2 ms |
+| Ping Türk Telekom | 5 ms | 5 ms |
+| Ping 1.1.1.1 | 49 ms | 50 ms |
+Bilgisayar 5 GHz'te olduğu için kanal değişikliği onun hızını değiştirmedi (fark ölçüm dalgalanması). Kazanç 2.4 GHz'teki cihazlarda (kameralar, akıllı cihazlar, bazı telefonlar).
