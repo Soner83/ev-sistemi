@@ -224,7 +224,9 @@ const PLAN = [
   { ad: 'kes 00:30', dk: 30, gunler: [6, 0], acik: false },
   { ad: 'aç 10:00', dk: 10 * 60, gunler: [0, 1, 2, 3, 4, 5, 6], acik: true },
 ];
-const yapilan = context.get('yapilan') || {};
+const yapilan = context.get('yapilan') || {}, hatali = context.get('hatali') || {};
+// Sahne günlüğü için olay kaydı (Cast Tema okur: /data/tema/internet.json, son 30)
+const olayYaz = (acik, ok, hata) => { try { const F = '/data/tema/internet.json', j = readJson(F, { olaylar: [] }); j.olaylar = (j.olaylar || []).concat([{ zaman: Date.now(), acik, ok, hata: hata || undefined }]).slice(-30); writeJson(F, j); } catch (e) {} };
 for (const o of PLAN) {
   if (!o.gunler.includes(gun) || dk < o.dk || dk >= o.dk + 10) continue;
   const anahtar = tarih + ' ' + o.ad;
@@ -233,11 +235,12 @@ for (const o of PLAN) {
     const acik = await durumYaz(o.acik);
     await bildir(acik);
     const s = readJson(DURUM, {}); s.sonKomut = 'otomasyon ' + o.ad; writeJson(DURUM, s);
-    if (acik === o.acik) { yapilan[anahtar] = Date.now(); node.status({ fill: acik ? 'green' : 'red', shape: 'dot', text: o.ad + ' ✓ ' + tarih }); }
-  } catch (e) { hataYaz(e); node.status({ fill: 'red', shape: 'ring', text: o.ad + ' hata: ' + String(e.message).slice(0, 30) }); }
+    if (acik === o.acik) { yapilan[anahtar] = Date.now(); olayYaz(o.acik, true); node.status({ fill: acik ? 'green' : 'red', shape: 'dot', text: o.ad + ' ✓ ' + tarih }); }
+  } catch (e) { hataYaz(e); if (!hatali[anahtar]) { hatali[anahtar] = Date.now(); olayYaz(o.acik, false, String(e.message || e).slice(0, 60)); } node.status({ fill: 'red', shape: 'ring', text: o.ad + ' hata: ' + String(e.message).slice(0, 30) }); }
 }
 for (const k of Object.keys(yapilan)) if (Date.now() - yapilan[k] > 3 * 86400000) delete yapilan[k];
-context.set('yapilan', yapilan);
+for (const k of Object.keys(hatali)) if (Date.now() - hatali[k] > 3 * 86400000) delete hatali[k];
+context.set('yapilan', yapilan); context.set('hatali', hatali);
 return null;` });
   add({ type: 'inject', name: '1 dk', props: [], repeat: '60', crontab: '', once: true, onceDelay: '30', topic: '', x: 150, y: 740, wires: [[fn]] });
 }

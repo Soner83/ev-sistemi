@@ -63,6 +63,7 @@ body.tek .m b{white-space:pre-line;font-size:14px;line-height:1.15}
 .kayit b{flex:1;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:none}
 .kayit.sarj i{background:var(--yesil)}.kayit.sarj i.bitti{background:var(--mavi);color:#06233d}
 .kayit.sis i{background:var(--turuncu,#ff8a1f);color:#3a1a00}
+.kayit.net i{background:var(--yesil)}.kayit.net i.kes{background:var(--kirmizi,#ff4d4d);color:#fff}
 .kayit span{font-size:13px;color:var(--soluk);flex:none}
 /* Ölçümler */
 .olc{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;min-height:0}
@@ -405,10 +406,12 @@ async function logOku() {
   try { const j = await (await fetch('/tema/api/sahne-log', { cache: 'no-store' })).json();
     const bugun = new Date().toDateString(), dun = new Date(Date.now() - 864e5).toDateString();
     const zaman = t => { const d = new Date(t); const s = d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }); return d.toDateString() === bugun ? s : d.toDateString() === dun ? 'Dün ' + s : d.toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit' }) + ' ' + s; };
+    const WIFI = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M2.5 9a14 14 0 0 1 19 0M5.5 12.5a9.5 9.5 0 0 1 13 0M8.6 16a5 5 0 0 1 6.8 0"/><circle cx="12" cy="19.3" r="1.3" fill="currentColor" stroke="none"/></svg>';
     const PIL = '<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M8 3h8v2h2a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h2zm5 5l-4 6h3l-1 4 4-6h-3z"/></svg>';
     const TIK = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>', CARPI = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>';
     const YB = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg>';
     const h = (j.logs || []).slice(0, 12).map(l => { const ad = l.ad.replace(/^[^A-Za-zÇĞİÖŞÜçğıöşü0-9]+/, '').toLocaleUpperCase('tr-TR');
+      if (l.tip === 'internet') return `<div class="kayit net"><i class="${l.acik ? '' : 'kes'}">${l.ok ? WIFI : CARPI}</i><b>${ad}${l.ok ? '' : ' (OLMADI)'}</b><span>${zaman(l.zaman)}</span></div>`;
       if (l.tip === 'sistem') return `<div class="kayit sis"><i>${YB}</i><b>${ad}</b><span>${zaman(l.zaman)}</span></div>`;
       if (l.tip === 'sarj') return `<div class="kayit sarj"><i class="${l.basladi ? '' : 'bitti'}">${PIL}</i><b>${ad}</b><span>${zaman(l.zaman)}</span></div>`;
       return `<div class="kayit"><i class="${l.ok ? '' : 'x'}">${l.ok ? TIK : CARPI}</i><b>${ad}</b><span>${zaman(l.zaman)}</span></div>`; }).join('');
