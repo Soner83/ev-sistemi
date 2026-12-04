@@ -89,6 +89,19 @@ html.tel #liste button{height:calc(var(--u)*15)}
 <style>/* telefonda Cast zemini yok: kendi koyu zemini (kart.css'ten sonra) */
 html.tel,html.tel body{background:linear-gradient(160deg,#20324a,#121a26)!important}
 html.tel body{border-radius:0!important;box-shadow:none!important}</style>
+<style>/* iHost Cast kartı (iframe içinde, 2026-12-04 kullanıcı isteği): yalnız aç/kapa + ses kıs/aç. Telefon sayfası tam kumanda kalır. */
+html.kart .yon,html.kart #ses0{display:none!important}
+html.kart body{flex-direction:row!important;align-items:stretch;--u:min(.6vw,1.85vh)!important;gap:calc(var(--u)*3)!important;padding:calc(var(--u)*3)!important}
+html.kart .ust{flex:0 0 44%!important;display:flex!important;align-items:center;gap:calc(var(--u)*3)!important}
+html.kart #guc{height:auto!important;width:calc(var(--u)*26)!important;aspect-ratio:1;flex:none}
+html.kart .ad{align-items:flex-start!important;text-align:left!important}
+html.kart .ad b{font-size:calc(var(--u)*5.6)!important}html.kart .ad small{font-size:calc(var(--u)*5)!important}
+html.kart .alt{flex:1!important;flex-direction:row!important;align-items:stretch;gap:calc(var(--u)*2.4)!important}
+html.kart .alt>*{order:0!important}
+html.kart .alt button{font-size:calc(var(--u)*7.5)!important;border-radius:calc(var(--u)*4)!important}
+html.kart #sv{flex:.9!important;font-size:calc(var(--u)*6.5)!important;cursor:default;border-radius:calc(var(--u)*4)!important}
+@media (max-aspect-ratio:3/2){html.kart body{flex-direction:column!important;--u:min(1vw,1vh)!important}html.kart .ust{flex:0 0 40%!important}html.kart #guc{width:auto!important;height:100%!important}}
+</style>
 </head><body>
 <div class="ust">
   <button id="guc" aria-label="TV aç / kapat"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M12 3v8"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg></button>
@@ -119,7 +132,8 @@ html.tel body{border-radius:0!important;box-shadow:none!important}</style>
 </div>
 <script>
 // Telefon: tam ekran kumanda (Cast kartı iframe içinde, telefonda üst pencere)
-if (window.top === window) document.documentElement.classList.add('tel');
+if (window.top === window && !/[?&]kart=1/.test(location.search)) document.documentElement.classList.add('tel');
+else document.documentElement.classList.add('kart'); // Cast kartı: yalnız güç + ses
 const guc = document.getElementById('guc'), y = document.getElementById('y'), sv = document.getElementById('sv');
 let acik = null, bagli = false, mesgul = 0, hataBitis = 0, ses = null, sesKilit = 0, eslesmis = true, tvler = [];
 // Seçili TV: adresteki ?tv=, yoksa son seçilen (bu cihazda saklanır), yoksa Oturma Odası
@@ -167,7 +181,7 @@ document.querySelectorAll('[data-k]').forEach((b) => b.onclick = async () => {
     if (!j.ok) hata(j.hata || 'Olmadı'); else if (j.ses) { ses = j.ses; sesCiz(); }
   } catch (e) { hata('Bağlantı yok'); }
 });
-sv.onclick = () => document.getElementById('ses0').click();
+sv.onclick = () => { if (!document.documentElement.classList.contains('kart')) document.getElementById('ses0').click(); };
 // --- TV seçimi ---
 const lst = document.getElementById('liste');
 document.getElementById('tvsec').onclick = () => {

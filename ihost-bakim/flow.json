@@ -1,0 +1,105 @@
+{
+ "id": "860288e4e7467d38",
+ "label": "iHost Bakım",
+ "disabled": false,
+ "info": "Her Pazar 04:00 iHost yeniden başlatma (Open API hardware/reboot). Kaynak ihost-bakim\build-flow.mjs",
+ "nodes": [
+  {
+   "id": "bakim0000002",
+   "z": "860288e4e7467d38",
+   "type": "function",
+   "name": "Pazar 04:00 yeniden başlat",
+   "libs": [
+    {
+     "var": "fs",
+     "module": "fs"
+    },
+    {
+     "var": "http",
+     "module": "http"
+    }
+   ],
+   "outputs": 0,
+   "x": 420,
+   "y": 80,
+   "wires": [],
+   "func": "\nconst DIR = '/data/bakim', DOSYA = DIR + '/son.json';\nfunction istek(yol, tok) { return new Promise((ok, red) => { const q = http.request({ host: '192.168.1.112', port: 80, path: yol, method: 'POST', timeout: 10000, headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json', 'Content-Length': 2 } }, (r) => { let g = ''; r.on('data', (d) => g += d); r.on('end', () => ok({ status: r.statusCode, govde: g })); }); q.on('timeout', () => q.destroy(new Error('zaman aşımı'))); q.on('error', red); q.end('{}'); }); }\nfunction oku() { try { return JSON.parse(fs.readFileSync(DOSYA, 'utf8')); } catch (e) { return {}; } }\nfunction yaz(o) { fs.mkdirSync(DIR, { recursive: true }); fs.writeFileSync(DOSYA, JSON.stringify(o, null, 1)); }\nfunction ist() { const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Istanbul', weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).map((x) => [x.type, x.value]));\n  return { gun: ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(p.weekday), dk: Number(p.hour) * 60 + Number(p.minute), tarih: p.year + '-' + p.month + '-' + p.day }; }\n\nconst t = ist();\nif (t.gun !== 0 || t.dk < 4 * 60 || t.dk >= 4 * 60 + 5) return null;\nconst s = oku();\nif (s.tarih === t.tarih) return null; // bugün zaten yapıldı (Node-RED yeniden başlasa da)\ns.tarih = t.tarih; s.zaman = Date.now(); s.sonuc = 'gönderiliyor'; yaz(s);\nconst tok = fs.readFileSync('/data/ev-paneli-token.txt', 'utf8').trim();\nlet sonuc = '';\nfor (const v of ['v2', 'v1']) {\n  try {\n    const r = await istek('/open-api/' + v + '/rest/hardware/reboot', tok);\n    sonuc = v + ' ' + r.status + ' ' + r.govde.slice(0, 120);\n    if (r.status !== 404) break;\n  } catch (e) { sonuc = v + ' hata ' + e.message; break; } // bağlantı koptuysa büyük ihtimalle yeniden başlıyor\n}\ns.sonuc = sonuc; yaz(s);\nnode.status({ fill: 'green', shape: 'dot', text: t.tarih + ' ' + sonuc.slice(0, 40) });\nreturn null;"
+  },
+  {
+   "id": "bakim0000003",
+   "z": "860288e4e7467d38",
+   "type": "inject",
+   "name": "1 dk",
+   "props": [],
+   "repeat": "60",
+   "crontab": "",
+   "once": true,
+   "onceDelay": "20",
+   "topic": "",
+   "x": 150,
+   "y": 80,
+   "wires": [
+    [
+     "bakim0000002"
+    ]
+   ]
+  },
+  {
+   "id": "bakim0000004",
+   "z": "860288e4e7467d38",
+   "type": "http response",
+   "name": "json",
+   "statusCode": "200",
+   "headers": {
+    "content-type": "application/json",
+    "cache-control": "no-store"
+   },
+   "x": 640,
+   "y": 160,
+   "wires": []
+  },
+  {
+   "id": "bakim0000005",
+   "z": "860288e4e7467d38",
+   "type": "function",
+   "name": "durum",
+   "libs": [
+    {
+     "var": "fs",
+     "module": "fs"
+    },
+    {
+     "var": "http",
+     "module": "http"
+    }
+   ],
+   "outputs": 1,
+   "x": 420,
+   "y": 160,
+   "wires": [
+    [
+     "bakim0000004"
+    ]
+   ],
+   "func": "\nconst DIR = '/data/bakim', DOSYA = DIR + '/son.json';\nfunction istek(yol, tok) { return new Promise((ok, red) => { const q = http.request({ host: '192.168.1.112', port: 80, path: yol, method: 'POST', timeout: 10000, headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json', 'Content-Length': 2 } }, (r) => { let g = ''; r.on('data', (d) => g += d); r.on('end', () => ok({ status: r.statusCode, govde: g })); }); q.on('timeout', () => q.destroy(new Error('zaman aşımı'))); q.on('error', red); q.end('{}'); }); }\nfunction oku() { try { return JSON.parse(fs.readFileSync(DOSYA, 'utf8')); } catch (e) { return {}; } }\nfunction yaz(o) { fs.mkdirSync(DIR, { recursive: true }); fs.writeFileSync(DOSYA, JSON.stringify(o, null, 1)); }\nfunction ist() { const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Istanbul', weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).map((x) => [x.type, x.value]));\n  return { gun: ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(p.weekday), dk: Number(p.hour) * 60 + Number(p.minute), tarih: p.year + '-' + p.month + '-' + p.day }; }\n\nconst t = ist(); const s = oku();\nmsg.payload = { ok: true, plan: 'Her Pazar 04:00 (İstanbul)', simdi: t, son: s };\nreturn msg;"
+  },
+  {
+   "id": "bakim0000006",
+   "z": "860288e4e7467d38",
+   "type": "http in",
+   "name": "GET /bakim/api/durum",
+   "url": "/bakim/api/durum",
+   "method": "get",
+   "upload": false,
+   "swaggerDoc": "",
+   "x": 170,
+   "y": 160,
+   "wires": [
+    [
+     "bakim0000005"
+    ]
+   ]
+  }
+ ],
+ "configs": []
+}
