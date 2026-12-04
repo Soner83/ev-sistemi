@@ -323,10 +323,17 @@ function haritaCiz3(j) {
   $('hlyol').hidden = !(j.yol && j.yol.length);
   // Başlık sağı: temizlik süresi
   const tm = j.temiz || {}, saat = (t) => new Date(t).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
-  const dk = Math.round((Date.now() - j.zaman) / 60000);
-  let yazi = dk < 1 ? 'şimdi' : dk + ' dk önce';
-  if (tm.aktif) yazi = '🧹 Süpürüyor' + (tm.sureDk != null ? ' · ' + tm.sureDk + ' dk' : '');
-  else if (tm.bitis && j.yol && j.yol.length) yazi = '✓ ' + (tm.sureDk != null ? tm.sureDk + ' dk süpürdü · ' : 'Bitti · ') + saat(tm.bitis);
+  // 2026-12-04: süre yalnız süpürürken ve harita temizlenene kadar (bitişten 3 saat) görünür, sonra boş.
+  let yazi = '';
+  if (tm.aktif) {
+    const gecen = tm.bas ? Math.max(0, Math.floor((Date.now() - tm.bas) / 60000)) : null;
+    const d = gecen != null ? gecen : (tm.sureDk || 0);
+    yazi = '🧹 Süpürüyor · ' + d + ' dk';
+  } else if (tm.bitis && tm.sil && Date.now() < tm.sil) {
+    // Süre başlangıç–bitişten hesaplanır (cihazın bildirdiği süre eski/yanlış birimde olabiliyor)
+    const sd = tm.bas && tm.bitis > tm.bas ? Math.max(1, Math.round((tm.bitis - tm.bas) / 60000)) : (tm.sureDk != null && tm.sureDk < 600 ? tm.sureDk : null);
+    yazi = '✓ ' + (sd != null ? sd + ' dk süpürdü · ' : 'Bitti · ') + saat(tm.bitis);
+  }
   $('hbil').textContent = (j.uyari ? '⚠ ' : '') + yazi;
 }
 

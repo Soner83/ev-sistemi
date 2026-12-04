@@ -210,6 +210,37 @@ try {
 return msg;` });
   add({ type: 'http in', name: 'POST /tablet/api/ayarla', url: '/tablet/api/ayarla', method: 'post', upload: false, swaggerDoc: '', x: 160, y: 300, wires: [[fn]] });
 }
+// 4b) Zaman otomasyonu (2026-12-04, kullanıcı isteği; İstanbul saati):
+//   Pazar–Perşembe geceleri 23:30 kes (ertesi gün okul/iş), Cuma ve Cumartesi geceleri 00:30 kes (Cumartesi/Pazar sabahı),
+//   her gün 10:00 aç. Dakikada bir bakar; modem hata verirse 10 dk boyunca yeniden dener. Elle yapılan değişikliğe karışmaz.
+{
+  const fn = add({ type: 'function', name: 'zaman otomasyonu', libs: LIBS, outputs: 0, x: 400, y: 740, wires: [], func: COMMON + String.raw`
+if (!fs.existsSync(KIMLIK)) return null;
+const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Istanbul', weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).map((x) => [x.type, x.value]));
+const gun = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(p.weekday); // 0 = Pazar
+const dk = Number(p.hour) * 60 + Number(p.minute), tarih = p.year + '-' + p.month + '-' + p.day;
+const PLAN = [
+  { ad: 'kes 23:30', dk: 23 * 60 + 30, gunler: [0, 1, 2, 3, 4], acik: false },
+  { ad: 'kes 00:30', dk: 30, gunler: [6, 0], acik: false },
+  { ad: 'aç 10:00', dk: 10 * 60, gunler: [0, 1, 2, 3, 4, 5, 6], acik: true },
+];
+const yapilan = context.get('yapilan') || {};
+for (const o of PLAN) {
+  if (!o.gunler.includes(gun) || dk < o.dk || dk >= o.dk + 10) continue;
+  const anahtar = tarih + ' ' + o.ad;
+  if (yapilan[anahtar]) continue;
+  try {
+    const acik = await durumYaz(o.acik);
+    await bildir(acik);
+    const s = readJson(DURUM, {}); s.sonKomut = 'otomasyon ' + o.ad; writeJson(DURUM, s);
+    if (acik === o.acik) { yapilan[anahtar] = Date.now(); node.status({ fill: acik ? 'green' : 'red', shape: 'dot', text: o.ad + ' ✓ ' + tarih }); }
+  } catch (e) { hataYaz(e); node.status({ fill: 'red', shape: 'ring', text: o.ad + ' hata: ' + String(e.message).slice(0, 30) }); }
+}
+for (const k of Object.keys(yapilan)) if (Date.now() - yapilan[k] > 3 * 86400000) delete yapilan[k];
+context.set('yapilan', yapilan);
+return null;` });
+  add({ type: 'inject', name: '1 dk', props: [], repeat: '60', crontab: '', once: true, onceDelay: '30', topic: '', x: 150, y: 740, wires: [[fn]] });
+}
 // 5) Kimlik kaydet (yerel ağ): modemde dener, doğruysa kaydeder ve iHost'a cihazı ekler
 {
   const res = jsonRes(380);
