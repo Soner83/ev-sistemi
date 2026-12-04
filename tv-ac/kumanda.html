@@ -99,7 +99,7 @@ html.kart .ad b{font-size:calc(var(--u)*5.6)!important}html.kart .ad small{font-
 html.kart .alt{flex:1!important;flex-direction:row!important;align-items:stretch;gap:calc(var(--u)*2.4)!important}
 html.kart .alt>*{order:0!important}
 html.kart .alt button{font-size:calc(var(--u)*7.5)!important;border-radius:calc(var(--u)*4)!important}
-html.kart #sv{flex:.9!important;font-size:calc(var(--u)*6.5)!important;cursor:default;border-radius:calc(var(--u)*4)!important}
+html.kart #sv{flex:.9!important;font-size:calc(var(--u)*6.5)!important;cursor:pointer;border-radius:calc(var(--u)*4)!important}
 @media (max-aspect-ratio:3/2){html.kart body{flex-direction:column!important;--u:min(1vw,1vh)!important}html.kart .ust{flex:0 0 40%!important}html.kart #guc{width:auto!important;height:100%!important}}
 </style>
 </head><body>
@@ -181,7 +181,7 @@ document.querySelectorAll('[data-k]').forEach((b) => b.onclick = async () => {
     if (!j.ok) hata(j.hata || 'Olmadı'); else if (j.ses) { ses = j.ses; sesCiz(); }
   } catch (e) { hata('Bağlantı yok'); }
 });
-sv.onclick = () => { if (!document.documentElement.classList.contains('kart')) document.getElementById('ses0').click(); };
+sv.onclick = () => document.getElementById('ses0').click(); // 2026-12-05: kartta da % = tam sessiz / geri aç
 // --- TV seçimi ---
 const lst = document.getElementById('liste');
 document.getElementById('tvsec').onclick = () => {
