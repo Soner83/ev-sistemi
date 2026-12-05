@@ -18,7 +18,7 @@ body{margin:0;height:100vh;overflow:hidden;background:var(--bg);border-radius:14
 .pilr{position:absolute;top:4px;right:7px;display:flex;align-items:center;gap:3px;font-size:11.5px;font-weight:800;line-height:1;padding:2px 5px;border-radius:8px;background:rgba(0,0,0,.22);text-shadow:none;color:#fff}
 .pilr svg{width:15px;height:9px}
 .pilr.az{background:var(--kirmizi);color:#fff}
-.bas button{font:700 13px var(--font);color:#3a2300;background:var(--sari);border:0;border-radius:999px;padding:6px 13px;cursor:pointer;text-shadow:none}
+.bas button{font:700 13px var(--font);color:var(--bt,#3a2300);background:var(--br,var(--sari));border:0;border-radius:999px;padding:6px 13px;cursor:pointer;text-shadow:none}
 .izgara{flex:1;display:grid;gap:8px;grid-template-columns:repeat(var(--sut,2),minmax(0,1fr));grid-auto-rows:minmax(0,1fr);min-height:0}
 .m{display:flex;align-items:center;gap:11px;padding:6px 10px 6px 7px;border-radius:14px;background:var(--satir);cursor:pointer;min-width:0;min-height:0;transition:background .2s;touch-action:manipulation;position:relative;overflow:hidden}
 .m:active{background:var(--satirOn)}
@@ -280,7 +280,7 @@ function ciz() {
   if (h !== sonHtml) { $('iz').innerHTML = h; sonHtml = h; }
   if (G.hepsi) {
     const n = G.ogeler.filter((o, i) => !o.haric && (bekle[i] ? bekle[i].ac : acikMi(o, cihaz[o.sn]))).length;
-    $('ozet').innerHTML = n ? `${n} Açık <button id="hepsi">Hepsini Kapat</button>` : 'Hepsi Kapalı';
+    $('ozet').innerHTML = n ? `${n} Açık <button id="hepsi" style="--br:${G.brenk};--bt:${/sari/.test(G.brenk) ? '#3a2300' : '#fff'}">Hepsini Kapat</button>` : 'Hepsi Kapalı';
     const b = $('hepsi'); if (b) b.onclick = hepsiniKapat;
   } else if (g === 'guvenlik') {
     const n = G.ogeler.filter(o => { const d = cihaz[o.sn]; return o.sensor && !(d && d.state.battery && d.state.battery.battery === 0) && sensor(o, d).uyari; }).length;
