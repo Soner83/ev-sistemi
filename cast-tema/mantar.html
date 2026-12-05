@@ -3,7 +3,7 @@
 <title>Mantar kart</title>
 <style>
 :root{--bg:rgba(255,255,255,.3);--fg:#fff;--soluk:rgba(255,255,255,.88);--satir:rgba(255,255,255,.14);--satirOn:rgba(255,255,255,.24);--ic:rgba(255,255,255,.2);
---sari:#ffb020;--turuncu:#ff8a1f;--pembe:#ff5fa8;--yesil:#2fd98c;--kirmizi:#ff4d4d;--mavi:#3fb0ff;--mor:#b98cff;--led:#7c6cff;--font:"Segoe UI",Roboto,system-ui,sans-serif}
+--sari:#ffb020;--turuncu:#ff8a1f;--pembe:#ff5fa8;--yesil:#2fd98c;--kirmizi:#ff4d4d;--mavi:#7c6cff;--mor:#b98cff;--led:#3fb0ff;--font:"Segoe UI",Roboto,system-ui,sans-serif}
 *{box-sizing:border-box}
 html{background:transparent}
 body{margin:0;height:100vh;overflow:hidden;background:var(--bg);border-radius:14px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28);color:var(--fg);font-family:var(--font);
@@ -41,7 +41,7 @@ body{margin:0;height:100vh;overflow:hidden;background:var(--bg);border-radius:14
 .perde .ust{display:flex;align-items:center;gap:11px;height:44px}
 .tus{display:flex;gap:7px;flex:1;min-height:0}
 .tus button{flex:1;min-height:40px;border-radius:12px;border:0;background:rgba(255,255,255,.2);color:#fff;font:700 15px var(--font);cursor:pointer;touch-action:manipulation}
-.tus button:active{background:var(--mavi);color:#06233d}
+.tus button:active{background:var(--mavi);color:#fff}
 .durum{font-size:13px;color:var(--soluk);text-align:center;padding:20px}
 /* tek kutu (2×2 kart): simge ortada, altında ad ve durum */
 body.tek{padding:8px}
@@ -53,8 +53,8 @@ body.tek .m small{white-space:normal}
 body.tek .m b{white-space:pre-line;font-size:14px;line-height:1.15}
 @media (max-height:200px){body:not(.tek) .m small{display:none}}
 /* LED: mor→mavi geçişli simge */
-.m.on.ledg{background:linear-gradient(120deg,rgba(150,80,255,.42),rgba(40,130,255,.42))}
-.m.on.ledg .ic{background:linear-gradient(135deg,#a855f7,#3b82f6);color:#fff;box-shadow:0 0 14px rgba(110,100,255,.7)}
+.m.on.ledg{background:rgba(63,176,255,.38)}
+.m.on.ledg .ic{background:var(--led);color:#fff;box-shadow:0 0 14px rgba(63,176,255,.7)}
 /* Sahne günlüğü */
 .liste{flex:1;display:flex;flex-direction:column;gap:6px;min-height:0;overflow:hidden}
 .kayit{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:12px;background:var(--satir);min-height:0}
@@ -389,7 +389,7 @@ function olcumCiz() {
   const lux = hub.illumination ? hub.illumination.illumination + ' lx' : '–';
   const w = led['electric-power'] ? Math.round(led['electric-power']['electric-power'] / 100) + ' W' : '–';
   const pc = led['power-consumption'] || {}; const kwh = x => (x == null ? '–' : (x / 100).toFixed(2).replace('.', ','));
-  const h = `<div class="pan" style="--renk:var(--mavi)"><div class="ust"><span class="ic">${IC.termo}</span>Oda</div><div class="deger">${sic}</div><div class="alt">${nem}</div>${cizgi('sic', '#3fb0ff')}</div>
+  const h = `<div class="pan" style="--renk:var(--mavi)"><div class="ust"><span class="ic">${IC.termo}</span>Oda</div><div class="deger">${sic}</div><div class="alt">${nem}</div>${cizgi('sic', '#7c6cff')}</div>
     <div class="pan" style="--renk:var(--sari)"><div class="ust"><span class="ic">${IC.gunes}</span>Hub Işık</div><div class="deger">${lux}</div><div class="alt">Işık seviyesi</div>${cizgi('lux', '#ffb020')}</div>
     <div class="pan" style="--renk:var(--yesil)"><div class="ust"><span class="ic">${IC.led}</span>Çocuk Odası Led</div><div class="deger">${w}</div><div class="alt">Bugün ${kwh(pc.today)} kWh</div><div class="alt">Bu ay ${kwh(pc.current_month)} kWh</div>${cizgi('w', '#2fd98c')}</div>`;
   if (h !== sonHtml) { iz.innerHTML = h; sonHtml = h; }
