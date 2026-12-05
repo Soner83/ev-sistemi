@@ -103,16 +103,17 @@
   body.ihost .sira { display: flex; gap: 1.6vw; align-items: flex-start; margin-top: 2.2vh; }
   body.ihost .kamera { display: block; flex: none; width: min(28vw, 44vh); aspect-ratio: 16 / 9; padding: 0; overflow: hidden; border-radius: 1vw; position: relative; }
   body.ihost .kamera iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; }
-  body.ihost .sirasag { min-width: 0; width: 26vw; }
+  body.ihost .sirasag { min-width: 0; width: min(28vw, 44vh); }
   body.ihost .sirasag .selam { margin-top: 0; }
-  body.ihost .muzik { width: 26vw; margin-top: 0; padding: .8vw 1vw; gap: 1vw; flex-wrap: wrap; }
-  body.ihost .muzik .kapak { width: 5.5vw; height: 5.5vw; font-size: 3vw; }
-  body.ihost .muzik .sarki { font-size: 1.6vw; }
-  body.ihost .muzik .sanatci { font-size: 1.2vw; }
+  body.ihost .muzik { width: 100%; aspect-ratio: 16 / 9; box-sizing: border-box; margin-top: 0; padding: .8vw 1.2vw; gap: 1.2vw; border-radius: 1vw; }
+  body.ihost .muzik .kapak { width: 7vw; height: 7vw; font-size: 3.6vw; }
+  body.ihost .muzik .sarki { font-size: 1.8vw; }
+  body.ihost .muzik .sanatci { font-size: 1.3vw; }
   body.ihost .muzik .tuslar { gap: .6vw; }
-  body.ihost .muzik .tuslar button { width: 3.2vw; height: 3.2vw; }
-  body.ihost .muzik .tuslar button.ana { width: 3.8vw; height: 3.8vw; }
-  body.ihost .muzik .tuslar .ses { font-size: 1.1vw; }
+  body.ihost .muzik .tuslar button { width: 3.3vw; height: 3.3vw; }
+  body.ihost .muzik .tuslar button.ana { width: 4vw; height: 4vw; }
+  body.ihost .muzik .tuslar .ses { font-size: 1.1vw; white-space: nowrap; }
+  body.ihost .muzik .tuslar { margin-top: 1.2vh; }
   body.ihost { background: #3a2a4a url(/tema/arkaplan.svg) center / cover no-repeat; }
   body.ihost .kutu, body.ihost .takvim { background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.28); }
   body.ihost .namaz { background: rgba(255,255,255,.18); border-color: rgba(255,255,255,.28); }
