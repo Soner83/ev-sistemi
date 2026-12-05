@@ -48,22 +48,27 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:
 /* Daha yüksek kutularda 4 günlük tahmin de görünsün */
 .days{display:none}
 @media (min-height:330px){.w{grid-template-rows:auto auto 1fr auto}.days{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}.dy{background:var(--card);border-radius:9px;padding:4px;text-align:center;font-size:11px}.dy b{display:block;font-size:13px}.dy span{color:var(--muted)}}
-/* Kare kutu (iHost Cast 4×4 ≈ 292×296): derece saat kartındaki saat kadar büyük, saatlik şerit küçük, altta 4 gün */
+/* Kare kutu (iHost Cast 4×4 ≈ 292×296): saat kartıyla aynı düzen — üstte derece saat boyunda + tek satır yazı,
+   altta saat kartındaki takvimin yerini eşit iki bölüm (saatlik, günlük) doldurur */
+.t2{display:none}
 @media (min-width:261px) and (max-width:400px) and (min-height:230px){
-  .w{grid-template-rows:auto 1fr 1fr 1fr;gap:5px}
-  .top{gap:6px}
-  .top svg{width:34px;height:34px}
+  .w{grid-template-rows:auto 1fr 1fr;gap:6px;padding:8px 10px 10px}
+  .chips,.top>.dsc,.top>.hl{display:none}
+  .top{flex-wrap:wrap;justify-content:center;align-items:center;gap:0 6px}
+  .top svg{width:46px;height:46px}
   .t{font-size:clamp(46px,20vw,60px);font-weight:300;letter-spacing:-.03em}
-  .chips,.hours,.days{min-height:0}
-  .c{display:flex;flex-direction:column;justify-content:center}
-  .h{padding:3px 0;font-size:11px;justify-content:space-evenly}
-  .h .hh{font-size:9.5px}
-  .h svg{width:16px;height:16px}
-  .h .pp{display:none}
+  .t2{display:block;flex-basis:100%;text-align:center;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .t2 b{color:var(--amber);font-weight:600}.t2 span{color:var(--muted)}
+  .hours,.days{min-height:0}
+  .h{padding:4px 0;font-size:12.5px;justify-content:space-evenly;border-radius:10px}
+  .h .hh{font-size:10.5px}
+  .h svg{width:22px;height:22px}
   .days{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
-  .dy{background:var(--card);border-radius:9px;padding:3px;text-align:center;font-size:10.5px;display:flex;flex-direction:column;justify-content:center}
-  .dy b{display:block;font-size:13px}.dy span{color:var(--muted)}
+  .dy{background:var(--card);border-radius:10px;padding:3px;text-align:center;font-size:11px;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly}
+  .dy svg{width:22px;height:22px}
+  .dy b{display:block;font-size:13.5px}.dy span{color:var(--muted)}
 }
+.dy svg{width:22px;height:22px}
 /* iHost Cast anahtar kutusu gibi: rgba(255,255,255,.3) + zemin rengi, 12px köşe, ince beyaz çerçeve */
 html{background:transparent}body{border-radius:12px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
 </style>
@@ -112,11 +117,12 @@ async function load(){
       const p=h.precipitation_probability[i];
       hours.push(`<div class="h${i===start?' now':''}"><span class="hh">${i===start?'Şimdi':hm(h.time[i])}</span>${svg(WMO(h.weather_code[i])[1],!h.is_day[i])}<span class="ht">${Math.round(h.temperature_2m[i])}°</span><span class="pp${p<10?' z':''}">%${p??0}</span></div>`);
     }
-    const days=d.time.slice(1,5).map((t,k)=>{const i=k+1;return `<div class="dy">${new Date(t+'T12:00').toLocaleDateString('tr-TR',{weekday:'short'})}<b>${Math.round(d.temperature_2m_max[i])}° <span>${Math.round(d.temperature_2m_min[i])}°</span></b><span>%${d.precipitation_probability_max[i]??0} yağış</span></div>`}).join('');
+    const days=d.time.slice(1,5).map((t,k)=>{const i=k+1;return `<div class="dy">${new Date(t+'T12:00').toLocaleDateString('tr-TR',{weekday:'short'})}${svg(WMO(d.weather_code[i])[1],false)}<b>${Math.round(d.temperature_2m_max[i])}° <span>${Math.round(d.temperature_2m_min[i])}°</span></b><span>%${d.precipitation_probability_max[i]??0} yağış</span></div>`}).join('');
     document.getElementById('w').innerHTML=`
       <div class="top">${svg(ic,!c.is_day)}
         <div><div class="t">${Math.round(c.temperature_2m)}°</div></div>
-        <div><div class="d">${desc}</div><div class="f">Hissedilen ${Math.round(c.apparent_temperature)}°</div></div>
+        <div class="dsc"><div class="d">${desc}</div><div class="f">Hissedilen ${Math.round(c.apparent_temperature)}°</div></div>
+        <div class="t2"><b>${desc}</b> <span>· ↑${Math.round(d.temperature_2m_max[0])}° ↓${Math.round(d.temperature_2m_min[0])}°</span></div>
         <div class="hl">Bugün <b>${Math.round(d.temperature_2m_max[0])}°</b> / ${Math.round(d.temperature_2m_min[0])}°<br>Yağış ihtimali <b>%${d.precipitation_probability_max[0]??0}</b></div>
       </div>
       <div class="chips">
