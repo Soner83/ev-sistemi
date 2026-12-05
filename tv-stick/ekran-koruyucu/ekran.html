@@ -96,6 +96,23 @@
   .muzik .tuslar button.bas { transform: scale(.85); background: rgba(255,255,255,.55); }
   .muzik .tuslar button svg { width: 50%; height: 50%; fill: currentColor; display: block; }
   .muzik .tuslar .ses { margin-left: auto; font-size: 1.3vw; opacity: .85; }
+  /* Kapı kamerası (yalnız iHost tableti): saat/tarihin altında solda canlı görüntü, sağında selam ya da müzik */
+  .sira { display: block; }
+  .kamera { display: none; }
+  body.ihost #hicri { display: none; }
+  body.ihost .sira { display: flex; gap: 1.6vw; align-items: flex-start; margin-top: 2.2vh; }
+  body.ihost .kamera { display: block; flex: none; width: min(28vw, 44vh); aspect-ratio: 16 / 9; padding: 0; overflow: hidden; border-radius: 1vw; position: relative; }
+  body.ihost .kamera iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; }
+  body.ihost .sirasag { min-width: 0; width: 26vw; }
+  body.ihost .sirasag .selam { margin-top: 0; }
+  body.ihost .muzik { width: 26vw; margin-top: 0; padding: .8vw 1vw; gap: 1vw; flex-wrap: wrap; }
+  body.ihost .muzik .kapak { width: 5.5vw; height: 5.5vw; font-size: 3vw; }
+  body.ihost .muzik .sarki { font-size: 1.6vw; }
+  body.ihost .muzik .sanatci { font-size: 1.2vw; }
+  body.ihost .muzik .tuslar { gap: .6vw; }
+  body.ihost .muzik .tuslar button { width: 3.2vw; height: 3.2vw; }
+  body.ihost .muzik .tuslar button.ana { width: 3.8vw; height: 3.8vw; }
+  body.ihost .muzik .tuslar .ses { font-size: 1.1vw; }
   body.ihost { background: #3a2a4a url(/tema/arkaplan.svg) center / cover no-repeat; }
   body.ihost .kutu, body.ihost .takvim { background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.28); }
   body.ihost .namaz { background: rgba(255,255,255,.18); border-color: rgba(255,255,255,.28); }
@@ -137,6 +154,7 @@
       <div><span id="saat">--:--</span><span id="saniye"></span></div>
       <div id="tarih"></div>
       <div id="hicri"></div>
+      <div class="sira"><div class="kutu kamera" id="kamera"></div><div class="sirasag">
       <div class="selam">Hoş geldiniz, <b>SONER KARADEMİR</b></div>
       <div class="kutu muzik" id="muzik">
         <div class="kapak" id="mKapak">♪</div>
@@ -148,6 +166,7 @@
             <button data-k="ses-"><svg viewBox="0 0 24 24"><path d="M5 11h14v2H5z"/></svg></button><button data-k="ses+"><svg viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg></button><span class="ses" id="mSes"></span></div>
         </div>
       </div>
+      </div></div>
     </div>
   </div>
 
@@ -377,6 +396,8 @@ function muzikKomut(k) {
     .catch(function () { muzikKilit = 0; });
 }
 if (document.body.classList.contains('ihost')) {
+  // Kapı kamerası: /kapi sayfası (WebRTC, sessiz, kendi kendini yeniden bağlar)
+  el('kamera').innerHTML = '<iframe src="/kapi?src=kapi" allow="autoplay"></iframe>';
   var tl = el('muzik').querySelectorAll('button');
   // Dokunur dokunmaz (parmak kalkmadan) gönder; ardından gelen tıklama yok sayılır
   for (var ti = 0; ti < tl.length; ti++) tl[ti].addEventListener('pointerdown', function (e) { e.preventDefault(); var b = this; b.classList.add('bas'); setTimeout(function () { b.classList.remove('bas'); }, 250); muzikKomut(b.getAttribute('data-k')); });
