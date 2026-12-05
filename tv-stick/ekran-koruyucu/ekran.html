@@ -96,29 +96,46 @@
   .muzik .tuslar button.bas { transform: scale(.85); background: rgba(255,255,255,.55); }
   .muzik .tuslar button svg { width: 50%; height: 50%; fill: currentColor; display: block; }
   .muzik .tuslar .ses { margin-left: auto; font-size: 1.3vw; opacity: .85; }
-  /* Kapı kamerası (yalnız iHost tableti): saat/tarihin altında solda canlı görüntü, sağında selam ya da müzik */
+  /* iHost tableti düzeni (yalnız body.ihost; öğeler JS ile taşınır):
+     Sol: Hoş geldiniz (saatin üstünde) · saat · tarih · altta müzik çalar (üstte) + hava (altta), yatay kutular.
+     Sağ: kapı kamerası (üstte) + takvim (altta), eşit boy. Alt kenarlar namaz şeridinden 3vh yukarıda. */
   .sira { display: block; }
   .kamera { display: none; }
   body.ihost #hicri { display: none; }
-  /* Sol alan 58vw (92vw sahne − 34vw sağ sütun): kamera | G | müzik | G | takvim — iki boşluk eşit */
-  /* Alt kenar takvimin alt kenarıyla aynı: .sag altı sahnede 69vh, .orta üstü 15vh → .sira üstü = 54vh − H.
-     Soldan: müzik çalar | G | kamera | G | takvim (iki boşluk eşit). */
-  body.ihost .sira { --W: min(calc(29vw - 1.5vh), 44vh, calc((54vh - 13vw - 9vh) * 16 / 9)); --G: calc((58vw - 2 * var(--W)) / 2);
-    position: absolute; left: 0; top: calc(54vh - var(--W) * 9 / 16); margin: 0;
-    display: flex; flex-direction: row-reverse; justify-content: flex-start; gap: var(--G); width: calc(58vw - var(--G)); align-items: flex-start; }
-  body.ihost .kamera { display: block; flex: none; width: var(--W); aspect-ratio: 16 / 9; padding: 0; overflow: hidden; border-radius: 1vw; position: relative; }
+  body.ihost .orta { top: 11vh; bottom: 21vh; right: calc(34vw + 3vw); display: block; }
+  body.ihost .orta > div { height: 100%; display: flex; flex-direction: column; }
+  body.ihost .selam, body.ihost.caliyor .selam { display: block; margin: 0 0 1vh; font-size: 2vw; }
+  body.ihost .selam b { display: inline; font-size: 2vw; margin: 0; }
+  body.ihost #saat { font-size: 9.5vw; }
+  body.ihost #saniye { font-size: 2.6vw; top: 1.2vw; }
+  body.ihost #tarih { margin-top: .6vh; }
+  body.ihost .sira { flex: 1; min-height: 0; margin-top: 3vh; display: flex; flex-direction: column; gap: 3vh; }
+  body.ihost .sira { justify-content: flex-end; }
+  body.ihost .sira > * { flex: 1 1 0; min-height: 0; box-sizing: border-box; }
+  body.ihost .sira > .hava { flex: none; height: calc((100% - 3vh) / 2); }  /* müzik yokken de aynı boy, altta */
+  /* .sag yüksekliği sahnede 69vh; iki kutu eşit: (69vh − 3vh) / 2 */
+  body.ihost .sag .kamera, body.ihost .sag .takvim { flex: none; height: 33vh; box-sizing: border-box; }
+  body.ihost .sag .kamera { display: block; padding: 0; overflow: hidden; position: relative; min-height: 0; }
+  body.ihost .sag .takvim { flex: 1 1 0; min-height: 0; padding: 1vh 2vw; }
+  body.ihost .sag .takvim td { padding: .25vh 0; }
+  body.ihost .sag .takvim .ay { margin-bottom: .4vh; }
   body.ihost .kamera iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; }
-  body.ihost .sirasag { min-width: 0; width: var(--W); flex: none; }
-  body.ihost .sirasag .selam { margin-top: 0; }
-  body.ihost .muzik { width: 100%; aspect-ratio: 16 / 9; box-sizing: border-box; margin-top: 0; padding: .8vw 1.2vw; gap: 1.2vw; border-radius: 1vw; }
-  body.ihost .muzik .kapak { width: 7vw; height: 7vw; font-size: 3.6vw; }
-  body.ihost .muzik .sarki { font-size: 1.8vw; }
-  body.ihost .muzik .sanatci { font-size: 1.3vw; }
-  body.ihost .muzik .tuslar { gap: .6vw; }
-  body.ihost .muzik .tuslar button { width: 3.3vw; height: 3.3vw; }
-  body.ihost .muzik .tuslar button.ana { width: 4vw; height: 4vw; }
-  body.ihost .muzik .tuslar .ses { font-size: 1.1vw; white-space: nowrap; }
-  body.ihost .muzik .tuslar { margin-top: 1.2vh; }
+  body.ihost .sira .hava { padding: 1vh 2vw; }
+  body.ihost .muzik { width: auto; margin: 0; padding: 1vh 1.6vw; gap: 1.6vw; }
+  /* müzik tek sıra: kapak | şarkı + çubuk + süre | tuşlar */
+  body.ihost .muzik .bilgi { display: grid; grid-template-columns: minmax(0,1fr) auto; column-gap: 2vw; align-items: center; }
+  body.ihost .muzik .bilgi > * { grid-column: 1; }
+  body.ihost .muzik .bilgi > .tuslar { grid-column: 2; grid-row: 1 / span 4; }
+  body.ihost.caliyor .sira > .muzik { display: flex; }
+  body.ihost .muzik .kapak { width: 9vh; height: 9vh; font-size: 4.5vh; }
+  body.ihost .muzik .sarki { font-size: 1.7vw; }
+  body.ihost .muzik .sanatci { font-size: 1.2vw; }
+  body.ihost .muzik .cubuk { margin-top: .8vh; }
+  body.ihost .muzik .sure { margin-top: .3vh; }
+  body.ihost .muzik .tuslar { flex: none; margin: 0; gap: .8vw; }
+  body.ihost .muzik .tuslar button { width: 3.6vw; height: 3.6vw; }
+  body.ihost .muzik .tuslar button.ana { width: 4.4vw; height: 4.4vw; }
+  body.ihost .muzik .tuslar .ses { font-size: 1.2vw; white-space: nowrap; margin-left: .4vw; }
   body.ihost { background: #3a2a4a url(/tema/arkaplan.svg) center / cover no-repeat; }
   body.ihost .kutu, body.ihost .takvim { background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.28); }
   body.ihost .namaz { background: rgba(255,255,255,.18); border-color: rgba(255,255,255,.28); }
@@ -403,6 +420,11 @@ function muzikKomut(k) {
 }
 if (document.body.classList.contains('ihost')) {
   // Kapı kamerası: /kapi sayfası (WebRTC, sessiz, kendi kendini yeniden bağlar)
+  // Tablet düzeni: kamera sağ sütunda takvimin üstüne, hava sol alta (müzik çaların altına), selam saatin üstüne
+  var sag = document.querySelector('.sag'), sira = document.querySelector('.sira'), selam = document.querySelector('.selam');
+  sag.insertBefore(el('kamera'), sag.querySelector('.takvim'));
+  el('saat').parentNode.parentNode.insertBefore(selam, el('saat').parentNode);
+  var muz = el('muzik'), hv = el('hava'); sira.innerHTML = ''; sira.appendChild(muz); sira.appendChild(hv);
   el('kamera').innerHTML = '<iframe src="/kapi?src=kapi" allow="autoplay"></iframe>';
   var tl = el('muzik').querySelectorAll('button');
   // Dokunur dokunmaz (parmak kalkmadan) gönder; ardından gelen tıklama yok sayılır
