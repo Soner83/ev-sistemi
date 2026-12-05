@@ -97,14 +97,15 @@
   .muzik .tuslar button svg { width: 50%; height: 50%; fill: currentColor; display: block; }
   .muzik .tuslar .ses { margin-left: auto; font-size: 1.3vw; opacity: .85; }
   /* iHost tableti düzeni (yalnız body.ihost; öğeler JS ile taşınır):
-     Sol: Hoş geldiniz (saatin üstünde) · saat · tarih · altta müzik çalar (üstte) + hava (altta), yatay kutular.
+     Sol: saat · tarih · Hoş geldiniz · altta müzik çalar (üstte) + hava (altta), yatay kutular.
      Sağ: kapı kamerası (üstte) + takvim (altta), eşit boy. Alt kenarlar namaz şeridinden 3vh yukarıda. */
   .sira { display: block; }
   .kamera { display: none; }
   body.ihost #hicri { display: none; }
   body.ihost .orta { top: 11vh; bottom: 21vh; right: calc(34vw + 3vw); display: block; }
   body.ihost .orta > div { height: 100%; display: flex; flex-direction: column; }
-  body.ihost .selam, body.ihost.caliyor .selam { display: block; margin: 0 0 1vh; font-size: 2vw; }
+  body.ihost .selam, body.ihost.caliyor .selam { display: block; margin: 1.2vh 0 0; font-size: 2vw; }
+  body.ihost .sira .hava .gunler { margin-left: 0; flex: 1; justify-content: space-evenly; }
   body.ihost .selam b { display: inline; font-size: 2vw; margin: 0; }
   body.ihost #saat { font-size: 9.5vw; }
   body.ihost #saniye { font-size: 2.6vw; top: 1.2vw; }
@@ -283,7 +284,8 @@ function havaCiz(j) {
   var c = j.current, dl = j.daily, k = kod(c.weather_code);
   var h = '<div class="ikon">' + k[0] + '</div><div><div class="derece">' + Math.round(c.temperature_2m) + '°</div>' +
     '<div class="durum">' + k[1] + '</div><div class="minmax">↑ ' + Math.round(dl.temperature_2m_max[0]) + '°  ↓ ' + Math.round(dl.temperature_2m_min[0]) + '°</div></div><div class="gunler">';
-  for (var i = 1; i <= 3 && i < dl.time.length; i++) {
+  var gs = document.body.classList.contains('ihost') ? 5 : 3;  // tablet 5 gün, TV'ler 3 gün
+  for (var i = 1; i <= gs && i < dl.time.length; i++) {
     var t = new Date(dl.time[i] + 'T12:00:00');
     h += '<div class="gun">' + KISA[t.getDay()] + '<div class="gi">' + kod(dl.weather_code[i])[0] + '</div>' + Math.round(dl.temperature_2m_max[i]) + '° / ' + Math.round(dl.temperature_2m_min[i]) + '°</div>';
   }
@@ -291,7 +293,7 @@ function havaCiz(j) {
 }
 function havaYukle() {
   var u = 'https://api.open-meteo.com/v1/forecast?latitude=' + LAT + '&longitude=' + LON +
-    '&timezone=Europe%2FIstanbul&forecast_days=4&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min';
+    '&timezone=Europe%2FIstanbul&forecast_days=6&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min';
   fetch(u).then(function (r) { return r.json(); }).then(function (j) { sakla('hava', j); havaCiz(j); }).catch(function () {});
 }
 
@@ -423,7 +425,7 @@ if (document.body.classList.contains('ihost')) {
   // Tablet düzeni: kamera sağ sütunda takvimin üstüne, hava sol alta (müzik çaların altına), selam saatin üstüne
   var sag = document.querySelector('.sag'), sira = document.querySelector('.sira'), selam = document.querySelector('.selam');
   sag.insertBefore(el('kamera'), sag.querySelector('.takvim'));
-  el('saat').parentNode.parentNode.insertBefore(selam, el('saat').parentNode);
+  el('tarih').parentNode.insertBefore(selam, el('tarih').nextSibling);  // saat · tarih · selam
   var muz = el('muzik'), hv = el('hava'); sira.innerHTML = ''; sira.appendChild(muz); sira.appendChild(hv);
   el('kamera').innerHTML = '<iframe src="/kapi?src=kapi" allow="autoplay"></iframe>';
   var tl = el('muzik').querySelectorAll('button');
