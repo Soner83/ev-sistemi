@@ -62,9 +62,9 @@ body.tek .m b{white-space:pre-line;font-size:14px;line-height:1.15}
 .kayit i.x{background:var(--kirmizi);color:#3a0000}
 .kayit b{flex:1;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:none}
 .kayit i.renkli{color:rgba(25,12,0,.85)}.kayit.net i.x{background:var(--kirmizi);color:#3a0000}
-.kayit.sarj i{background:var(--yesil)}.kayit.sarj i.bitti{background:var(--mavi);color:#06233d}
+.kayit.sarj i{background:var(--led);color:#fff}.kayit.sarj i.bitti{background:rgba(255,255,255,.55);color:#1d2a33}
 .kayit.sis i{background:var(--turuncu,#ff8a1f);color:#3a1a00}
-.kayit.net i{background:var(--yesil)}.kayit.net i.kes{background:rgba(255,255,255,.55);color:#1d2a33}
+.kayit.net i{background:var(--led);color:#fff}.kayit.net i.kes{background:rgba(255,255,255,.55);color:#1d2a33}
 .kayit span{font-size:13px;color:var(--soluk);flex:none}
 /* Ölçümler */
 .olc{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;min-height:0}
@@ -156,10 +156,10 @@ const GRUP = {
     T('Perde 2', '0x00124b002b7c5175', 'perde', 'var(--mavi)', { perde: true }),
   ]},
   guvenlik: { baslik: 'GÜVENLİK', bic: 'kalkan', brenk: 'var(--kirmizi)', sut: 2, ogeler: [
-    T('Dış Kamera', 'dcfa9ba7-fc8c-4948-af1e-19663249598b', 'kamera', 'var(--mavi)', { onay: true }),
-    T('Üst Kat Kamera', 'e14e86ee-9a88-496a-bc18-8bf4afb65fe2', 'kamera', 'var(--mavi)', { onay: true }),
-    T('Yatak Odası Kamera', '0228eab4-fd97-481b-a6e2-d8fdc0ed0946', 'kamera', 'var(--mavi)', { onay: true }),
-    T('Çocuk Odası Kamera', '9c02188d-f044-4ae3-bdfa-308a549a3828', 'kamera', 'var(--mavi)', { onay: true }),
+    T('Dış Kamera', 'dcfa9ba7-fc8c-4948-af1e-19663249598b', 'kamera', 'var(--kirmizi)', { onay: true }),
+    T('Üst Kat Kamera', 'e14e86ee-9a88-496a-bc18-8bf4afb65fe2', 'kamera', 'var(--kirmizi)', { onay: true }),
+    T('Yatak Odası Kamera', '0228eab4-fd97-481b-a6e2-d8fdc0ed0946', 'kamera', 'var(--kirmizi)', { onay: true }),
+    T('Çocuk Odası Kamera', '9c02188d-f044-4ae3-bdfa-308a549a3828', 'kamera', 'var(--kirmizi)', { onay: true }),
     T('Oturma Odası Pencere', '8f35277b-cd3f-48b6-8747-021475d7761f', 'pencere', 'var(--kirmizi)', { sensor: 'contact' }),
     T('Yemek Odası Pencere', '4b4af3ca-e5ce-440a-82b4-28a787f53d7c', 'pencere', 'var(--kirmizi)', { sensor: 'contact' }),
     T('Mutfak Pencere', '5f24da26-9d60-473d-87b5-057bf94929d4', 'pencere', 'var(--kirmizi)', { sensor: 'contact' }),
@@ -169,15 +169,15 @@ const GRUP = {
   ]},
   // Senaryolar (iHost manuel sahneleri; Node-RED /tema/api/sahne/<sid> üzerinden Cast anahtarıyla çalışır)
   sahne: { tek: true, sut: 5, ogeler: [
-    T('Perde\nAç', 'sahne-4', 'perde', 'var(--mor)', { sahne: 4 }),
-    T('Perde\nKapat', 'sahne-7', 'perde', 'var(--mor)', { sahne: 7 }),
+    T('Perde\nAç', 'sahne-4', 'perde', 'var(--mavi)', { sahne: 4 }),
+    T('Perde\nKapat', 'sahne-7', 'perde', 'var(--mavi)', { sahne: 7 }),
     T('Işık\nKapat', 'sahne-1', 'ampul', 'var(--sari)', { sahne: 1 }),
-    T('Kamera\nAç', 'sahne-3', 'kamera', 'var(--mavi)', { sahne: 3, onay: true }),
-    T('Kamera\nKapat', 'sahne-2', 'kamera', 'var(--mavi)', { sahne: 2, onay: true }),
+    T('Kamera\nAç', 'sahne-3', 'kamera', 'var(--kirmizi)', { sahne: 3, onay: true }),
+    T('Kamera\nKapat', 'sahne-2', 'kamera', 'var(--kirmizi)', { sahne: 2, onay: true }),
   ]},
   // 2×2 tek kutu kartları
   alarm: { tek: true, ogeler: [ T('Alarm Kur', '2f11983a-e1fc-464f-872c-5df9aca213a2', 'kalkan', 'var(--kirmizi)', { onay: true }) ]},
-  tablet: { tek: true, ogeler: [ T('Tablet İnterneti', '14977fe1-3775-4a3e-ae01-f14bff15cc61', 'wifi', 'var(--yesil)') ]},
+  tablet: { tek: true, ogeler: [ T('Tablet İnterneti', '14977fe1-3775-4a3e-ae01-f14bff15cc61', 'wifi', 'var(--led)') ]},
   kombi: { tek: true, ogeler: [ T('Kombi', 'ce3580fe-d4b5-413c-af65-773b7978d5aa', 'kombi', 'var(--turuncu)', { sensor: 'detect', evet: 'Yanıyor', hayir: 'Beklemede' }) ]},
   // 6×2 bilgi şeridi (salt okunur)
   bilgi: { tek: true, sut: 3, ogeler: [
@@ -419,7 +419,7 @@ async function logOku() {
     const S_AY = sv('<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>');
     const S_KALKAN = sv('<path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z"/>');
     // renkler kartlardakiyle aynı: ışık/lambader sarı, perde mor, kamera mavi, güvenlik modu kırmızı (Senaryolar ve Güvenlik Modları kartları)
-    const konu = (a) => /LAMBADER/.test(a) ? [S_LAMBADER, 'var(--sari)'] : /PERDE/.test(a) ? [S_PERDE, 'var(--mor)'] : /KMR|KAMERA/.test(a) ? [S_KAMERA, 'var(--mavi)'] : /IŞIK|LAMBA|LED/.test(a) ? [S_AMPUL, 'var(--sari)'] : /UYKU|GECE/.test(a) ? [S_AY, 'var(--kirmizi)'] : /MOD|ALARM|GÜVENLİK|DIŞARI/.test(a) ? [S_KALKAN, 'var(--kirmizi)'] : null;
+    const konu = (a) => /LAMBADER/.test(a) ? [S_LAMBADER, 'var(--sari)'] : /PERDE/.test(a) ? [S_PERDE, 'var(--mavi)'] : /KMR|KAMERA/.test(a) ? [S_KAMERA, 'var(--kirmizi)'] : /IŞIK|LAMBA|LED/.test(a) ? [S_AMPUL, 'var(--sari)'] : /UYKU|GECE/.test(a) ? [S_AY, 'var(--kirmizi)'] : /MOD|ALARM|GÜVENLİK|DIŞARI/.test(a) ? [S_KALKAN, 'var(--kirmizi)'] : null;
     const YB = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg>';
     const h = (j.logs || []).slice(0, 12).map(l => { const ad = l.ad.replace(/^[^A-Za-zÇĞİÖŞÜçğıöşü0-9]+/, '').toLocaleUpperCase('tr-TR').replace(/\bKMR\b/g, 'KAMERA');
       if (l.tip === 'internet') return `<div class="kayit net"><i class="${!l.ok ? 'x' : l.acik ? '' : 'kes'}">${l.ok ? WIFI : CARPI}</i><b>${ad}</b><span>${zaman(l.zaman)}</span></div>`;
