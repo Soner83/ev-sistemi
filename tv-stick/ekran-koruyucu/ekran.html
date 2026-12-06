@@ -150,13 +150,10 @@
                           radial-gradient(ellipse 55% 55% at -5% 105%, rgba(70,170,200,.18), transparent 60%),
                           linear-gradient(to bottom right, #1c1c3a 0%, #2c224e 38%, #4a2856 72%, #623050 100%); color: #f2f2f4; }
   body.koyu .sag { width: 38vw; }
-  body.koyu .gunler { gap: 1.9vw; }
-  /* saat satırı: saat · saniye · Wi-Fi; selam saatin üstünde (isim yok) */
-  body.koyu .saatSatir { display: flex; align-items: flex-start; }
-  body.koyu .saatSatir #wifi { border-left: 0; margin-left: 2.4vw; padding-left: 0; height: auto; margin-top: 2.3vw; gap: .7vw; }
-  body.koyu .saatSatir #wifi svg { width: 2.7vw; height: 2.7vw; }
-  body.koyu .saatSatir #wifi span { font-size: 1.35vw; }
-  body.koyu .selam { font-size: 3.3vw; font-weight: 300; opacity: .95; margin: 0 0 1.2vh; }
+  /* günler eşit genişlikte sütunlar */
+  body.koyu .gunler { flex: 1; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: .4vw; margin-left: 1vw; }
+  /* selam saatin üstünde (isim yok), biraz yukarıda */
+  body.koyu .selam { font-size: 3.3vw; font-weight: 300; opacity: .95; margin: -5vh 0 1.5vh; }
   body.koyu .gun { font-size: .85vw; }
   body.koyu .gun .gi { font-size: 1.6vw; }
   body.koyu .hava { gap: 1.1vw; padding: 1.4vw 1.4vw; }
@@ -237,8 +234,7 @@ geceKontrol(); setInterval(geceKontrol, 60000);
   document.body.classList.add('koyu');
   var tv = document.getElementById('tvad'), alt = document.querySelector('.ust .alt');
   alt.textContent = tv.textContent.replace(/'S[İI]$/, '').replace(/ TV$/, '');
-  var satir = document.getElementById('saat').parentNode; satir.classList.add('saatSatir');
-  satir.appendChild(document.getElementById('wifi'));
+  var satir = document.getElementById('saat').parentNode;
   var selam = document.querySelector('.selam'); selam.textContent = 'Hoş geldiniz';
   satir.parentNode.insertBefore(selam, satir);
   tv.innerHTML = 'SONER&nbsp; <span>AKILLI TV</span>';

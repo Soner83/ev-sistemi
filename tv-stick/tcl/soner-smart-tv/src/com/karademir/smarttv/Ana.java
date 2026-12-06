@@ -104,6 +104,7 @@ public class Ana extends Activity {
     private LinearLayout uygSatir;
     private TextView selam, evOzet, sonYazi, internetYazi, sistemYazi, havaSimge, havaDerece, havaYazi;
     private Nokta internetNokta;
+    private WifiSimge wifiSimge;
     private View disli;
     private final List<View> kontrolKartlari = new ArrayList<>();
     private final Map<String, String> etiketler = new HashMap<>();
@@ -301,6 +302,10 @@ public class Ana extends Activity {
         tarih.setTextColor(SOLUK); tarih.setTextSize(TypedValue.COMPLEX_UNIT_PX, 18 * o);
         tarih.setTypeface(NORMAL); tarih.setIncludeFontPadding(false); tarih.setGravity(Gravity.CENTER_HORIZONTAL);
         ana.addView(tarih, sagdan(SOL + 64 - 150, 116, 300, -2)); // saat yaziyla (~128 px) ayni orta cizgide
+
+        // Saatin solunda Wi-Fi simgesi (2026-12-06)
+        wifiSimge = new WifiSimge(this);
+        ana.addView(wifiSimge, sagdan(SOL + 128 + 20, 60, 46, 46));
 
         LinearLayout sag = new LinearLayout(this);
         sag.setOrientation(LinearLayout.HORIZONTAL);
@@ -773,7 +778,11 @@ public class Ana extends Activity {
             WifiManager w = (WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE);
             WifiInfo wi = w.getConnectionInfo();
             if (w.isWifiEnabled() && wi != null && wi.getRssi() > -127 && wi.getSupplicantState() == android.net.wifi.SupplicantState.COMPLETED)
-                ek = "  " + WIFI[WifiManager.calculateSignalLevel(wi.getRssi(), 5)];
+            {
+                int sv = WifiManager.calculateSignalLevel(wi.getRssi(), 5);
+                ek = "  " + WIFI[sv];
+                wifiSimge.seviye(sv);
+            } else wifiSimge.seviye(-1);
         } catch (Exception e) { }
         int renk = !bagli ? KIRMIZI : dogru ? YESIL : VURGU;
         internetNokta.renk(renk);
@@ -1204,6 +1213,29 @@ public class Ana extends Activity {
         @Override protected void onDraw(Canvas c) {
             p.setColor(renk);
             c.drawCircle(getWidth() / 2f, getHeight() / 2f, getWidth() / 2f, p);
+        }
+    }
+
+    /** Wi-Fi simgesi: 3 yay + nokta; seviye 0-4, -1 = bagli degil (kirmizi). */
+    static class WifiSimge extends View {
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private int seviye = 4;
+        WifiSimge(Context c) { super(c); }
+        void seviye(int s) { if (s != seviye) { seviye = s; invalidate(); } }
+        @Override protected void onDraw(Canvas c) {
+            float k = getWidth() / 24f;
+            c.save(); c.scale(k, k);
+            boolean yok = seviye < 0;
+            int acik = yok ? KIRMIZI : Color.WHITE, sonuk = yok ? KIRMIZI : Color.argb(60, 255, 255, 255);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2.2f); p.setStrokeCap(Paint.Cap.ROUND);
+            for (int i = 0; i < 3; i++) { // ayni merkezli yaylar (nokta merkez)
+                p.setColor(seviye - 1 > i ? acik : sonuk);
+                float r = 5.5f + i * 5f, cx = 12, cy = 20.5f;
+                c.drawArc(new RectF(cx - r, cy - r, cx + r, cy + r), 225, 90, false, p);
+            }
+            p.setStyle(Paint.Style.FILL); p.setColor(acik);
+            c.drawCircle(12, 20.5f, 1.8f, p);
+            c.restore();
         }
     }
 
