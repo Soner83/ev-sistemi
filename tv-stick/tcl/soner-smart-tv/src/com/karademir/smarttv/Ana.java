@@ -309,7 +309,7 @@ public class Ana extends Activity {
 
         // Saatin solunda Wi-Fi simgesi (2026-12-06)
         wifiSimge = new WifiSimge(this);
-        ana.addView(wifiSimge, sagdan(SOL + 128 + 16, 50, 58, 58)); // gorunen yukseklik = saat rakamlari (~62-104)
+        ana.addView(wifiSimge, sagdan(SOL + 128 + 20, 60, 46, 46));
 
         LinearLayout sag = new LinearLayout(this);
         sag.setOrientation(LinearLayout.HORIZONTAL);
