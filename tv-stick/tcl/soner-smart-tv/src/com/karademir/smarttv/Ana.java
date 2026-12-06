@@ -430,12 +430,12 @@ public class Ana extends Activity {
         { "atv", "ATV", "atv.png", "#ffffff", "" },
         { "show", "Show TV", "show.png", "#ffffff", "" },
         { "star", "Star TV", "star.png", "#ffffff", "" },
-        { "kanald", "Kanal D", null, "#ffffff", "#1d3f8f" },
-        { "now", "NOW", null, "#ffffff", "#111111" },
+        { "kanald", "Kanal D", "kanald.png", "#ffffff", "" },
+        { "now", "NOW", "now.png", "#ffffff", "" },
         { "tv8", "TV8", "tv8.png", "#ffffff", "" },
-        { "trthaber", "TRT HABER", null, "#c8102e", "#ffffff" },
+        { "trthaber", "TRT HABER", "trthaber.png", "#ffffff", "" },
         { "haberturk", "Habertürk", "haberturk.png", "#ffffff", "" },
-        { "trtspor", "TRT SPOR", null, "#0d6b3b", "#ffffff" } };
+        { "trtspor", "TRT SPOR", "trtspor.png", "#ffffff", "" } };
 
     private LinearLayout kanalSatir;
 

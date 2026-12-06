@@ -271,3 +271,4 @@ Detaylı notlar ayrıca `C:\Users\soner\.claude\projects\C--Users-soner-Desktop-
 - **2026-12-06** — Ana ekran Wi-Fi simgesi kullanıcı isteğiyle eski boyuna (46 px, y 60) geri alındı.
 - **2026-12-06** — Oturma Odası TV alt ekranları (Akıllı Ev, Kameralar, Senaryolar, Sistem) yeni renkte: düz koyu zemin kalktı, ana ekranın geçişi arkada görünür; kartlar yarı saydam (CAM1/CAM3, seçili CAM_SEC), açık cihaz kartı yarı saydam turuncu. TV'de ekran görüntüleriyle doğrulandı.
 - **2026-12-06** — Oturma Odası TV: bilgilendirme yazıları belirgin (SOLUK 154→208/202/222, COK_SOLUK 94→170/162/190).
+- **2026-12-06** — Oturma Odası TV kanal sırası: Kanal D, NOW, TRT Haber, TRT Spor yazı kartı yerine gerçek logo (Vikipedi/Wikimedia: tr KANALD_HD.png, NOW TV (Turkey) wordmark-red, TRT Haber Eylül 2020, TRT Spor 2022); artık 10 kanalın hepsi kendi logosu ve renkleriyle, beyaz kart. Kanal açma adları aynı. TV'de doğrulandı.
