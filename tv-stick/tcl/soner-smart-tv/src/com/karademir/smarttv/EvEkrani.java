@@ -68,10 +68,10 @@ class EvEkrani extends AltEkran {
 
     // ================================================================ kurulum
     @Override void kur() {
-        setBackgroundColor(Ana.ZEMIN);
+        // zemin: ana ekranin gecisli arka plani (kok'te alttaki ArkaPlan) gorunur - 2026-12-06
         // Sol panel
         FrameLayout yan = new FrameLayout(a);
-        yan.setBackgroundColor(Ana.KAT1);
+        yan.setBackgroundColor(Ana.CAM1);
         addView(yan, a.yer(0, 0, 420, -1));
         TextView geri = a.yazi("‹  GERİ · ANA EKRAN", 17, Ana.COK_SOLUK, Ana.NORMAL);
         geri.setLetterSpacing(0.12f);
@@ -125,7 +125,7 @@ class EvEkrani extends AltEkran {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, a.px(64));
         if (bosluk) lp.leftMargin = a.px(24);
         h.setPadding(a.px(28), 0, a.px(28), 0);
-        h.setBackground(a.kutu(Ana.KAT1, 32, Ana.CIZGI));
+        h.setBackground(a.kutu(Ana.CAM1, 32, Ana.CIZGI));
         l.addView(h, lp);
         return t;
     }
@@ -428,7 +428,7 @@ class EvEkrani extends AltEkran {
     void satirGorunum() {
         for (View v : odaSatirlari) {
             boolean odak = v.isFocused(), secili = v == seciliSatir;
-            v.setBackground(odak ? a.kutu(Color.WHITE, 16, 0) : secili ? a.kutu(Ana.KAT3, 16, 0) : null);
+            v.setBackground(odak ? a.kutu(Color.WHITE, 16, 0) : secili ? a.kutu(Ana.CAM_SEC, 16, 0) : null);
             ((TextView) v.findViewWithTag("ad")).setTextColor(odak ? Color.rgb(17, 17, 17) : secili ? Ana.YAZI : Ana.SOLUK);
             ((TextView) v.findViewWithTag("say")).setTextColor(odak ? Color.rgb(85, 85, 85) : Ana.COK_SOLUK);
         }
@@ -721,13 +721,13 @@ class EvEkrani extends AltEkran {
             boolean yanik = c.acik && c.cevrimici && (kontrol || c.tur.equals("kontak") || c.tur.equals("hareket"));
             int vurgu = c.sensor && !c.tur.equals("kombi") ? (c.tur.equals("kontak") || c.tur.equals("hareket") ? Ana.VURGU : Ana.MAVI) : Ana.VURGU;
             if (yanik && c.sensor) {
-                setBackground(a.kutu(Ana.KAT1, 22, Color.argb(90, Color.red(vurgu), Color.green(vurgu), Color.blue(vurgu))));
+                setBackground(a.kutu(Ana.CAM1, 22, Color.argb(90, Color.red(vurgu), Color.green(vurgu), Color.blue(vurgu))));
             } else if (yanik) {
-                GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[] { Color.rgb(43, 36, 24), Color.rgb(23, 21, 15) });
+                GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[] { Color.argb(80, 255, 159, 46), Color.argb(28, 255, 159, 46) });
                 g.setCornerRadius(22 * a.o());
                 g.setStroke(Math.max(1, a.px(1)), Color.argb(90, 255, 159, 46));
                 setBackground(g);
-            } else setBackground(a.kutu(Ana.KAT1, 22, Ana.CIZGI));
+            } else setBackground(a.kutu(Ana.CAM1, 22, Ana.CIZGI));
             simge.ayarla(c.tur, yanik, vurgu);
             anahtar.setVisibility(kontrol && !c.tur.equals("perde") && !c.tur.equals("kombi") ? VISIBLE : GONE);
             anahtar.durum(c.acik);
@@ -746,7 +746,7 @@ class EvEkrani extends AltEkran {
         void durum(boolean a) { if (a != acik) { acik = a; invalidate(); } }
         @Override protected void onDraw(Canvas c) {
             float w = getWidth(), h = getHeight(), r = h / 2;
-            p.setColor(acik ? Ana.VURGU : Ana.KAT3);
+            p.setColor(acik ? Ana.VURGU : Ana.CAM_SEC);
             c.drawRoundRect(new RectF(0, 0, w, h), r, r, p);
             p.setColor(acik ? Color.WHITE : Color.rgb(119, 119, 119));
             c.drawCircle(acik ? w - r : r, r, r - h * 0.11f, p);
@@ -764,7 +764,7 @@ class EvEkrani extends AltEkran {
         @Override protected void onDraw(Canvas c) {
             float w = getWidth(), cx = w / 2;
             p.setStyle(Paint.Style.FILL);
-            p.setColor(yanik ? vurgu : Ana.KAT3);
+            p.setColor(yanik ? vurgu : Ana.CAM_SEC);
             c.drawCircle(cx, cx, cx, p);
             float k = w * 0.5f / 24f;
             c.save(); c.translate(cx - 12 * k, cx - 12 * k); c.scale(k, k);

@@ -32,7 +32,7 @@ class SahneEkrani extends AltEkran {
     SahneEkrani(Ana a) { super(a); }
 
     @Override void kur() {
-        setBackgroundColor(Ana.ZEMIN);
+        // zemin: ana ekranin gecisli arka plani gorunur - 2026-12-06
         baslik(2, Ana.MOR, "Senaryolar", "TEK TUŞLA EV  ·  GERİ = ana ekran", Ana.SOL);
 
         addView(a.bolum("SENARYOLAR"), a.yer(Ana.SOL, 200, -2, -2));
@@ -70,7 +70,7 @@ class SahneEkrani extends AltEkran {
     FrameLayout kart(int simge, int renk, String ad, String alt) {
         FrameLayout k = new FrameLayout(a);
         k.setFocusable(true);
-        k.setBackground(a.kutu(Ana.KAT1, 22, Ana.CIZGI));
+        k.setBackground(a.kutu(Ana.CAM1, 22, Ana.CIZGI));
         View s;
         if (simge <= 4) { s = new Ana.Simge(a, simge, Color.rgb(17, 17, 17)); s.setBackground(a.kutu(renk, 30, 0)); }
         else { EvEkrani.CihazSimge c = new EvEkrani.CihazSimge(a); c.ayarla(simge == 5 ? "perde" : "isik", true, renk); s = c; }
@@ -149,7 +149,7 @@ class SahneEkrani extends AltEkran {
             TextView d = (TextView) k.findViewWithTag("durum");
             d.setText(acik ? "Açık" : "Kapalı");
             d.setTextColor(acik ? Ana.KIRMIZI : Ana.SOLUK);
-            k.getChildAt(0).setBackground(a.kutu(acik ? Ana.KIRMIZI : Ana.KAT3, 30, 0));
+            k.getChildAt(0).setBackground(a.kutu(acik ? Ana.KIRMIZI : Ana.CAM_SEC, 30, 0));
             ((Ana.Simge) k.getChildAt(0)).renk(acik ? Color.rgb(17, 17, 17) : Color.rgb(170, 170, 170));
             k.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) {

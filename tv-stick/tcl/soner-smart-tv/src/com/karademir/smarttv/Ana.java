@@ -74,7 +74,7 @@ public class Ana extends Activity {
         KIRMIZI = Color.rgb(255, 90, 90), MAVI = Color.rgb(90, 169, 255), MOR = Color.rgb(192, 132, 252);
     static final int CIZGI = Color.argb(28, 255, 255, 255);
     // Ana ekran renkli zeminde yari saydam kutular (2026-12-06)
-    static final int CAM1 = Color.argb(30, 255, 255, 255), CAM3 = Color.argb(34, 255, 255, 255);
+    static final int CAM1 = Color.argb(30, 255, 255, 255), CAM3 = Color.argb(34, 255, 255, 255), CAM_SEC = Color.argb(52, 255, 255, 255);
 
     static final Typeface INCE = Typeface.create("sans-serif-light", Typeface.NORMAL);
     static final Typeface NORMAL = Typeface.create("sans-serif", Typeface.NORMAL);
@@ -1026,7 +1026,7 @@ public class Ana extends Activity {
         kok.addView(ayarEkrani, kok.indexOfChild(geceKatman), new FrameLayout.LayoutParams(-1, -1));
 
         Simge s = new Simge(this, 3, YESIL);
-        s.setBackground(kutu(KAT2, 18, Color.argb(30, 255, 255, 255)));
+        s.setBackground(kutu(CAM3, 18, Color.argb(30, 255, 255, 255)));
         ayarEkrani.addView(s, yer(SOL, 58, 64, 64));
         TextView b = yazi("Hızlı Ayarlar", 30, YAZI, KALIN);
         b.setLetterSpacing(0.08f);
@@ -1076,7 +1076,7 @@ public class Ana extends Activity {
 
         // Sistem paneli
         FrameLayout p = new FrameLayout(this);
-        p.setBackground(kutu(KAT1, 24, CIZGI));
+        p.setBackground(kutu(CAM1, 24, CIZGI));
         ayarEkrani.addView(p, sagdan(SOL, 200, 700, 660));
         TextView sb = bolum("SİSTEM");
         p.addView(sb, yer(40, 40, -2, -2));
@@ -1103,7 +1103,7 @@ public class Ana extends Activity {
     TextView satir(LinearLayout liste, String ad, String deger, int adRenk, final Runnable is) {
         final FrameLayout s = new FrameLayout(this);
         s.setFocusable(true);
-        final GradientDrawable normal = kutu(KAT1, 20, CIZGI), secili = kutu(Color.WHITE, 20, 0);
+        final GradientDrawable normal = kutu(CAM1, 20, CIZGI), secili = kutu(Color.WHITE, 20, 0);
         s.setBackground(normal);
         final TextView a = yazi(ad, 26, adRenk != 0 ? adRenk : YAZI, NORMAL);
         FrameLayout.LayoutParams al = new FrameLayout.LayoutParams(-2, -2);
@@ -1306,7 +1306,7 @@ public class Ana extends Activity {
         void oran(float o) { oran = Math.min(1f, o); invalidate(); }
         @Override protected void onDraw(Canvas c) {
             float w = getWidth(), h = getHeight();
-            p.setColor(KAT3); c.drawRoundRect(new RectF(0, 0, w, h), h / 2, h / 2, p);
+            p.setColor(CAM_SEC); c.drawRoundRect(new RectF(0, 0, w, h), h / 2, h / 2, p);
             p.setColor(renk); c.drawRoundRect(new RectF(0, 0, w * oran, h), h / 2, h / 2, p);
         }
     }

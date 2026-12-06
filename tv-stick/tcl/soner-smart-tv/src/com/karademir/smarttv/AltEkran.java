@@ -51,7 +51,7 @@ abstract class AltEkran extends FrameLayout {
     /** Ust baslik: simge kutusu + baslik + alt yazi + saat. */
     void baslik(int simgeTur, int renk, String baslik, String alt, int sol) {
         Ana.Simge s = new Ana.Simge(a, simgeTur, renk);
-        s.setBackground(a.kutu(Ana.KAT2, 18, Color.argb(30, 255, 255, 255)));
+        s.setBackground(a.kutu(Ana.CAM3, 18, Color.argb(30, 255, 255, 255)));
         addView(s, a.yer(sol, 58, 64, 64));
         TextView b = a.yazi(baslik, 30, Ana.YAZI, Ana.KALIN);
         b.setLetterSpacing(0.06f);

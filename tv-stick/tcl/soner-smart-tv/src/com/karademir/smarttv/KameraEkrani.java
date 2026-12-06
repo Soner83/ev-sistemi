@@ -49,12 +49,12 @@ class KameraEkrani extends AltEkran {
     KameraEkrani(Ana a) { super(a); }
 
     @Override void kur() {
-        setBackgroundColor(Ana.ZEMIN);
+        // zemin: ana ekranin gecisli arka plani gorunur - 2026-12-06
         baslik(1, Ana.MAVI, "Kameralar", "OK = TAM EKRAN  ·  GERİ = ana ekran", Ana.SOL);
         ustBaslik = (TextView) getChildAt(2);
 
         sahne = new FrameLayout(a);
-        sahne.setBackground(a.kutu(Color.rgb(15, 20, 24), 24, Ana.CIZGI));
+        sahne.setBackground(a.kutu(Color.argb(120, 8, 6, 20), 24, Ana.CIZGI));
         sahne.setClipToOutline(true);
         addView(sahne, a.yer(Ana.SOL, 176, 1180, 664));
         durum = a.yazi("", 28, Ana.SOLUK, Ana.NORMAL);
@@ -97,7 +97,7 @@ class KameraEkrani extends AltEkran {
         final FrameLayout s = new FrameLayout(a);
         s.setFocusable(true);
         View kucuk = new View(a);
-        kucuk.setBackground(a.kutu(Color.rgb(31, 40, 46), 12, 0));
+        kucuk.setBackground(a.kutu(Ana.CAM3, 12, 0));
         FrameLayout.LayoutParams kl = a.yer(24, 0, 120, 72);
         kl.gravity = Gravity.CENTER_VERTICAL | Gravity.LEFT; kl.topMargin = 0;
         s.addView(kucuk, kl);
@@ -125,7 +125,7 @@ class KameraEkrani extends AltEkran {
         for (int i = 0; i < KAM.length; i++) {
             View s = satir[i];
             boolean odak = s.isFocused(), sec = i == secili;
-            s.setBackground(odak ? a.kutu(Color.WHITE, 20, 0) : sec ? a.kutu(Ana.KAT3, 20, 0) : a.kutu(Ana.KAT1, 20, Ana.CIZGI));
+            s.setBackground(odak ? a.kutu(Color.WHITE, 20, 0) : sec ? a.kutu(Ana.CAM_SEC, 20, 0) : a.kutu(Ana.CAM1, 20, Ana.CIZGI));
             ((TextView) s.findViewWithTag("ad")).setTextColor(odak ? Color.rgb(17, 17, 17) : Ana.YAZI);
             TextView d = (TextView) s.findViewWithTag("durum");
             String t; int r;
@@ -345,7 +345,7 @@ class KameraEkrani extends AltEkran {
         tamEkran = false;
         satir[secili].requestFocus();
         sahne.setLayoutParams(a.yer(Ana.SOL, 176, 1180, 664));
-        sahne.setBackground(a.kutu(Color.rgb(15, 20, 24), 24, Ana.CIZGI));
+        sahne.setBackground(a.kutu(Color.argb(120, 8, 6, 20), 24, Ana.CIZGI));
         sahne.setFocusable(false);
         satir[secili].requestFocus();
     }
