@@ -380,20 +380,20 @@ public class Ana extends Activity {
             { "Akıllı Ev", "Işıklar · prizler · sensörler" },
             { "Kameralar", "Canlı görüntü" },
             { "Senaryolar", "Tek tuşla" },
-            { "Hızlı Ayarlar", "Uyku · Gece görünümü" },
-            { "Sistem", "RAM · Ağ · Sürüm" },
+            { "Sistem", "Ayarlar · RAM · Ağ" },
             { "Dış Kamera", "Kapı · canlı görüntü" } };
-        int[] renk = { VURGU, MAVI, MOR, YESIL, Color.rgb(220, 220, 220), KIRMIZI };
-        int[] tur = { 0, 1, 2, 3, 4, 1 };
-        int en = (1920 - 2 * SOL - 5 * 28) / 6;
-        for (int i = 0; i < 6; i++) {
+        // Hizli Ayarlar karti kaldirildi (Sistem ayni ekrani aciyor) - 2026-12-06
+        int[] renk = { VURGU, MAVI, MOR, Color.rgb(220, 220, 220), KIRMIZI };
+        int[] tur = { 0, 1, 2, 4, 1 };
+        int en = (1920 - 2 * SOL - 4 * 28) / 5;
+        for (int i = 0; i < 5; i++) {
             final int no = i;
-            View k = i == 5 ? disKartKur() : kontrolKart(tur[i], renk[i], kartlar[i][0], kartlar[i][1]);
+            View k = i == 4 ? disKartKur() : kontrolKart(tur[i], renk[i], kartlar[i][0], kartlar[i][1]);
             k.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) {
                     if (no == 0) { if (ev == null) ev = new EvEkrani(Ana.this); altAc(ev); }
                     else if (no == 1) { if (kamera == null) kamera = new KameraEkrani(Ana.this); altAc(kamera); }
-                    else if (no == 5) { if (kamera == null) kamera = new KameraEkrani(Ana.this); kamera.dogrudanDis = true; altAc(kamera); }
+                    else if (no == 4) { if (kamera == null) kamera = new KameraEkrani(Ana.this); kamera.dogrudanDis = true; altAc(kamera); }
                     else if (no == 2) { if (sahne == null) sahne = new SahneEkrani(Ana.this); altAc(sahne); }
                     else ayarAc();
                 }
@@ -620,19 +620,9 @@ public class Ana extends Activity {
             @Override public void getOutline(View v, Outline ol) { ol.setRoundRect(0, 0, v.getWidth(), v.getHeight(), kose); }
         });
         k.setBackground(kutu(Color.rgb(12, 12, 16), 22, CIZGI));
-        // alt kisimda koyu gecis + yazi
-        View golge = new View(this);
-        golge.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,
-            new int[] { Color.argb(190, 0, 0, 0), Color.TRANSPARENT }));
-        FrameLayout.LayoutParams gl = new FrameLayout.LayoutParams(-1, px(80)); gl.gravity = Gravity.BOTTOM;
-        k.addView(golge, gl);
-        TextView ad = yazi("Dış Kamera", 22, YAZI, ORTA);
-        FrameLayout.LayoutParams al = new FrameLayout.LayoutParams(-2, -2); al.gravity = Gravity.BOTTOM | Gravity.LEFT;
-        al.leftMargin = px(18); al.bottomMargin = px(14);
-        k.addView(ad, al);
-        TextView canli = yazi("● CANLI", 14, Color.WHITE, KALIN);
-        canli.setPadding(px(10), px(4), px(10), px(4));
-        canli.setBackground(kutu(Color.argb(200, 220, 40, 40), 8, 0));
+        TextView canli = yazi("● CANLI", 11, Color.WHITE, KALIN);
+        canli.setPadding(px(7), px(3), px(7), px(3));
+        canli.setBackground(kutu(Color.argb(200, 220, 40, 40), 6, 0));
         FrameLayout.LayoutParams cl = new FrameLayout.LayoutParams(-2, -2); cl.gravity = Gravity.TOP | Gravity.RIGHT;
         cl.rightMargin = px(12); cl.topMargin = px(12);
         k.addView(canli, cl);
@@ -650,7 +640,12 @@ public class Ana extends Activity {
         ws.setJavaScriptEnabled(true);
         ws.setMediaPlaybackRequiresUserGesture(false);
         disWeb.setWebChromeClient(new android.webkit.WebChromeClient());
-        disWeb.setWebViewClient(new android.webkit.WebViewClient());
+        disWeb.setWebViewClient(new android.webkit.WebViewClient() {
+            @Override public void onPageFinished(android.webkit.WebView v, String u) {
+                // kamera sayfasinin kendi 'Kapi' yazisini gizle (kartta yazi istenmiyor)
+                v.evaluateJavascript("var s=document.createElement('style');s.textContent='#d{display:none!important}';document.head.appendChild(s)", null);
+            }
+        });
         disKart.addView(disWeb, 0, new FrameLayout.LayoutParams(-1, -1));
         disWeb.loadUrl("http://192.168.1.112:1880/kapi?src=kapi");
     }
