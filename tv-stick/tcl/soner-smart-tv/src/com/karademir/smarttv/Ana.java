@@ -72,7 +72,9 @@ public class Ana extends Activity {
         KAT3 = Color.rgb(38, 38, 44), YAZI = Color.rgb(242, 242, 244), SOLUK = Color.rgb(154, 154, 163),
         COK_SOLUK = Color.rgb(94, 94, 102), VURGU = Color.rgb(255, 159, 46), YESIL = Color.rgb(52, 211, 153),
         KIRMIZI = Color.rgb(255, 90, 90), MAVI = Color.rgb(90, 169, 255), MOR = Color.rgb(192, 132, 252);
-    static final int CIZGI = Color.argb(20, 255, 255, 255);
+    static final int CIZGI = Color.argb(28, 255, 255, 255);
+    // Ana ekran renkli zeminde yari saydam kutular (2026-12-06)
+    static final int CAM1 = Color.argb(30, 255, 255, 255), CAM3 = Color.argb(34, 255, 255, 255);
 
     static final Typeface INCE = Typeface.create("sans-serif-light", Typeface.NORMAL);
     static final Typeface NORMAL = Typeface.create("sans-serif", Typeface.NORMAL);
@@ -278,9 +280,9 @@ public class Ana extends Activity {
         // Logo
         ana.addView(new Logo(this), yer(SOL, 58, 64, 64));
         TextView ad = yazi("", 30, YAZI, KALIN);
-        android.text.SpannableStringBuilder sb = new android.text.SpannableStringBuilder("SONER  SMART TV");
-        sb.setSpan(new android.text.style.ForegroundColorSpan(SOLUK), 7, 15, 0);
-        sb.setSpan(new android.text.style.StyleSpan(Typeface.NORMAL), 7, 15, 0);
+        android.text.SpannableStringBuilder sb = new android.text.SpannableStringBuilder("SONER  AKILLI TV");
+        sb.setSpan(new android.text.style.ForegroundColorSpan(SOLUK), 7, 16, 0);
+        sb.setSpan(new android.text.style.StyleSpan(Typeface.NORMAL), 7, 16, 0);
         ad.setText(sb);
         ad.setLetterSpacing(0.2f);
         ana.addView(ad, yer(SOL + 84, 64, -2, -2));
@@ -297,8 +299,8 @@ public class Ana extends Activity {
         TextClock tarih = new TextClock(this);
         tarih.setFormat24Hour("EEEE, d MMMM"); tarih.setFormat12Hour("EEEE, d MMMM");
         tarih.setTextColor(SOLUK); tarih.setTextSize(TypedValue.COMPLEX_UNIT_PX, 18 * o);
-        tarih.setTypeface(NORMAL); tarih.setIncludeFontPadding(false); tarih.setGravity(Gravity.RIGHT);
-        ana.addView(tarih, sagdan(SOL, 116, 300, -2));
+        tarih.setTypeface(NORMAL); tarih.setIncludeFontPadding(false); tarih.setGravity(Gravity.CENTER_HORIZONTAL);
+        ana.addView(tarih, sagdan(SOL + 64 - 150, 116, 300, -2)); // saat yaziyla (~128 px) ayni orta cizgide
 
         LinearLayout sag = new LinearLayout(this);
         sag.setOrientation(LinearLayout.HORIZONTAL);
@@ -416,7 +418,7 @@ public class Ana extends Activity {
         { "atv", "ATV", "atv.png", "#ffffff", "" },
         { "show", "Show TV", "show.png", "#ffffff", "" },
         { "star", "Star TV", "star.png", "#ffffff", "" },
-        { "kanald", "kanal D", null, "#ffffff", "#1d3f8f" },
+        { "kanald", "Kanal D", null, "#ffffff", "#1d3f8f" },
         { "now", "NOW", null, "#ffffff", "#111111" },
         { "tv8", "TV8", "tv8.png", "#ffffff", "" },
         { "trthaber", "TRT HABER", null, "#c8102e", "#ffffff" },
@@ -587,19 +589,19 @@ public class Ana extends Activity {
         l.setOrientation(LinearLayout.HORIZONTAL);
         l.setGravity(Gravity.CENTER_VERTICAL);
         l.setPadding(px(22), 0, px(22), 0);
-        l.setBackground(kutu(KAT1, 26, CIZGI));
+        l.setBackground(kutu(CAM1, 26, CIZGI));
         return l;
     }
 
     View kontrolKart(int tur, int renk, String baslik, String alt) {
         FrameLayout k = new FrameLayout(this);
         k.setFocusable(true);
-        k.setBackground(kutu(KAT1, 22, CIZGI));
+        k.setBackground(kutu(CAM1, 22, CIZGI));
         Simge s = new Simge(this, tur, renk);
-        s.setBackground(kutu(KAT3, 16, 0));
-        k.addView(s, yer(28, 22, 56, 56));
-        k.addView(yazi(baslik, 27, YAZI, ORTA), yer(28, 92, -2, -2));
-        k.addView(yazi(alt, 18, SOLUK, NORMAL), yer(28, 128, -2, -2));
+        s.setBackground(kutu(CAM3, 18, 0));
+        k.addView(s, yer(28, 18, 70, 70));
+        k.addView(yazi(baslik, 27, YAZI, ORTA), yer(28, 100, -2, -2));
+        k.addView(yazi(alt, 18, SOLUK, NORMAL), yer(28, 134, -2, -2));
         odakCerceve(k, 22, 1.05f);
         return k;
     }
@@ -962,7 +964,7 @@ public class Ana extends Activity {
         TextView b = yazi("Hızlı Ayarlar", 30, YAZI, KALIN);
         b.setLetterSpacing(0.08f);
         ayarEkrani.addView(b, yer(SOL + 84, 64, -2, -2));
-        TextView v = yazi("SONER SMART TV " + surum() + "  ·  GERİ = ana ekran", 15, COK_SOLUK, NORMAL);
+        TextView v = yazi("SONER AKILLI TV " + surum() + "  ·  GERİ = ana ekran", 15, COK_SOLUK, NORMAL);
         v.setLetterSpacing(0.15f);
         ayarEkrani.addView(v, yer(SOL + 85, 104, -2, -2));
         TextClock saat = new TextClock(this);
@@ -1092,7 +1094,7 @@ public class Ana extends Activity {
             "Android TV " + android.os.Build.VERSION.RELEASE + "  ·  " + android.os.Build.MODEL
             + "\nIP " + ip
             + "\nAçık kalma: " + (acik / 60) + " sa " + (acik % 60) + " dk"
-            + "\nSONER SMART TV " + surum());
+            + "\nSONER AKILLI TV " + surum());
     }
 
     void ekranKoruyucu() {
@@ -1115,19 +1117,22 @@ public class Ana extends Activity {
     }
 
     // ================================================================== cizimler
-    /** Koyu zemin + sag ustte cok hafif sicak isik, sol altta hafif mavi. Bir kez cizilir. */
+    /** Tatli gecisli zemin: sol ustte gece mavisi -> morumsu -> sag altta gul kurusu; hafif isiltilar. Bir kez cizilir. */
     static class ArkaPlan extends View {
         private Bitmap resim;
         ArkaPlan(Context c) { super(c); }
         @Override protected void onSizeChanged(int w, int h, int ew, int eh) {
             if (w <= 0 || h <= 0) return;
-            resim = Bitmap.createBitmap(w, h, Bitmap.Config.RGB_565);
+            resim = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
             Canvas c = new Canvas(resim);
-            c.drawColor(ZEMIN);
             Paint p = new Paint(Paint.DITHER_FLAG);
-            p.setShader(new RadialGradient(w * 0.85f, -h * 0.1f, w * 0.6f, Color.argb(20, 255, 159, 46), Color.TRANSPARENT, Shader.TileMode.CLAMP));
+            p.setShader(new android.graphics.LinearGradient(0, 0, w, h,
+                new int[] { Color.rgb(24, 28, 58), Color.rgb(44, 34, 78), Color.rgb(74, 40, 86), Color.rgb(98, 48, 80) },
+                new float[] { 0f, 0.38f, 0.72f, 1f }, Shader.TileMode.CLAMP));
             c.drawRect(0, 0, w, h, p);
-            p.setShader(new RadialGradient(-w * 0.1f, h * 1.1f, w * 0.45f, Color.argb(14, 90, 169, 255), Color.TRANSPARENT, Shader.TileMode.CLAMP));
+            p.setShader(new RadialGradient(w * 0.88f, -h * 0.1f, w * 0.55f, Color.argb(40, 255, 170, 120), Color.TRANSPARENT, Shader.TileMode.CLAMP));
+            c.drawRect(0, 0, w, h, p);
+            p.setShader(new RadialGradient(-w * 0.05f, h * 1.05f, w * 0.5f, Color.argb(46, 70, 170, 200), Color.TRANSPARENT, Shader.TileMode.CLAMP));
             c.drawRect(0, 0, w, h, p);
         }
         @Override protected void onDraw(Canvas c) { if (resim != null) c.drawBitmap(resim, 0, 0, null); }
@@ -1173,7 +1178,7 @@ public class Ana extends Activity {
             float w = getWidth(), cx = w / 2, s = w / 52f;
             boolean f = isFocused();
             p.setStyle(Paint.Style.FILL);
-            p.setColor(f ? Color.WHITE : KAT1);
+            p.setColor(f ? Color.WHITE : CAM1);
             c.drawCircle(cx, cx, cx - s, p);
             if (!f) { p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(s); p.setColor(CIZGI); c.drawCircle(cx, cx, cx - s, p); }
             int r = f ? Color.rgb(17, 17, 17) : Color.rgb(210, 210, 214);
@@ -1222,7 +1227,7 @@ public class Ana extends Activity {
         Simge(Context c, int tur, int renk) { super(c); this.tur = tur; this.renk = renk; }
         void renk(int r) { if (r != renk) { renk = r; invalidate(); } }
         @Override protected void onDraw(Canvas c) {
-            float w = getWidth(), k = w * 0.54f / 24f, ox = (w - 24 * k) / 2, oy = (getHeight() - 24 * k) / 2;
+            float w = getWidth(), k = w * 0.62f / 24f, ox = (w - 24 * k) / 2, oy = (getHeight() - 24 * k) / 2;
             c.save(); c.translate(ox, oy); c.scale(k, k);
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2f); p.setStrokeCap(Paint.Cap.ROUND);
             p.setStrokeJoin(Paint.Join.ROUND); p.setColor(renk);

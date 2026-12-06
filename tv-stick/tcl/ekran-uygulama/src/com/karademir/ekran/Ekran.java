@@ -22,7 +22,7 @@ public class Ekran extends DreamService {
     // tema=koyu: SONER SMART TV ile ayni tema (2026-11-28)
     private static final String ADRES = "http://192.168.1.112:1880/tv/ekran?ad=OTURMA%20ODASI%20TV%27S%C4%B0&tema=koyu";
     private static final String YEDEK =
-        "<html><body style='margin:0;background:#06102a;color:#fff;font-family:sans-serif;"
+        "<html><body style='margin:0;background:linear-gradient(to bottom right,#1c1c3a,#4a2856,#623050);color:#fff;font-family:sans-serif;"
         + "display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh'>"
         + "<div id=s style='font-size:14vw;font-weight:200'></div>"
         + "<div style='font-size:2vw;opacity:.6'>Hos geldiniz, SONER KARADEMIR</div>"
@@ -63,14 +63,30 @@ public class Ekran extends DreamService {
         setFullscreen(true);
         setScreenBright(true);
 
+        // Mavi ekran olmasin (2026-12-06): once sayfanin zeminiyle ayni gecis aninda gorunur,
+        // WebView sayfa cizilene kadar saydam/gizli kalir, sonra yumusakca belirir.
+        android.widget.FrameLayout kok = new android.widget.FrameLayout(this);
+        android.graphics.drawable.GradientDrawable zemin = new android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+            new int[] { Color.rgb(28, 28, 58), Color.rgb(44, 34, 78), Color.rgb(74, 40, 86), Color.rgb(98, 48, 80) });
+        kok.setBackground(zemin);
         web = new WebView(this);
-        web.setBackgroundColor(Color.rgb(6, 16, 42));
+        web.setBackgroundColor(Color.TRANSPARENT);
+        web.setAlpha(0f);
         WebSettings ayar = web.getSettings();
         ayar.setJavaScriptEnabled(true);
         ayar.setDomStorageEnabled(true);
         ayar.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
         web.addJavascriptInterface(new TvArayuz(), "TV");
         web.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView v, String url) {
+                // ilk boyama icin kisa pay, sonra belir
+                v.postDelayed(new Runnable() { @Override public void run() {
+                    if (web != null) web.animate().alpha(1f).setDuration(250).start();
+                } }, 120);
+            }
+
             @Override
             public void onReceivedError(WebView v, WebResourceRequest istek, WebResourceError hata) {
                 if (istek.isForMainFrame() && !hataVar) {
@@ -81,7 +97,8 @@ public class Ekran extends DreamService {
                 }
             }
         });
-        setContentView(web);
+        kok.addView(web, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        setContentView(kok);
         web.loadUrl(ADRES);
     }
 
