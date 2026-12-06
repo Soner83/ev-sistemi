@@ -305,7 +305,7 @@ public class Ana extends Activity {
 
         // Saatin solunda Wi-Fi simgesi (2026-12-06)
         wifiSimge = new WifiSimge(this);
-        ana.addView(wifiSimge, sagdan(SOL + 128 + 20, 60, 46, 46));
+        ana.addView(wifiSimge, sagdan(SOL + 128 + 16, 50, 58, 58)); // gorunen yukseklik = saat rakamlari (~62-104)
 
         LinearLayout sag = new LinearLayout(this);
         sag.setOrientation(LinearLayout.HORIZONTAL);
@@ -377,16 +377,19 @@ public class Ana extends Activity {
             { "Kameralar", "Canlı görüntü" },
             { "Senaryolar", "Tek tuşla" },
             { "Hızlı Ayarlar", "Uyku · Gece görünümü" },
-            { "Sistem", "RAM · Ağ · Sürüm" } };
-        int[] renk = { VURGU, MAVI, MOR, YESIL, Color.rgb(220, 220, 220) };
-        int en = (1920 - 2 * SOL - 4 * 28) / 5;
-        for (int i = 0; i < 5; i++) {
+            { "Sistem", "RAM · Ağ · Sürüm" },
+            { "Dış Kamera", "Kapı · canlı görüntü" } };
+        int[] renk = { VURGU, MAVI, MOR, YESIL, Color.rgb(220, 220, 220), KIRMIZI };
+        int[] tur = { 0, 1, 2, 3, 4, 1 };
+        int en = (1920 - 2 * SOL - 5 * 28) / 6;
+        for (int i = 0; i < 6; i++) {
             final int no = i;
-            View k = kontrolKart(i, renk[i], kartlar[i][0], kartlar[i][1]);
+            View k = kontrolKart(tur[i], renk[i], kartlar[i][0], kartlar[i][1]);
             k.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) {
                     if (no == 0) { if (ev == null) ev = new EvEkrani(Ana.this); altAc(ev); }
                     else if (no == 1) { if (kamera == null) kamera = new KameraEkrani(Ana.this); altAc(kamera); }
+                    else if (no == 5) { if (kamera == null) kamera = new KameraEkrani(Ana.this); kamera.dogrudanDis = true; altAc(kamera); }
                     else if (no == 2) { if (sahne == null) sahne = new SahneEkrani(Ana.this); altAc(sahne); }
                     else ayarAc();
                 }

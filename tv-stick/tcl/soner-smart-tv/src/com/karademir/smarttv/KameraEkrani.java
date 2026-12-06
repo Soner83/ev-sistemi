@@ -140,11 +140,16 @@ class KameraEkrani extends AltEkran {
         ustBaslik.setText((sayi + " AÇIK  ·  " + kapali + " KAPALI  ·  OK = TAM EKRAN").toUpperCase(EvEkrani.TR));
     }
 
+    /** Kontrol merkezindeki "Dis Kamera" kartindan: kapi kamerasi dogrudan tam ekran; GERI ana ekrana doner. */
+    boolean dogrudanDis = false;
+
     @Override void basla() {
+        if (dogrudanDis) secili = 0;
         satirlariCiz();
         satir[secili].requestFocus();
         h.post(prizDongu);
         oynat(secili);
+        if (dogrudanDis) tamEkranAc();
     }
 
     @Override void duraklat() {
@@ -157,6 +162,7 @@ class KameraEkrani extends AltEkran {
         durdur();
         webYokEt();
         if (tamEkran) tamEkranKapat();
+        dogrudanDis = false;
         super.kapat();
     }
 
@@ -345,8 +351,8 @@ class KameraEkrani extends AltEkran {
     }
 
     @Override boolean geri() {
-        if (tamEkran) { tamEkranKapat(); return true; }
-        return false;
+        if (tamEkran && !dogrudanDis) { tamEkranKapat(); return true; }
+        return false; // dogrudan acildiysa GERI = ana ekran
     }
 
     /** Tam ekranda yukari/asagi kamera degistirir. */
