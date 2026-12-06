@@ -155,12 +155,14 @@ public class Ana extends Activity {
         long gecen = System.currentTimeMillis() - havaZaman;
         h.postDelayed(havaDongu, gecen > 15 * 60000 ? 0 : 15 * 60000 - gecen);
         if (acikAlt != null) acikAlt.basla();
+        disCanliBaslat();
     }
 
     @Override protected void onPause() {
         onde = false;
         h.removeCallbacksAndMessages(null);
         if (acikAlt != null) acikAlt.duraklat();
+        disCanliDurdur();
         super.onPause();
     }
 
@@ -208,6 +210,7 @@ public class Ana extends Activity {
 
     void altAc(AltEkran e) {
         altOncesi = getCurrentFocus();
+        disCanliDurdur();
         if (e.getParent() == null) kok.addView(e, kok.indexOfChild(geceKatman), new FrameLayout.LayoutParams(-1, -1));
         ana.setVisibility(View.GONE);
         acikAlt = e;
@@ -222,6 +225,7 @@ public class Ana extends Activity {
         if (altOncesi != null) altOncesi.requestFocus();
         h.removeCallbacks(evDongu);
         h.post(evDongu); // ana ekrandaki ev ozetini hemen tazele
+        disCanliBaslat();
     }
 
     // ------------------------------------------------------------------ yardimcilar
@@ -384,7 +388,7 @@ public class Ana extends Activity {
         int en = (1920 - 2 * SOL - 5 * 28) / 6;
         for (int i = 0; i < 6; i++) {
             final int no = i;
-            View k = kontrolKart(tur[i], renk[i], kartlar[i][0], kartlar[i][1]);
+            View k = i == 5 ? disKartKur() : kontrolKart(tur[i], renk[i], kartlar[i][0], kartlar[i][1]);
             k.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) {
                     if (no == 0) { if (ev == null) ev = new EvEkrani(Ana.this); altAc(ev); }
@@ -599,6 +603,62 @@ public class Ana extends Activity {
         l.setPadding(px(22), 0, px(22), 0);
         l.setBackground(kutu(CAM1, 26, CIZGI));
         return l;
+    }
+
+    // ------------------------------------------------------------------ Dis Kamera karti (canli)
+    // Kart icinde kapi kamerasi surekli canli (Node-RED /kapi sayfasi, WebRTC; iHost yalniz aktarir).
+    // Yalniz ana ekran gorunurken calisir; alt ekran, baska uygulama ya da ekran koruyucuda kapanir.
+    private FrameLayout disKart;
+    private android.webkit.WebView disWeb;
+
+    View disKartKur() {
+        final FrameLayout k = new FrameLayout(this);
+        k.setFocusable(true);
+        final float kose = 22 * o;
+        k.setClipToOutline(true);
+        k.setOutlineProvider(new ViewOutlineProvider() {
+            @Override public void getOutline(View v, Outline ol) { ol.setRoundRect(0, 0, v.getWidth(), v.getHeight(), kose); }
+        });
+        k.setBackground(kutu(Color.rgb(12, 12, 16), 22, CIZGI));
+        // alt kisimda koyu gecis + yazi
+        View golge = new View(this);
+        golge.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,
+            new int[] { Color.argb(190, 0, 0, 0), Color.TRANSPARENT }));
+        FrameLayout.LayoutParams gl = new FrameLayout.LayoutParams(-1, px(80)); gl.gravity = Gravity.BOTTOM;
+        k.addView(golge, gl);
+        TextView ad = yazi("Dış Kamera", 22, YAZI, ORTA);
+        FrameLayout.LayoutParams al = new FrameLayout.LayoutParams(-2, -2); al.gravity = Gravity.BOTTOM | Gravity.LEFT;
+        al.leftMargin = px(18); al.bottomMargin = px(14);
+        k.addView(ad, al);
+        TextView canli = yazi("● CANLI", 14, Color.WHITE, KALIN);
+        canli.setPadding(px(10), px(4), px(10), px(4));
+        canli.setBackground(kutu(Color.argb(200, 220, 40, 40), 8, 0));
+        FrameLayout.LayoutParams cl = new FrameLayout.LayoutParams(-2, -2); cl.gravity = Gravity.TOP | Gravity.RIGHT;
+        cl.rightMargin = px(12); cl.topMargin = px(12);
+        k.addView(canli, cl);
+        odakCerceve(k, 22, 1.05f);
+        disKart = k;
+        return k;
+    }
+
+    void disCanliBaslat() {
+        if (!onde || acikAlt != null || disKart == null || disWeb != null) return;
+        disWeb = new android.webkit.WebView(this);
+        disWeb.setFocusable(false);
+        disWeb.setBackgroundColor(Color.BLACK);
+        android.webkit.WebSettings ws = disWeb.getSettings();
+        ws.setJavaScriptEnabled(true);
+        ws.setMediaPlaybackRequiresUserGesture(false);
+        disWeb.setWebChromeClient(new android.webkit.WebChromeClient());
+        disWeb.setWebViewClient(new android.webkit.WebViewClient());
+        disKart.addView(disWeb, 0, new FrameLayout.LayoutParams(-1, -1));
+        disWeb.loadUrl("http://192.168.1.112:1880/kapi?src=kapi");
+    }
+
+    void disCanliDurdur() {
+        if (disWeb == null) return;
+        try { disKart.removeView(disWeb); disWeb.loadUrl("about:blank"); disWeb.destroy(); } catch (Exception e) { }
+        disWeb = null;
     }
 
     View kontrolKart(int tur, int renk, String baslik, String alt) {
