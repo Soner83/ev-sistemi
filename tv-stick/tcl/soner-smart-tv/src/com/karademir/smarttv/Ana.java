@@ -1145,11 +1145,13 @@ public class Ana extends Activity {
         @Override protected void onDraw(Canvas c) {
             float w = getWidth(), s = w / 64f;
             p.setStyle(Paint.Style.FILL);
-            p.setColor(Color.rgb(32, 32, 37));
+            // 2026-12-06: zeminle uyumlu mor -> gul gecisli kutu
+            p.setShader(new android.graphics.LinearGradient(0, 0, w, w, Color.rgb(91, 60, 143), Color.rgb(165, 77, 124), Shader.TileMode.CLAMP));
             c.drawRoundRect(new RectF(0, 0, w, w), 18 * s, 18 * s, p);
+            p.setShader(null);
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(1 * s);
-            p.setColor(Color.argb(30, 255, 255, 255));
+            p.setColor(Color.argb(46, 255, 255, 255));
             c.drawRoundRect(new RectF(0.5f * s, 0.5f * s, w - 0.5f * s, w - 0.5f * s), 18 * s, 18 * s, p);
             // TV (36'lik cizim, 14 bosluk)
             float k = s * 36f / 36f, ox = 14 * s, oy = 14 * s;
@@ -1165,7 +1167,7 @@ public class Ana extends Activity {
             sp.rCubicTo(0, 3.4f * k, 7.4f * k, 1.7f * k, 7.4f * k, 5.2f * k);
             sp.rCubicTo(0, 1.6f * k, -1.5f * k, 2.7f * k, -3.7f * k, 2.7f * k);
             sp.rCubicTo(-1.6f * k, 0, -3 * k, -0.6f * k, -3.9f * k, -1.6f * k);
-            p.setColor(VURGU);
+            p.setColor(Color.rgb(255, 202, 166)); // seftali
             c.drawPath(sp, p);
         }
     }
