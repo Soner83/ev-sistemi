@@ -69,8 +69,8 @@ public class Ana extends Activity {
 
     // ------------------------------------------------------------------ renkler
     static final int ZEMIN = Color.rgb(11, 11, 13), KAT1 = Color.rgb(20, 20, 23), KAT2 = Color.rgb(28, 28, 33),
-        KAT3 = Color.rgb(38, 38, 44), YAZI = Color.rgb(242, 242, 244), SOLUK = Color.rgb(154, 154, 163),
-        COK_SOLUK = Color.rgb(94, 94, 102), VURGU = Color.rgb(255, 159, 46), YESIL = Color.rgb(52, 211, 153),
+        KAT3 = Color.rgb(38, 38, 44), YAZI = Color.rgb(242, 242, 244), SOLUK = Color.rgb(208, 202, 222),
+        COK_SOLUK = Color.rgb(170, 162, 190), VURGU = Color.rgb(255, 159, 46), YESIL = Color.rgb(52, 211, 153),
         KIRMIZI = Color.rgb(255, 90, 90), MAVI = Color.rgb(90, 169, 255), MOR = Color.rgb(192, 132, 252);
     static final int CIZGI = Color.argb(28, 255, 255, 255);
     // Ana ekran renkli zeminde yari saydam kutular (2026-12-06)
