@@ -475,12 +475,12 @@ if (document.body.classList.contains('koyu')) {
   var sagK = document.querySelector('.sag'), siraK = document.querySelector('.sira'), havaK = el('hava');
   sagK.insertBefore(el('kamera'), sagK.querySelector('.takvim'));
   siraK.innerHTML = ''; siraK.appendChild(havaK);
-  el('kamera').innerHTML = '<iframe src="/kapi?src=kapi" allow="autoplay"></iframe><canvas width="640" height="360"></canvas>';
-  // TCL ekran koruyucu penceresinde video siyah kalıyor: kareler tuvale çizilir (saniyede 10)
+  el('kamera').innerHTML = '<iframe src="/kapi?src=kapi" allow="autoplay"></iframe><canvas width="480" height="270"></canvas>';
+  // TCL ekran koruyucu penceresinde video siyah kalıyor: kareler tuvale çizilir (saniyede 4; 10 kare TV işlemcisini yoruyordu)
   var kif = el('kamera').firstChild, ktv = el('kamera').lastChild, kcz = ktv.getContext('2d');
   setInterval(function () {
-    try { var kv = kif.contentDocument.getElementById('v'); if (kv && kv.videoWidth) kcz.drawImage(kv, 0, 0, 640, 360); } catch (e) {}
-  }, 100);
+    try { var kv = kif.contentDocument.getElementById('v'); if (kv && kv.videoWidth) kcz.drawImage(kv, 0, 0, 480, 270); } catch (e) {}
+  }, 250);
 }
 havaCiz(oku('hava'));
 wifiGuncelle();
