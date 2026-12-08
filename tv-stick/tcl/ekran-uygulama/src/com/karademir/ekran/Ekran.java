@@ -75,6 +75,7 @@ public class Ekran extends DreamService {
         web.setAlpha(0f);
         WebSettings ayar = web.getSettings();
         ayar.setJavaScriptEnabled(true);
+        ayar.setMediaPlaybackRequiresUserGesture(false); // kapi kamerasi kendiliginden oynasin
         ayar.setDomStorageEnabled(true);
         ayar.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
         web.addJavascriptInterface(new TvArayuz(), "TV");

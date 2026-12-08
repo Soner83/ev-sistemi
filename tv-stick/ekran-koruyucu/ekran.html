@@ -149,7 +149,19 @@
   body.koyu { background: radial-gradient(ellipse 60% 55% at 92% -10%, rgba(255,170,120,.16), transparent 60%),
                           radial-gradient(ellipse 55% 55% at -5% 105%, rgba(70,170,200,.18), transparent 60%),
                           linear-gradient(to bottom right, #1c1c3a 0%, #2c224e 38%, #4a2856 72%, #623050 100%); color: #f2f2f4; }
-  body.koyu .sag { width: 38vw; }
+  /* Tabletteki düzen (2026-12-09): sağda kapı kamerası + takvim (eşit boy), hava sol altta */
+  body.koyu .sag { width: 34vw; }
+  body.koyu .sag .kamera, body.koyu .sag .takvim { flex: none; height: 33vh; box-sizing: border-box; min-height: 0; }
+  body.koyu .sag .kamera { display: block; padding: 0; overflow: hidden; position: relative; }
+  body.koyu .kamera iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; }
+  body.koyu .sag .takvim { padding: 1vh 2vw; }
+  body.koyu .sag .takvim td { padding: .25vh 0; }
+  body.koyu .sag .takvim .ay { margin-bottom: .4vh; }
+  body.koyu .orta { bottom: 21vh; right: 37vw; display: block; }
+  body.koyu .orta > div { height: 100%; display: flex; flex-direction: column; }
+  body.koyu .sira { margin-top: auto; }
+  body.koyu #hicri { display: none; }
+  body.koyu .kamera canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   /* günler eşit genişlikte sütunlar */
   body.koyu .gunler { flex: 1; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: .4vw; margin-left: 1vw; }
   /* selam saatin üstünde (isim yok), biraz yukarıda */
@@ -457,6 +469,18 @@ if (document.body.classList.contains('ihost')) {
   // Dokunur dokunmaz (parmak kalkmadan) gönder; ardından gelen tıklama yok sayılır
   for (var ti = 0; ti < tl.length; ti++) tl[ti].addEventListener('pointerdown', function (e) { e.preventDefault(); var b = this; b.classList.add('bas'); setTimeout(function () { b.classList.remove('bas'); }, 250); muzikKomut(b.getAttribute('data-k')); });
   muzikOku(); setInterval(muzikOku, 3000); setInterval(muzikCiz, 1000);
+}
+if (document.body.classList.contains('koyu')) {
+  // Oturma Odası TV: kamera takvimin üstüne, hava sol alta
+  var sagK = document.querySelector('.sag'), siraK = document.querySelector('.sira'), havaK = el('hava');
+  sagK.insertBefore(el('kamera'), sagK.querySelector('.takvim'));
+  siraK.innerHTML = ''; siraK.appendChild(havaK);
+  el('kamera').innerHTML = '<iframe src="/kapi?src=kapi" allow="autoplay"></iframe><canvas width="640" height="360"></canvas>';
+  // TCL ekran koruyucu penceresinde video siyah kalıyor: kareler tuvale çizilir (saniyede 10)
+  var kif = el('kamera').firstChild, ktv = el('kamera').lastChild, kcz = ktv.getContext('2d');
+  setInterval(function () {
+    try { var kv = kif.contentDocument.getElementById('v'); if (kv && kv.videoWidth) kcz.drawImage(kv, 0, 0, 640, 360); } catch (e) {}
+  }, 100);
 }
 havaCiz(oku('hava'));
 wifiGuncelle();
