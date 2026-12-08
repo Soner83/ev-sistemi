@@ -116,7 +116,7 @@ flow.set('kart', { durum: r && r.error === 0 ? 'oluşturuldu' : 'hata', id: r &&
 return null;`;
 y += 200;
 nodes.push(
-  n('kain', { type: 'inject', name: 'bir kez', props: [], repeat: '', crontab: '', once: true, onceDelay: '5', topic: '', x: 170, y, wires: [['sshwkafn']] }),
+  n('kain', { type: 'inject', name: 'bir kez (kapalı: kart 2026-12-09 kaldırıldı)', props: [], repeat: '', crontab: '', once: false, onceDelay: '5', topic: '', x: 170, y, wires: [['sshwkafn']] }),
   n('kafn', { type: 'function', name: 'Cast kartı oluştur', func: kartFn, outputs: 0, libs: [{ var: 'fs', module: 'fs' }, { var: 'http', module: 'http' }], x: 400, y, wires: [] }),
   n('kgin', { type: 'http in', name: 'GET /ssh/api/kart', url: '/ssh/api/kart', method: 'get', upload: false, swaggerDoc: '', x: 170, y: y + 40, wires: [['sshwkgfn']] }),
   n('kgfn', { type: 'function', name: 'kart durumu', outputs: 1, x: 400, y: y + 40, func: `${jsonBas}\nmsg.payload = flow.get('kart') || { durum: 'bekliyor' };\nreturn msg;`, wires: [['sshwout']] }),

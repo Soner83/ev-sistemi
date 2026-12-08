@@ -429,7 +429,7 @@ if (HARITA) {
     if (sonHarita) { if (PLAN) { haritaBaslik(sonHarita); planCiz(sonHarita); } else haritaCiz3(sonHarita); } };
   $('plan').onload = () => planCiz(sonHarita); addEventListener('resize', () => PLAN && planCiz(sonHarita));
   goster();
-  $('hyer').onclick = () => { PLAN = !PLAN; goster(); clearTimeout(donus); if (!PLAN) donus = setTimeout(() => { PLAN = true; goster(); }, 60000); };
+  $('hyer').onclick = () => { PLAN = !PLAN; if (!PLAN) MOD3D = true; goster(); clearTimeout(donus); if (!PLAN) donus = setTimeout(() => { PLAN = true; goster(); }, 60000); };
 } else {
   $('ana').onclick = () => komut($('ana').dataset.k || 'baslat');
   $('sarj').onclick = () => komut('sarj');
