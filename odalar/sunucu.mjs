@@ -4,9 +4,9 @@ import http from 'node:http';
 import fs from 'node:fs';
 
 const oku = (ad) => fs.readFileSync(new URL(ad, import.meta.url));
-const castOrnek = `<!DOCTYPE html><meta charset="utf-8"><body style="margin:0;height:100vh;background:linear-gradient(60deg,#6b4a24,#6d2f52,#332a63,#16294a);display:flex;gap:1vw;align-items:center;justify-content:center">
-<style>iframe{width:48.5vw;height:48.5vw;border:1px solid #ffffff33;border-radius:14px;background:#ffffff1f}</style>
-<iframe src="/odalar.html?kart=sol"></iframe><iframe src="/odalar.html?kart=sag"></iframe>`;
+const castOrnek = `<!DOCTYPE html><meta charset="utf-8"><body style="margin:0;height:100vh;background:linear-gradient(60deg,#6b4a24,#6d2f52,#332a63,#16294a);display:flex;flex-wrap:wrap;align-content:flex-start;overflow:auto;gap:1vw;align-items:center;justify-content:center">
+<style>iframe{width:48.5vw;height:48.5vw;border:1px solid #ffffff33;border-radius:14px;background:#ffffff1f}iframe.k{height:24vw}</style>
+<iframe src="/odalar.html?kart=sol"></iframe><iframe src="/odalar.html?kart=sag"></iframe><iframe class="k" src="/odalar.html?kart=kam&c=kapi"></iframe><iframe class="k" src="/odalar.html?kart=kam&c=ust_kat"></iframe>`;
 
 http.createServer((q, s) => {
   const yol = q.url.split('?')[0];

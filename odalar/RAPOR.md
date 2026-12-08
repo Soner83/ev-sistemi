@@ -20,3 +20,7 @@ Perde, süpürge, TV tuşları, kombi ayarı, diğer kameralar.
 
 ## Geri alma
 CAST'te yeni panoyu sil, Node-RED'de "Odalar" sekmesini sil, 2 kartı sil.
+
+## 2026-12-09 — Simgeler ve kamera kartları
+
+Çizgi simgeler; 4 kamera ayrı 6×3 kart (pano cid 4). "Kapı" yazısı kartlarda gizli. Tablette doğrulandı.

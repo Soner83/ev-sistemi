@@ -23,7 +23,7 @@ const liste = await cagir('GET');
 if (!liste || liste.error !== 0) { flow.set('kartlar', { durum: 'liste alınamadı' }); return null; }
 const kartlar = (liste.data && (liste.data.card_list || liste.data.cards || liste.data)) || [];
 const sonuc = {};
-for (const [g, ad] of [['sol', 'ODALAR'], ['sag', 'ODA CİHAZLARI']]) {
+for (const [g, ad] of [['sol', 'ODALAR'], ['sag', 'ODA CİHAZLARI'], ['kam&c=kapi', 'ODALAR KAPI KAMERASI'], ['kam&c=ust_kat', 'ODALAR ÜST KAT KAMERASI'], ['kam&c=yatak_odasi', 'ODALAR YATAK KAMERASI'], ['kam&c=cocuk_odasi', 'ODALAR ÇOCUK KAMERASI']]) {
   const SRC = 'http://192.168.1.112:1880/odalar?kart=' + g;
   const k = kartlar.find(x => JSON.stringify(x).includes('/odalar?kart=' + g));
   if (k) { sonuc[g] = { durum: 'zaten var', id: k.id || k.card_id }; continue; }
@@ -40,7 +40,7 @@ const flow = {
     n('in', { type: 'http in', name: 'GET /odalar', url: '/odalar', method: 'get', x: 150, y: 60, wires: [['odtp']] }),
     n('tp', { type: 'template', name: 'odalar.html', field: 'payload', fieldType: 'msg', format: 'html', syntax: 'plain', template: html, output: 'str', x: 330, y: 60, wires: [['odhd']] }),
     n('hd', { type: 'change', name: 'başlık', rules: [{ t: 'set', p: 'headers', pt: 'msg', to: '{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}', tot: 'json' }], x: 500, y: 60, wires: [['odout']] }),
-    n('kin', { type: 'inject', name: 'bir kez', props: [], repeat: '', crontab: '', once: true, onceDelay: '5', topic: '', x: 150, y: 140, wires: [['odkfn']] }),
+    n('kin', { type: 'inject', name: 'bir kez (kamera kartları)', props: [], repeat: '', crontab: '', once: true, onceDelay: '5', topic: '', x: 150, y: 140, wires: [['odkfn']] }),
     n('kfn', { type: 'function', name: 'Cast kartlarını oluştur', func: kartFn, outputs: 0, libs: [{ var: 'fs', module: 'fs' }, { var: 'http', module: 'http' }], x: 380, y: 140, wires: [] }),
     n('kgi', { type: 'http in', name: 'GET /odalar/api/kartlar', url: '/odalar/api/kartlar', method: 'get', x: 170, y: 200, wires: [['odkgf']] }),
     n('kgf', { type: 'function', name: 'kart durumu', outputs: 1, x: 380, y: 200, func: "msg.headers = {'content-type':'application/json','cache-control':'no-store'};\nmsg.payload = flow.get('kartlar') || { durum: 'bekliyor' };\nreturn msg;", wires: [['odout']] }),

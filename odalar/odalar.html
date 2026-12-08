@@ -19,7 +19,6 @@ main{flex:1;min-height:0}
 #odalar{height:100%;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:2vmin}
 .oda{position:relative;overflow:hidden;border-radius:3vmin;background:var(--kart);text-align:left;box-shadow:inset 0 0 0 1px #ffffff14;transition:transform .08s}
 .oda:active{transform:scale(.97)}
-.oda svg{position:absolute;inset:0;width:100%;height:100%}
 .oda .ad{position:absolute;left:0;right:0;bottom:0;padding:5vmin 2.4vmin 2vmin;background:linear-gradient(transparent,#05060ae8 55%);font-size:3vmin;font-weight:700;letter-spacing:.03em}
 .oda .ad small{display:block;font-size:2vmin;font-weight:400;color:var(--soluk);letter-spacing:0}
 .oda.yanik{box-shadow:inset 0 0 0 .4vmin var(--sari)}
@@ -52,13 +51,40 @@ body.sol .oda.secili{box-shadow:inset 0 0 0 .8vmin var(--mavi)}
 body.sag h1{text-align:center}
 body.sag #oda{grid-template-columns:repeat(3,1fr);grid-auto-rows:max-content;align-items:stretch;gap:1.5vmin}
 body.sag .c{min-height:22vmin;padding:1.6vmin;gap:1vmin;border-radius:2.4vmin}
-body.sag .c .i{width:7vmin;height:7vmin;font-size:3.8vmin}
+body.sag .c .i{width:7.5vmin;height:7.5vmin;font-size:4.8vmin}
 body.sag .c b{font-size:3.1vmin;line-height:1.15}
 body.sag .c span{font-size:2.8vmin}
 body.sag .tuslar{gap:.8vmin}
 body.sag .tuslar button{min-height:7.5vmin;font-size:2.6vmin}
 body.sag .kam{grid-column:1/-1;grid-row:auto;min-height:52vmin}
 body.sag .kam .yer{font-size:4vmin}
+svg.k{width:1em;height:1em;flex:none}
+.oda{background:linear-gradient(145deg,#1d2130,#12141c)}
+.oda .arka{position:absolute;right:-6%;top:-4%;font-size:24vmin;color:#ffffff0f;line-height:0}
+.oda .arka svg.k{stroke-width:.9}
+.oda .on{position:absolute;left:2.4vmin;top:2.2vmin;font-size:5vmin;color:var(--mavi);line-height:0}
+.oda.yanik .on{color:var(--sari)}
+.oda .ad{background:none;font-weight:600}
+body.sol .oda .on{font-size:8vmin;left:1.8vmin;top:1.8vmin}
+body.sol .oda .arka{font-size:26vmin}
+.c .i{line-height:0;color:#c8cde0}
+.c.on .i{color:#14161d}
+.tuslar button{display:grid;place-items:center}
+.kam .yer svg.k{font-size:9vmin}
+#kam{display:none}
+body.kam{padding:0;gap:0}
+body.kam header,body.kam #odalar,body.kam #oda{display:none!important}
+body.kam #kam{display:block;position:relative;height:100%;overflow:hidden;background:#12141c}
+body.kam .gor,body.kam .gor iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+body.kam .yer{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3vmin;color:#7f869b;font-size:7vmin}
+body.kam .yer svg.k{font-size:22vmin;stroke-width:1.1}
+body.kam .et{position:absolute;left:3vmin;top:3vmin;display:flex;align-items:center;gap:2vmin;padding:1.6vmin 3vmin;border-radius:10vmin;background:#05060acc;font-size:6vmin;font-weight:600}
+body.kam .et i{width:2.6vmin;height:2.6vmin;border-radius:50%;background:#7f869b}
+body.kam .et i.acik{background:#2fd98c}
+body.kam .pw{position:absolute;right:3vmin;top:3vmin;display:flex;align-items:center;gap:2vmin;padding:2.6vmin;border-radius:12vmin;background:#05060acc;font-size:8vmin;line-height:1}
+body.kam .pw span{font-size:6vmin;font-weight:600}
+body.kam .pw.onay{background:var(--kirmizi)}
+body.kam #not{display:none!important}
 </style>
 </head>
 <body>
@@ -69,13 +95,14 @@ body.sag .kam .yer{font-size:4vmin}
 </header>
 <main>
   <div id="odalar"></div>
+  <div id="kam"></div>
   <div id="oda"></div>
 </main>
 <div id="not">ÖNİZLEME · örnek veri · hiçbir cihaza komut gitmez</div>
 <script src="ornek-veri.js"></script>
 <script>
 // Cast adresin sonuna kendi ekini koyabildiği için parametre regex ile okunur
-const KART = (location.href.match(/[?&]kart=(sol|sag)/) || [])[1] || null;
+const KART = (location.href.match(/[?&]kart=(sol|sag|kam)/) || [])[1] || null;
 const CANLI = location.port === '1880';   // yalnız iHost üzerinde gerçek veri ve komut
 if (KART) document.body.classList.add('kart', KART);
 if (!CANLI) document.getElementById('not').style.display = 'block';
@@ -139,22 +166,43 @@ const ODALAR = {
 };
 const SIRA = [A, M, E, Y, C, H, U, R, B];
 
-// Özgün, vektör (her çözünürlükte net) oda çizimleri
-const zemin = (a, b) => `<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="400" height="300" fill="url(#g)"/><rect y="228" width="400" height="72" fill="#00000055"/>`;
-const r = (x, y, w, h, c, k = 6) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${k}" fill="${c}"/>`;
-const o = (x, y, rr, c) => `<circle cx="${x}" cy="${y}" r="${rr}" fill="${c}"/>`;
-const p = (d, c) => `<path d="${d}" fill="${c}"/>`;
-const RESIM = {
-  oturma: zemin('#2b2f6b', '#101226') + r(228, 40, 130, 96, '#0b0d18') + r(236, 48, 114, 80, '#3fb0ff55') + r(40, 130, 190, 66, '#8b6dff') + r(26, 160, 36, 66, '#6f52d9', 14) + r(210, 160, 36, 66, '#6f52d9', 14) + r(52, 178, 168, 46, '#a58cff', 12) + p('M300 96l38 0 14 40h-66z', '#ffc531') + r(316, 136, 6, 92, '#c9ccda') + o(319, 132, 46, '#ffc53122'),
-  mutfak: zemin('#17435a', '#0d1822') + r(40, 40, 96, 62, '#2f6f8f') + r(146, 40, 96, 62, '#2f6f8f') + r(280, 52, 76, 176, '#c9ccda') + r(290, 66, 6, 40, '#5a6072', 3) + r(30, 150, 232, 14, '#ffc531', 3) + r(38, 164, 216, 64, '#27546d') + r(52, 176, 56, 40, '#0f2a39') + r(120, 176, 56, 40, '#0f2a39') + r(188, 176, 52, 40, '#0f2a39') + r(172, 126, 44, 24, '#8b6dff') + o(86, 142, 10, '#ff8a5c'),
-  yatak: zemin('#3b2a63', '#130f24') + o(322, 64, 26, '#ffe9a8') + o(312, 56, 22, '#34255a') + r(52, 110, 250, 70, '#5b45a8', 18) + r(70, 134, 78, 38, '#e8e6f5', 14) + r(158, 134, 78, 38, '#e8e6f5', 14) + r(44, 168, 266, 52, '#8b6dff', 12) + r(54, 218, 12, 18, '#c9ccda', 2) + r(286, 218, 12, 18, '#c9ccda', 2) + p('M328 142h40l-8-30h-24z', '#ffc531') + r(345, 142, 6, 40, '#c9ccda') + r(322, 182, 52, 46, '#4b3a86'),
-  cocuk: zemin('#0f5560', '#0e1a2b') + o(74, 66, 22, '#ffc531') + o(300, 56, 5, '#fff') + o(346, 96, 4, '#fff') + o(250, 86, 3, '#fff') + r(50, 130, 18, 98, '#ffc531') + r(238, 156, 18, 72, '#ffc531') + r(62, 172, 182, 34, '#3fb0ff', 10) + r(76, 150, 56, 26, '#fff', 12) + r(282, 190, 38, 38, '#ff5a7a') + r(322, 190, 38, 38, '#8b6dff') + r(302, 152, 38, 38, '#2fd98c') + o(180, 140, 24, '#c98b5e') + o(162, 118, 10, '#c98b5e') + o(198, 118, 10, '#c98b5e'),
-  ust: zemin('#243b6e', '#0f1322') + p('M40 128L200 32l160 96z', '#8b6dff') + r(72, 128, 256, 100, '#2d3452', 0) + r(104, 146, 56, 46, '#ffc531') + r(240, 146, 56, 46, '#3fb0ff') + p('M168 228v-20h22v-20h22v-20h22v60z', '#c9ccda'),
-  yemek: zemin('#5a2f3f', '#1a0f18') + r(196, 30, 8, 48, '#c9ccda', 2) + p('M164 108q36-62 72 0z', '#ffc531') + o(200, 112, 54, '#ffc53122') + r(80, 164, 240, 16, '#c98b5e') + r(100, 180, 14, 52, '#9a6545', 3) + r(286, 180, 14, 52, '#9a6545', 3) + r(40, 116, 16, 116, '#8b6dff') + r(40, 178, 54, 14, '#8b6dff') + r(344, 116, 16, 116, '#8b6dff') + r(306, 178, 54, 14, '#8b6dff') + o(160, 156, 12, '#e8e6f5') + o(240, 156, 12, '#e8e6f5'),
-  koridor: zemin('#29455e', '#0e141f') + p('M0 0L140 74v128L0 300z', '#1d2c42') + p('M400 0L260 74v128l140 98z', '#1d2c42') + r(140, 74, 120, 128, '#35506e', 0) + r(176, 108, 48, 94, '#7a4e35', 3) + o(214, 156, 4, '#ffc531') + p('M176 202h48l60 98H116z', '#8b6dff66') + o(200, 44, 12, '#ffc531') + o(200, 44, 34, '#ffc53122'),
-  banyo: zemin('#12596b', '#0b1a24') + r(60, 156, 230, 56, '#e8e6f5', 26) + r(80, 210, 14, 22, '#c9ccda', 3) + r(256, 210, 14, 22, '#c9ccda', 3) + r(76, 70, 8, 90, '#c9ccda', 3) + r(76, 70, 54, 8, '#c9ccda', 3) + o(130, 88, 12, '#c9ccda') + o(122, 112, 4, '#3fb0ff') + o(136, 130, 4, '#3fb0ff') + o(150, 146, 14, '#ffffffaa') + o(176, 152, 10, '#ffffff88') + r(312, 56, 56, 78, '#3fb0ff66', 28),
-  hol: zemin('#4a3357', '#171020') + r(140, 46, 120, 182, '#7a4e35') + r(154, 62, 92, 62, '#9a6545') + r(154, 138, 92, 72, '#9a6545') + o(236, 134, 7, '#ffc531') + o(86, 92, 13, '#ffc531') + o(86, 92, 40, '#ffc53122') + r(292, 108, 66, 8, '#c9ccda', 3) + p('M304 116q16 26 0 66l-14-4q8-34 2-62z', '#3fb0ff') + p('M340 116q-10 34 6 70l14-6q-12-30-6-64z', '#8b6dff') + p('M120 228h160l30 60H90z', '#3fb0ff44')
+// Tek tip, ince çizgi ikon takımı (özgün)
+const IKON = {
+  oturma: '<path d="M5 11V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/><path d="M3 13a2 2 0 0 1 4 0v2h10v-2a2 2 0 0 1 4 0v5H3z"/><path d="M5 18v2M19 18v2"/>',
+  mutfak: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M5 10h14M8.5 6v1.5M8.5 13v3"/>',
+  yemek: '<path d="M7 3v6a2 2 0 0 1-2 2 2 2 0 0 1-2-2V3M5 3v18M17 21V3c-2.2 1.2-3.5 3.6-3.5 7v3H17"/>',
+  yatak: '<path d="M3 19V6M3 15h18v4M21 15v-3a3 3 0 0 0-3-3h-7v6"/><circle cx="7" cy="11.5" r="1.8"/>',
+  cocuk: '<path d="M12 3l2.6 5.5 5.9.8-4.3 4.2 1 5.9L12 16.6 6.8 19.4l1-5.9L3.5 9.3l5.9-.8z"/>',
+  hol: '<path d="M6 21V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17M3.5 21h17"/><path d="M14.5 12v1.5"/>',
+  ust: '<path d="M4 20h4v-4h4v-4h4V8h4V4"/>',
+  koridor: '<path d="M3 3l6 5v8l-6 5M21 3l-6 5v8l6 5M9 8h6M9 16h6"/>',
+  banyo: '<path d="M3 12h18v3a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4zM6 12V5.5A2.5 2.5 0 0 1 11 5v1M9 6h4M7 19l-1 2M17 19l1 2"/>',
+  isik: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2v.1h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/>',
+  lambader: '<path d="M8 3h8l3 7H5zM12 10v11M8 21h8"/>',
+  led: '<rect x="3" y="9" width="18" height="6" rx="2"/><path d="M7 12h.01M12 12h.01M17 12h.01M7 5v1.5M12 4v2.5M17 5v1.5M7 18v1.5M12 18v2.5M17 18v1.5"/>',
+  priz: '<path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/>',
+  fan: '<circle cx="12" cy="12" r="2"/><path d="M12 10c-1-4 0-7 2.5-7S17 7 13.7 10.6M13.7 13c4 1 6 3.500 4.500 5.5S13.5 19 12 14M10.2 12.800C7 15.600 3.9 16 3 13.600s2.8-4.3 7.2-2.600"/>',
+  perde: '<path d="M3 4h18M5 4c0 7 0 11-1 16 4-2 7-8 7-16M19 4c0 7 0 11 1 16-4-2-7-8-7-16"/>',
+  pencere: '<rect x="4" y="3" width="16" height="18" rx="1.5"/><path d="M12 3v18M4 12h16"/>',
+  hareket: '<circle cx="14" cy="4.500" r="1.8"/><path d="M12.500 8.500L9 10v3.500M12.500 8.500l2 3.500 3 1M12.500 8.500L11 15l3 2.500V22M11 15l-3 6"/>',
+  tv: '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/>',
+  supurge: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="2.500"/><path d="M5.500 17.500c4-2.500 9-2.500 13 0"/>',
+  kombi: '<path d="M12 3c1 3.500 5 5.500 5 10a5 5 0 0 1-10 0c0-2 1-3.500 2-4.500 0 1.500.8 2.300 1.8 2.500C10 8 10.500 5.500 12 3z"/>',
+  kamera: '<rect x="3" y="7" width="13" height="10" rx="2"/><path d="M16 11l5-3v8l-5-3"/>',
+  guc: '<path d="M12 3v8M6.300 6.800a8 8 0 1 0 11.400 0"/>',
+  dur: '<rect x="7" y="7" width="10" height="10" rx="1.5"/>'
 };
+const ikon = (ad) => `<svg class="k" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${IKON[ad]}</svg>`;
+const simgeAdi = (d) => (d.t === 'isik' ? (/Lambader|Hub/.test(d.ad) ? 'lambader' : /Led/.test(d.ad) ? 'led' : 'isik') : d.t === 'priz' ? (d.ad === 'Vantilatör' ? 'fan' : 'priz') : d.t);
+const CAMS = {
+  kapi: { ad: 'Kapı Kamerası', priz: 'dcfa9ba7-fc8c-4948-af1e-19663249598b' },
+  ust_kat: { ad: 'Üst Kat Kamerası', priz: 'e14e86ee-9a88-496a-bc18-8bf4afb65fe2' },
+  yatak_odasi: { ad: 'Yatak Odası Kamerası', priz: '0228eab4-fd97-481b-a6e2-d8fdc0ed0946' },
+  cocuk_odasi: { ad: 'Çocuk Odası Kamerası', priz: '9c02188d-f044-4ae3-bdfa-308a549a3828' }
+};
+const KAMERA = (location.href.match(/[?&]c=(kapi|ust_kat|yatak_odasi|cocuk_odasi)/) || [])[1] || 'kapi';
+// CAST'te kameralar ve prizleri kendi kartlarında; oda listesinde tekrar gösterilmez
+const gorunur = (d) => !KART || (d.t !== 'kamera' && !Object.values(CAMS).some((c) => c.priz === d.sn));
 
 let veri = {}, secili = A, acik = null, onayBekleyen = null, tvDurum = {}, kombi = null, sonIz = '';
 const $ = (id) => document.getElementById(id);
@@ -169,14 +217,14 @@ function ozet(id) {
   const yazi = [];
   if (isik) yazi.push(isik + ' ışık açık');
   if (pen) yazi.push('Pencere açık');
-  return { isik, yazi: yazi.join(' · ') || l.length + ' cihaz' };
+  return { isik, yazi: yazi.join(' · ') || l.filter(gorunur).length + ' cihaz' };
 }
 
 function odalariCiz() {
   const kutu = $('odalar'); kutu.innerHTML = '';
   for (const id of SIRA) {
     const oz = ozet(id);
-    const b = el(`<button class="oda${oz.isik ? ' yanik' : ''}${KART === 'sol' && id === secili ? ' secili' : ''}"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">${RESIM[ODALAR[id].resim].replace('id="g"', `id="g-${id}"`).replace('url(#g)', `url(#g-${id})`)}</svg><div class="ad">${ODALAR[id].ad}<small>${oz.yazi}</small></div></button>`);
+    const b = el(`<button class="oda${oz.isik ? ' yanik' : ''}${KART === 'sol' && id === secili ? ' secili' : ''}"><div class="arka">${ikon(ODALAR[id].resim)}</div><div class="on">${ikon(ODALAR[id].resim)}</div><div class="ad">${ODALAR[id].ad}<small>${oz.yazi}</small></div></button>`);
     b.onclick = () => ac(id);
     kutu.appendChild(b);
   }
@@ -185,33 +233,32 @@ function odalariCiz() {
 function kartYap(d, i) {
   const v = durum(d), s = (v && v.state) || {}, yok = d.sn && (!v || v.online === false) ? ' yok' : '';
   if (d.t === 'kamera') {
-    const ic = d.acik && CANLI ? `<iframe src="/kapi?src=${d.src}" allow="autoplay"></iframe>` : `<div class="yer">🎥<br>${d.ad}<br>${d.acik ? 'Canlı görüntü yalnız iHost üzerinde' : 'Görmek için dokunun'}</div>`;
+    const ic = d.acik && CANLI ? `<iframe src="/kapi?src=${d.src}" allow="autoplay"></iframe>` : `<div class="yer">${ikon('kamera')}<br>${d.ad}<br>${d.acik ? 'Canlı görüntü yalnız iHost üzerinde' : 'Görmek için dokunun'}</div>`;
     const k = el(`<div class="c kam">${ic}</div>`); k.onclick = () => { d.acik = true; ciz(); }; return k;
   }
   if (d.t === 'kombi') {
     const t = kombi, acikMi = t && t.secenek !== 'frozen';
-    const k = el(`<div class="c${acikMi ? ' on' : ''}" style="--r:#ff8a1f"><div class="i">🔥</div><div><b>Kombi${t && t.kombi ? ' · yanıyor' : ''}</b><span>${!t ? 'Okunuyor…' : `Oda ${t.sicaklik}° · Nem %${Math.round(t.nem)} · ` + (acikMi ? 'Hedef ' + t.hedef.toFixed(1) + '°' : 'Kapalı')}</span></div><div class="tuslar"><button data-i="guc">Güç</button><button data-i="-">−</button><button data-i="+">+</button></div></div>`);
+    const k = el(`<div class="c${acikMi ? ' on' : ''}" style="--r:#ff8a1f"><div class="i">${ikon('kombi')}</div><div><b>Kombi${t && t.kombi ? ' · yanıyor' : ''}</b><span>${!t ? 'Okunuyor…' : `Oda ${t.sicaklik}° · Nem %${Math.round(t.nem)} · ` + (acikMi ? 'Hedef ' + t.hedef.toFixed(1) + '°' : 'Kapalı')}</span></div><div class="tuslar"><button data-i="guc" aria-label="Aç/kapat">${ikon('guc')}</button><button data-i="-">−</button><button data-i="+">+</button></div></div>`);
     k.querySelectorAll('button').forEach((b) => b.onclick = () => kombiGonder(b.dataset.i)); return k;
   }
   if (d.t === 'perde') {
     const y = s.percentage ? 100 - s.percentage.percentage : null;   // yüzde = kapalılık
-    const k = el(`<div class="c${y ? ' on' : ''}${yok}" style="--r:var(--mor)"><div class="i"><svg viewBox="0 0 24 24" width="62%" height="62%" fill="currentColor"><path d="M2 3h20v2H2zM4 6h6q0 9-6 15zM20 6h-6q0 9 6 15z"/></svg></div><div><b>${d.ad}</b><span>${y === null ? '–' : y ? 'Açık · %' + y : 'Kapalı'}</span></div><div class="tuslar"><button data-p="open">Aç</button><button data-p="stop">■</button><button data-p="close">Kapat</button></div></div>`);
+    const k = el(`<div class="c${y ? ' on' : ''}${yok}" style="--r:var(--mor)"><div class="i">${ikon('perde')}</div><div><b>${d.ad}</b><span>${y === null ? '–' : y ? 'Açık · %' + y : 'Kapalı'}</span></div><div class="tuslar"><button data-p="open">Aç</button><button data-p="stop" aria-label="Durdur">${ikon('dur')}</button><button data-p="close">Kapat</button></div></div>`);
     k.querySelectorAll('button').forEach((b) => b.onclick = () => gonder(d, { 'motor-control': { motorControl: b.dataset.p } })); return k;
   }
   if (d.t === 'tv') {
     const t = tvDurum[d.tv], a = t && t.acik;
-    const k = el(`<div class="c${a ? ' on' : ''}" style="--r:var(--mavi)"><div class="i">📺</div><div><b>${d.ad}</b><span>${!t ? 'Durum bilinmiyor' : a ? 'Açık' : 'Kapalı'}</span></div><div class="tuslar"><button data-i="degistir">Güç</button><button data-i="ses-">Ses −</button><button data-i="ses+">Ses +</button></div></div>`);
+    const k = el(`<div class="c${a ? ' on' : ''}" style="--r:var(--mavi)"><div class="i">${ikon('tv')}</div><div><b>${d.ad}</b><span>${!t ? 'Durum bilinmiyor' : a ? 'Açık' : 'Kapalı'}</span></div><div class="tuslar"><button data-i="degistir" aria-label="Aç/kapat">${ikon('guc')}</button><button data-i="ses-">Ses −</button><button data-i="ses+">Ses +</button></div></div>`);
     k.querySelectorAll('button').forEach((b) => b.onclick = () => tvGonder(d.tv, b.dataset.i)); return k;
   }
   if (d.t === 'pencere' || d.t === 'hareket') {
     const a = d.t === 'pencere' ? s.contact && s.contact.contact : s.motion && s.motion.motion;
     const yazi = d.t === 'pencere' ? (a ? 'Açık' : 'Kapalı') : (a ? 'Hareket var' : 'Hareket yok');
-    return el(`<div class="c${a ? ' on' : ''}${yok}" style="--r:var(--kirmizi)"><div class="i">${d.t === 'pencere' ? '⊞' : '👣'}</div><div><b>${d.ad}</b><span>${yazi}</span></div></div>`);
+    return el(`<div class="c${a ? ' on' : ''}${yok}" style="--r:var(--kirmizi)"><div class="i">${ikon(d.t)}</div><div><b>${d.ad}</b><span>${yazi}</span></div></div>`);
   }
   const a = yanik(d), renk = d.t === 'isik' ? 'sari' : d.t === 'supurge' ? 'mavi' : 'kirmizi';
-  const simge = d.t === 'isik' ? '💡' : d.t === 'supurge' ? '🤖' : '🔌';
   const yazi = onayBekleyen === i ? 'Emin misiniz? Tekrar dokunun' : d.t === 'supurge' ? (a ? 'Süpürüyor' : 'Beklemede') : (a ? 'Açık' : 'Kapalı');
-  const k = el(`<button class="c${a ? ' on' : ''}${yok}" style="--r:var(--${renk})"><div class="i">${simge}</div><div><b>${d.ad}</b><span>${yok ? 'Çevrimdışı' : yazi}</span></div></button>`);
+  const k = el(`<button class="c${a ? ' on' : ''}${yok}" style="--r:var(--${renk})"><div class="i">${ikon(simgeAdi(d))}</div><div><b>${d.ad}</b><span>${yok ? 'Çevrimdışı' : yazi}</span></div></button>`);
   k.onclick = () => {
     if (yok) return;
     if (d.onay && onayBekleyen !== i) { onayBekleyen = i; ciz(); setTimeout(() => { if (onayBekleyen === i) { onayBekleyen = null; ciz(); } }, 3000); return; }
@@ -230,12 +277,41 @@ function odaCiz() {
   [...kutu.children].forEach((c) => { if (c !== eskiKam) c.remove(); });
   kutu.dataset.oda = id;
   ODALAR[id].cihaz.forEach((d, i) => {
+    if (!gorunur(d)) return;
     if (d.t === 'kamera' && eskiKam) return;
     const k = kartYap(d, i); if (eskiKam) kutu.insertBefore(k, eskiKam); else kutu.appendChild(k);
   });
 }
 
+function kamCiz() {
+  const c = CAMS[KAMERA], v = veri[c.priz];
+  if (!v) return;
+  const acikMi = !!(v.state.power && v.state.power.powerState === 'on'), onay = onayBekleyen === 'kam';
+  const iz = [acikMi, onay].join(); if (iz === sonIz) return; sonIz = iz;
+  const kutu = $('kam');
+  if (!kutu.firstChild) kutu.innerHTML = '<div class="gor"></div><div class="et"></div><button class="pw"></button>';
+  const gor = kutu.querySelector('.gor');
+  if (acikMi && CANLI) {
+    if (!gor.querySelector('iframe')) {
+      gor.innerHTML = `<iframe src="/kapi?src=${KAMERA}" allow="autoplay"></iframe>`;
+      const f = gor.firstChild; // kapı sayfasının sabit "Kapı" yazısı bu kartta gizli
+      f.onload = () => f.contentDocument.head.insertAdjacentHTML('beforeend', '<style>#d{display:none}</style>');
+    }
+  }
+  else gor.innerHTML = `<div class="yer">${ikon('kamera')}<span>${acikMi ? 'Canlı görüntü yalnız iHost üzerinde' : 'Kamera kapalı'}</span></div>`;
+  kutu.querySelector('.et').innerHTML = `<i class="${acikMi ? 'acik' : ''}"></i>${c.ad}`;
+  const pw = kutu.querySelector('.pw');
+  pw.className = 'pw' + (onay ? ' onay' : '');
+  pw.innerHTML = ikon('guc') + (onay ? '<span>' + (acikMi ? 'Kapatılsın mı?' : 'Açılsın mı?') + '</span>' : '');
+  pw.onclick = () => {
+    if (onayBekleyen !== 'kam') { onayBekleyen = 'kam'; ciz(); setTimeout(() => { if (onayBekleyen === 'kam') { onayBekleyen = null; ciz(); } }, 3000); return; }
+    onayBekleyen = null;
+    gonder({ sn: c.priz }, { power: { powerState: acikMi ? 'off' : 'on' } });
+  };
+}
+
 function ciz() {
+  if (KART === 'kam') { kamCiz(); return; }
   const iz = JSON.stringify([secili, acik, onayBekleyen, tvDurum, kombi, Object.values(veri).map((v) => [v.online, v.state])], (k, v) => (k === 'updated_at' || k === 'rssi' || k === 'lqi' ? undefined : v)) + SIRA.map((i) => ODALAR[i].cihaz.some((c) => c.acik)).join();
   if (iz === sonIz) return; sonIz = iz;
   const goster = KART === 'sag' ? 'oda' : KART === 'sol' ? 'odalar' : acik ? 'oda' : 'odalar';
