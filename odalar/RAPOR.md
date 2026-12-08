@@ -13,7 +13,7 @@ Oda seçimi, TV Led aç/kapa (sonra kapalı bırakıldı), kombi bilgisi, kapı 
 Perde, süpürge, TV tuşları, kombi ayarı, diğer kameralar.
 
 ## Bilinen eksikler
-- Başlık tablette "…ODAL…" diye kesiliyor.
+- Pano adı, başlık sığsın diye "SONER SMART HOME" yapıldı ("ODALAR" sol kartta yazıyor).
 - Kartlar en çok 6×6 olduğu için ekranın altı boş kalıyor.
 - Uzun listede (Oturma Odası) sağ kart kaydırılır.
 - Oda resimleri çizim.
