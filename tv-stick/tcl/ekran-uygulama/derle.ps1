@@ -15,7 +15,7 @@ New-Item -ItemType Directory -Force "$O\sinif", "$O\dex" | Out-Null
 
 # 1) Manifest -> taban APK
 & "$BT\aapt2.exe" link -o "$O\taban.apk" -I $JAR --manifest "$K\AndroidManifest.xml" `
-    --min-sdk-version 21 --target-sdk-version 28 --version-code 7 --version-name 1.6
+    --min-sdk-version 21 --target-sdk-version 28 --version-code 8 --version-name 1.7
 if ($LASTEXITCODE) { throw 'aapt2 basarisiz' }
 
 # 2) Java -> class
