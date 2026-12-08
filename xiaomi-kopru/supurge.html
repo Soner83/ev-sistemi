@@ -365,12 +365,13 @@ if (HARITA) {
   $('w').hidden = true; $('harita').hidden = false;
   $('had').textContent = (D === 'alt' ? 'ALT KAT HARİTA' : 'ÜST KAT HARİTA');
   haritaCiz(); setInterval(haritaCiz, 15000);
-  // 2026-12-09: varsayılan kat planı resmi; dokununca süpürge haritası, tekrar dokununca plan
-  let PLAN = localStorage.getItem('katplan') !== '0';
+  // 2026-12-09: her açılışta kat planı resmi; dokununca süpürge haritası, tekrar dokununca ya da 1 dk sonra plan
+  // (localStorage kullanılmaz: Üst ve Alt kart aynı hafızayı paylaşıyor, birbirini etkiliyordu)
+  let PLAN = true, donus = 0;
   $('plan').src = '/xiaomi/plan/' + D;
   const goster = () => { $('plan').hidden = !PLAN; $('hc').hidden = PLAN; $('hlej').hidden = PLAN; if (!PLAN && sonHarita) haritaCiz3(sonHarita); };
   goster();
-  $('hyer').onclick = () => { PLAN = !PLAN; localStorage.setItem('katplan', PLAN ? '1' : '0'); goster(); };
+  $('hyer').onclick = () => { PLAN = !PLAN; goster(); clearTimeout(donus); if (!PLAN) donus = setTimeout(() => { PLAN = true; goster(); }, 60000); };
 } else {
   $('ana').onclick = () => komut($('ana').dataset.k || 'baslat');
   $('sarj').onclick = () => komut('sarj');
