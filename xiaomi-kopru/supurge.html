@@ -53,7 +53,9 @@ body{background:var(--bg);border-radius:12px;box-shadow:inset 0 0 0 1px rgba(255
 .hbas{display:flex;align-items:center;gap:6px}.hbas span{flex:none!important;text-align:left!important;font-size:14px!important;font-weight:700!important}
 .rsim{width:20px;height:20px;flex:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}
 .hust span{flex:1;text-align:right;font-size:12px;font-weight:600}
-.hyer{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:4px 2px}
+.hyer{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:4px 2px;position:relative}
+#pk{position:absolute;pointer-events:none}
+#pk[hidden],.hk[hidden]{display:none}
 #hc{max-width:100%;max-height:100%}
 /* 2026-12-09: kat planı resmi (dokununca süpürge haritası) */
 #plan{max-width:100%;max-height:100%;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.25)}
@@ -90,8 +92,8 @@ body{background:var(--bg);border-radius:12px;box-shadow:inset 0 0 0 1px rgba(255
   <div class="mod" id="mod"></div>
   <div class="alt" id="alt"><span id="sarf"></span><span id="not"></span></div>
 </div>
-<div id="harita" hidden><div class="hust"><b class="hbas"><svg class="rsim" viewBox="0 0 64 64"><circle cx="32" cy="32" r="29" fill="#fff"/><circle cx="32" cy="32" r="29" fill="none" stroke="#2c4a60" stroke-opacity=".3" stroke-width="3"/><circle cx="32" cy="20" r="8" fill="#2c4a60"/><circle cx="32" cy="20" r="3.5" fill="#9fc3da"/><path d="M13 40a20 20 0 0 0 38 0" fill="none" stroke="#2c4a60" stroke-opacity=".45" stroke-width="4" stroke-linecap="round"/></svg><span id="had">HARİTA</span></b><span id="hbil">yükleniyor…</span></div><div class="hyer" id="hyer"><img id="plan" alt=""><canvas id="hc" hidden></canvas></div>
-<div class="hlej" id="hlej" hidden><span><i style="background:#1d4ed8"></i>Süpürge</span><span><i style="background:#2a9d8f"></i>Şarj</span><span id="hlyol"><i style="background:rgba(255,255,255,.7)"></i>Temizlenen</span><span><i class="c" style="background:#7fd3ff"></i>Pencere</span><span><i class="c" style="background:#2f6bff"></i>Kapı</span></div></div>
+<div id="harita" hidden><div class="hust"><b class="hbas"><svg class="rsim" viewBox="0 0 64 64"><circle cx="32" cy="32" r="29" fill="#fff"/><circle cx="32" cy="32" r="29" fill="none" stroke="#2c4a60" stroke-opacity=".3" stroke-width="3"/><circle cx="32" cy="20" r="8" fill="#2c4a60"/><circle cx="32" cy="20" r="3.5" fill="#9fc3da"/><path d="M13 40a20 20 0 0 0 38 0" fill="none" stroke="#2c4a60" stroke-opacity=".45" stroke-width="4" stroke-linecap="round"/></svg><span id="had">HARİTA</span></b><span id="hbil">yükleniyor…</span></div><div class="hyer" id="hyer"><img id="plan" alt=""><canvas id="pk"></canvas><canvas id="hc" hidden></canvas></div>
+<div class="hlej" id="hlej" hidden><span><i style="background:#1d4ed8"></i>Süpürge</span><span><i style="background:#2a9d8f"></i>Şarj</span><span id="hlyol"><i style="background:rgba(255,255,255,.7)"></i>Temizlenen</span><span class="hk"><i class="c" style="background:#7fd3ff"></i>Pencere</span><span class="hk"><i class="c" style="background:#2f6bff"></i>Kapı</span></div></div>
 <script>
 const $ = (i) => document.getElementById(i);
 // Cast adresin sonuna kendi ekini koyabiliyor (ör. ?d=ust?autoPlay=0), bu yüzden düz arama
@@ -337,6 +339,9 @@ function haritaCiz3(j) {
   }
   g.textAlign = 'start';
   $('hlyol').hidden = !(j.yol && j.yol.length);
+  haritaBaslik(j);
+}
+function haritaBaslik(j) {
   // Başlık sağı: temizlik süresi
   const tm = j.temiz || {}, saat = (t) => new Date(t).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
   // 2026-12-04: süre yalnız süpürürken ve harita temizlenene kadar (bitişten 3 saat) görünür, sonra boş.
@@ -353,11 +358,61 @@ function haritaCiz3(j) {
   $('hbil').textContent = (j.uyari ? '⚠ ' : '') + yazi;
 }
 
+// ---- 2026-12-09: süpürge kat planı resminin üstünde. Her oda ayrı eşlenir: süpürge haritasındaki oda dikdörtgeni →
+// resimdeki oda zemini (resim pikseli). Alt Kat resmi haritaya göre 90° saat yönünde dönük (don: true).
+const PLANODA = {
+  ust: { w: 736, h: 1000, odalar: { 3: [45, 60, 355, 445], 4: [375, 60, 690, 385], 6: [40, 460, 265, 965], 5: [275, 395, 455, 965] } },
+  alt: { w: 811, h: 1000, don: true, odalar: { 1: [35, 30, 420, 485], 2: [435, 30, 785, 360], 3: [430, 375, 540, 960] } },
+}[D];
+function planEsle(j) {
+  const px = Uint8Array.from(atob(j.px), (c) => c.charCodeAt(0));
+  let x0 = j.w, y0 = j.h, x1 = 0, y1 = 0;
+  for (let y = 0; y < j.h; y++) for (let x = 0; x < j.w; x++) if (px[y * j.w + x]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (x1 < x0) return null;
+  const W = x1 - x0 + 1, H = y1 - y0 + 1, G = new Uint8Array(W * H), kut = {};
+  for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) { const v = px[(y1 - r) * j.w + c + x0]; if (!v || !PLANODA.odalar[v]) continue; G[r * W + c] = v;
+    const b = kut[v] || (kut[v] = [c, r, c + 1, r + 1]); b[0] = Math.min(b[0], c); b[1] = Math.min(b[1], r); b[2] = Math.max(b[2], c + 1); b[3] = Math.max(b[3], r + 1); }
+  const odaBul = (c, r) => { // hücrenin odası; duvar/dışarıdaysa en yakın oda hücresi (en çok 12 hücre)
+    for (let d = 0; d <= 12; d++) for (let dr = -d; dr <= d; dr++) for (let dc = -d; dc <= d; dc++) {
+      if (Math.max(Math.abs(dr), Math.abs(dc)) !== d) continue; const cc = Math.round(c) + dc, rr = Math.round(r) + dr;
+      if (cc >= 0 && rr >= 0 && cc < W && rr < H && G[rr * W + cc]) return G[rr * W + cc]; }
+    return 0; };
+  // harita noktası → resimde oran {x, y} (0..1) + oda no
+  return (p) => { if (!p) return null; const c = p[0] - x0 + 0.5, r = y1 - p[1] + 0.5, v = odaBul(c - 0.5, r - 0.5); if (!v) return null;
+    const b = kut[v], q = PLANODA.odalar[v]; let u = (c - b[0]) / (b[2] - b[0]), w = (r - b[1]) / (b[3] - b[1]);
+    u = Math.min(Math.max(u, 0.03), 0.97); w = Math.min(Math.max(w, 0.03), 0.97);
+    if (PLANODA.don) [u, w] = [1 - w, u];
+    return { x: (q[0] + u * (q[2] - q[0])) / PLANODA.w, y: (q[1] + w * (q[3] - q[1])) / PLANODA.h, v }; };
+}
+function planCiz(j) {
+  const img = $('plan'), cv = $('pk'); if (!img.complete || !img.naturalWidth || img.hidden) return;
+  const R = img.getBoundingClientRect(), K = $('hyer').getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  Object.assign(cv.style, { left: (R.left - K.left) + 'px', top: (R.top - K.top) + 'px', width: R.width + 'px', height: R.height + 'px' });
+  cv.width = Math.round(R.width * dpr); cv.height = Math.round(R.height * dpr);
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, R.width, R.height);
+  if (!j) return; const es = planEsle(j); if (!es) return;
+  const s = R.width / 300; // boyut ölçeği
+  // temizlenen yerler (sunucu yalnız süpürürken ve bitişten sonra 3 saat verir)
+  const yol = (j.yol || []).map(es);
+  if (yol.length) { g.lineCap = g.lineJoin = 'round';
+    if (D === 'ust') { g.strokeStyle = 'rgba(29,78,216,.28)'; g.lineWidth = 9 * s; g.beginPath(); let o = null;
+      for (const p of yol) { if (!p) { o = null; continue; } if (o && o.v === p.v) g.lineTo(p.x * R.width, p.y * R.height); else g.moveTo(p.x * R.width, p.y * R.height); o = p; } g.stroke(); }
+    else { g.fillStyle = 'rgba(29,78,216,.3)'; for (const p of yol) if (p) { g.beginPath(); g.arc(p.x * R.width, p.y * R.height, 4.5 * s, 0, 7); g.fill(); } } }
+  const disk = (p, renk, r, halka) => { if (!p) return; const X = p.x * R.width, Y = p.y * R.height;
+    g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 4 * s; g.fillStyle = '#fff'; g.beginPath(); g.arc(X, Y, r + 2 * s, 0, 7); g.fill(); g.shadowBlur = 0;
+    g.fillStyle = renk; g.beginPath(); g.arc(X, Y, r, 0, 7); g.fill();
+    if (halka) { g.strokeStyle = '#2a9d8f'; g.lineWidth = 2.5 * s; g.beginPath(); g.arc(X, Y, r + 4.5 * s, 0, 7); g.stroke(); } };
+  const yuvada = j.sarj && j.robot && j.sarj[0] === j.robot[0] && j.sarj[1] === j.robot[1];
+  if (j.sarj && !yuvada) disk(es(j.sarj), '#2a9d8f', 5 * s);
+  if (j.robot) { const p = es(j.robot); disk(p, '#1d4ed8', 6.5 * s, yuvada);
+    if (p) { g.fillStyle = '#9fc3da'; g.beginPath(); g.arc(p.x * R.width, p.y * R.height, 2.4 * s, 0, 7); g.fill(); } }
+}
+
 async function haritaCiz() {
   try {
     const j = await (await fetch('/xiaomi/api/supurge/harita?d=' + D, { cache: 'no-store' })).json();
     if (!j.ok) { $('hbil').textContent = j.hata || 'harita yok'; return; }
-    sonHarita = j; haritaCiz3(j);
+    sonHarita = j; if ($('hc').hidden) { haritaBaslik(j); planCiz(j); } else haritaCiz3(j);
   } catch (e) { $('hbil').textContent = 'harita alınamadı'; }
 }
 
@@ -369,7 +424,10 @@ if (HARITA) {
   // (localStorage kullanılmaz: Üst ve Alt kart aynı hafızayı paylaşıyor, birbirini etkiliyordu)
   let PLAN = true, donus = 0;
   $('plan').src = '/xiaomi/plan/' + D;
-  const goster = () => { $('plan').hidden = !PLAN; $('hc').hidden = PLAN; $('hlej').hidden = PLAN; if (!PLAN && sonHarita) haritaCiz3(sonHarita); };
+  const goster = () => { $('plan').hidden = $('pk').hidden = !PLAN; $('hc').hidden = PLAN; document.querySelectorAll('.hk').forEach((e) => (e.hidden = PLAN));
+    $('hlej').hidden = false; $('hlyol').hidden = !(sonHarita && sonHarita.yol && sonHarita.yol.length);
+    if (sonHarita) { if (PLAN) { haritaBaslik(sonHarita); planCiz(sonHarita); } else haritaCiz3(sonHarita); } };
+  $('plan').onload = () => planCiz(sonHarita); addEventListener('resize', () => PLAN && planCiz(sonHarita));
   goster();
   $('hyer').onclick = () => { PLAN = !PLAN; goster(); clearTimeout(donus); if (!PLAN) donus = setTimeout(() => { PLAN = true; goster(); }, 60000); };
 } else {

@@ -130,7 +130,14 @@ export function izgaraKenarlar(kat) {
     }
   });
   const kapilar = [];
+  // 2026-12-09: katta elle verilmiş kapılar varsa ({yon:'y'|'d', hat, bas, uz} hücre) onlar kullanılır, tahmin yapılmaz
+  if (Array.isArray(kat.kapilar)) for (const r of kat.kapilar) {
+    const dizi = r.yon === 'y' ? yatay : dikey; if (!dizi[r.hat]) continue;
+    for (let i = r.bas; i < r.bas + r.uz; i++) if (i in dizi[r.hat]) dizi[r.hat][i] = null;
+    kapilar.push(r);
+  }
   const enUzun = new Map();
+  if (!Array.isArray(kat.kapilar))
   for (const p of parcalar) if (p.k !== 'dis' && (!enUzun.has(p.k) || enUzun.get(p.k).uz < p.uz)) enUzun.set(p.k, p);
   const kapiH = Math.max(1, Math.round(0.9 / s));
   for (const r of enUzun.values()) {
@@ -141,7 +148,11 @@ export function izgaraKenarlar(kat) {
   }
   const pencere = { y: yatay.map(() => []), d: dikey.map(() => []) };
   const pencereler = [];
-  kat.odalar.forEach((o, oi) => {
+  if (Array.isArray(kat.pencereler)) for (const p of kat.pencereler) { // elle verilmiş pencereler
+    for (let i = p.bas; i < p.bas + p.uz; i++) if (pencere[p.yon][p.hat]) pencere[p.yon][p.hat][i] = true;
+    pencereler.push(p);
+  }
+  else kat.odalar.forEach((o, oi) => {
     const n = o.pencereSayisi ?? PENCERE_SAYI[o.tip] ?? 0; if (!n) return;
     const adaylar = parcalar.filter(p => p.k === 'dis' && p.oda === oi && p.uz * s >= 1.2).sort((a, b) => b.uz - a.uz);
     const secilen = [];
