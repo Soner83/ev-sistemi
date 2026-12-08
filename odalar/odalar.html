@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>SONER SMART HOME – ODALAR</title>
+<style>
+:root{--zemin:#0b0c10;--kart:#171922;--kart2:#20232f;--yazi:#f3f4f8;--soluk:#a4a9ba;--mavi:#3fb0ff;--mor:#8b6dff;--sari:#ffc531;--kirmizi:#ff5a5a}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:var(--zemin);color:var(--yazi);font-family:Roboto,"Segoe UI",system-ui,sans-serif;user-select:none}
+body{display:flex;flex-direction:column;padding:2vmin;gap:2vmin}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+header{display:flex;align-items:center;gap:2vmin;min-height:7vmin}
+h1{font-size:3.4vmin;letter-spacing:.06em;flex:1}
+h1 small{display:block;font-size:1.8vmin;font-weight:400;color:var(--soluk);letter-spacing:.2em}
+#saat{font-size:5vmin;font-weight:300;font-variant-numeric:tabular-nums}
+#geri{width:7vmin;height:7vmin;border-radius:50%;background:var(--kart2);font-size:4vmin;display:none}
+main{flex:1;min-height:0}
+#odalar{height:100%;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr);gap:2vmin}
+.oda{position:relative;overflow:hidden;border-radius:3vmin;background:var(--kart);text-align:left;box-shadow:inset 0 0 0 1px #ffffff14;transition:transform .08s}
+.oda:active{transform:scale(.97)}
+.oda svg{position:absolute;inset:0;width:100%;height:100%}
+.oda .ad{position:absolute;left:0;right:0;bottom:0;padding:5vmin 2.4vmin 2vmin;background:linear-gradient(transparent,#05060ae8 55%);font-size:3vmin;font-weight:700;letter-spacing:.03em}
+.oda .ad small{display:block;font-size:2vmin;font-weight:400;color:var(--soluk);letter-spacing:0}
+.oda.yanik{box-shadow:inset 0 0 0 .4vmin var(--sari)}
+.oda.yanik .ad small{color:var(--sari)}
+#oda{height:100%;overflow:auto;display:none;grid-template-columns:repeat(auto-fill,minmax(30vmin,1fr));grid-auto-rows:minmax(20vmin,auto);gap:2vmin;align-content:start}
+.c{border-radius:2.6vmin;background:var(--kart);padding:2.2vmin;display:flex;flex-direction:column;justify-content:space-between;gap:1.4vmin;text-align:left;box-shadow:inset 0 0 0 1px #ffffff14;--r:var(--sari)}
+.c .i{width:7vmin;height:7vmin;border-radius:50%;background:var(--kart2);display:grid;place-items:center;font-size:3.6vmin}
+.c b{display:block;font-size:2.5vmin}
+.c span{font-size:2.1vmin;color:var(--soluk)}
+.c.on{background:color-mix(in srgb,var(--r) 18%,var(--kart));box-shadow:inset 0 0 0 .35vmin var(--r)}
+.c.on .i{background:var(--r);color:#111}
+.c.on span{color:var(--r)}
+.c.yok{opacity:.45}
+.tuslar{display:flex;gap:1.2vmin}
+.tuslar button{flex:1;min-height:7vmin;border-radius:1.8vmin;background:var(--kart2);font-size:2.4vmin;font-weight:600}
+.tuslar button:active{background:var(--mor)}
+.kam{grid-column:span 2;grid-row:span 2;padding:0;overflow:hidden;position:relative;min-height:42vmin}
+.kam iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.kam .yer{position:absolute;inset:0;display:grid;place-items:center;text-align:center;font-size:2.6vmin;color:var(--soluk)}
+.bos{grid-column:1/-1;color:var(--soluk);font-size:2.4vmin;padding:2vmin}
+#not{font-size:1.7vmin;color:var(--sari);text-align:center;display:none}
+/* CAST kartı (6×6, kare): sol = oda seçimi, sag = seçili odanın cihazları */
+body.kart{background:transparent;padding:1.5vmin;gap:1.5vmin}
+body.kart h1{font-size:5vmin}
+body.kart h1 small,body.kart #saat{display:none}
+body.sol #odalar{grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(3,1fr);gap:1.5vmin}
+body.sol .oda .ad{font-size:4.2vmin;padding:6vmin 2.4vmin 1.6vmin}
+body.sol .oda .ad small{font-size:3vmin}
+body.sol .oda.secili{box-shadow:inset 0 0 0 .8vmin var(--mavi)}
+body.sag h1{text-align:center}
+body.sag #oda{grid-template-columns:repeat(2,1fr);grid-auto-rows:minmax(30vmin,auto)}
+body.sag .c .i{width:10vmin;height:10vmin;font-size:5vmin}
+body.sag .c b{font-size:4vmin}
+body.sag .c span{font-size:3.4vmin}
+body.sag .tuslar button{min-height:10vmin;font-size:3.6vmin}
+body.sag .kam{grid-column:1/-1;grid-row:auto;min-height:52vmin}
+body.sag .kam .yer{font-size:4vmin}
+</style>
+</head>
+<body>
+<header>
+  <button id="geri" aria-label="Geri">‹</button>
+  <h1 id="baslik">SONER SMART HOME<small>ODALAR</small></h1>
+  <div id="saat"></div>
+</header>
+<main>
+  <div id="odalar"></div>
+  <div id="oda"></div>
+</main>
+<div id="not">ÖNİZLEME · örnek veri · hiçbir cihaza komut gitmez</div>
+<script src="ornek-veri.js"></script>
+<script>
+// Cast adresin sonuna kendi ekini koyabildiği için parametre regex ile okunur
+const KART = (location.href.match(/[?&]kart=(sol|sag)/) || [])[1] || null;
+const CANLI = location.port === '1880';   // yalnız iHost üzerinde gerçek veri ve komut
+if (KART) document.body.classList.add('kart', KART);
+if (!CANLI) document.getElementById('not').style.display = 'block';
+
+const A = 'oturma', M = 'mutfak', Y = 'yatak', C = 'cocuk', U = 'ust', H = 'hol';
+const OTURMA_ANAHTAR = '68ce3dd1-e975-47ca-ac03-7599ba9d7616', MUTFAK_ANAHTAR = '84b80651-91d5-4ba8-88ef-e13b001b1aa4', YATAK_ANAHTAR = '983f9882-a8d6-41e2-8ae2-971a1e5209ab';
+// tur: isik | priz | perde | pencere | hareket | kamera | tv | supurge   (yalnız odası kesin olan cihazlar)
+const ODALAR = {
+  [A]: { ad: 'OTURMA ODASI', resim: 'oturma', cihaz: [
+    { t: 'isik', ad: 'Oturma Odası Işığı', sn: OTURMA_ANAHTAR, k: '2' },
+    { t: 'isik', ad: 'Lambader', sn: '06639576-0cb8-4a03-a089-62beb0aaddeb' },
+    { t: 'isik', ad: 'Perde Led', sn: '15eb0f13-44c2-4741-8e6d-2a1b3122942b' },
+    { t: 'isik', ad: 'Perde Led (anahtar)', sn: OTURMA_ANAHTAR, k: '1' },
+    { t: 'perde', ad: 'Perde 1', sn: '0x00124b002b489466' },
+    { t: 'perde', ad: 'Perde 2', sn: '0x00124b002b7c5175' },
+    { t: 'tv', ad: 'Televizyon', tv: 'oturma' },
+    { t: 'pencere', ad: 'Oturma Odası Penceresi', sn: '8f35277b-cd3f-48b6-8747-021475d7761f' },
+    { t: 'pencere', ad: 'O. Penceresi', sn: 'dcd5df9c-c7b5-4b84-ba36-38779a40a92e' } ] },
+  [M]: { ad: 'MUTFAK', resim: 'mutfak', cihaz: [
+    { t: 'isik', ad: 'Mutfak Işığı', sn: MUTFAK_ANAHTAR, k: '1' },
+    { t: 'isik', ad: 'Mutfak Led (anahtar)', sn: MUTFAK_ANAHTAR, k: '2' },
+    { t: 'isik', ad: 'Mutfak Led', sn: '944b8891-8c32-441d-9689-f3a8984f206f' },
+    { t: 'pencere', ad: 'Mutfak Penceresi', sn: '5f24da26-9d60-473d-87b5-057bf94929d4' } ] },
+  [Y]: { ad: 'YATAK ODASI', resim: 'yatak', cihaz: [
+    { t: 'isik', ad: 'Yatak Odası Işığı', sn: YATAK_ANAHTAR, k: '1' },
+    { t: 'isik', ad: 'Yatak Odası Lambader', sn: 'dc42d7d6-fd36-4a7d-a7dd-5d33703a4254' },
+    { t: 'tv', ad: 'Televizyon', tv: 'yatak' },
+    { t: 'priz', ad: 'Kamera Prizi', sn: '0228eab4-fd97-481b-a6e2-d8fdc0ed0946', onay: true },
+    { t: 'kamera', ad: 'Yatak Odası Kamerası', src: 'yatak_odasi' } ] },
+  [C]: { ad: 'ÇOCUK ODASI', resim: 'cocuk', cihaz: [
+    { t: 'isik', ad: 'Çocuk Odası Işığı', sn: YATAK_ANAHTAR, k: '2' },
+    { t: 'isik', ad: 'Çocuk Odası Led', sn: '0xa4c138086eefffff' },
+    { t: 'priz', ad: 'Kamera Prizi', sn: '9c02188d-f044-4ae3-bdfa-308a549a3828', onay: true },
+    { t: 'kamera', ad: 'Çocuk Odası Kamerası', src: 'cocuk_odasi' } ] },
+  [U]: { ad: 'ÜST KAT', resim: 'ust', cihaz: [
+    { t: 'hareket', ad: 'Üst Kat Hareket', sn: '96fa57ce-e937-4f50-be53-4743b8302002' },
+    { t: 'hareket', ad: 'Merdiven Hareket', sn: '71ab3393-5567-4e9f-b451-24a61e9f1bc4' },
+    { t: 'supurge', ad: 'Üst Kat Süpürge', sn: '6d122e70-1bc8-4c90-9ac8-6482e3a5d292', onay: true },
+    { t: 'priz', ad: 'Kamera Prizi', sn: 'e14e86ee-9a88-496a-bc18-8bf4afb65fe2', onay: true },
+    { t: 'kamera', ad: 'Üst Kat Kamerası', src: 'ust_kat' } ] },
+  [H]: { ad: 'ANTRE / HOL', resim: 'hol', cihaz: [
+    { t: 'isik', ad: 'Hol Işığı', sn: '6d8f39cc-4781-4a65-9e06-6364e66a2428' } ] }
+};
+
+// Özgün, vektör (her çözünürlükte net) oda çizimleri
+const zemin = (a, b) => `<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="400" height="300" fill="url(#g)"/><rect y="228" width="400" height="72" fill="#00000055"/>`;
+const r = (x, y, w, h, c, k = 6) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${k}" fill="${c}"/>`;
+const o = (x, y, rr, c) => `<circle cx="${x}" cy="${y}" r="${rr}" fill="${c}"/>`;
+const p = (d, c) => `<path d="${d}" fill="${c}"/>`;
+const RESIM = {
+  oturma: zemin('#2b2f6b', '#101226') + r(228, 40, 130, 96, '#0b0d18') + r(236, 48, 114, 80, '#3fb0ff55') + r(40, 130, 190, 66, '#8b6dff') + r(26, 160, 36, 66, '#6f52d9', 14) + r(210, 160, 36, 66, '#6f52d9', 14) + r(52, 178, 168, 46, '#a58cff', 12) + p('M300 96l38 0 14 40h-66z', '#ffc531') + r(316, 136, 6, 92, '#c9ccda') + o(319, 132, 46, '#ffc53122'),
+  mutfak: zemin('#17435a', '#0d1822') + r(40, 40, 96, 62, '#2f6f8f') + r(146, 40, 96, 62, '#2f6f8f') + r(280, 52, 76, 176, '#c9ccda') + r(290, 66, 6, 40, '#5a6072', 3) + r(30, 150, 232, 14, '#ffc531', 3) + r(38, 164, 216, 64, '#27546d') + r(52, 176, 56, 40, '#0f2a39') + r(120, 176, 56, 40, '#0f2a39') + r(188, 176, 52, 40, '#0f2a39') + r(172, 126, 44, 24, '#8b6dff') + o(86, 142, 10, '#ff8a5c'),
+  yatak: zemin('#3b2a63', '#130f24') + o(322, 64, 26, '#ffe9a8') + o(312, 56, 22, '#34255a') + r(52, 110, 250, 70, '#5b45a8', 18) + r(70, 134, 78, 38, '#e8e6f5', 14) + r(158, 134, 78, 38, '#e8e6f5', 14) + r(44, 168, 266, 52, '#8b6dff', 12) + r(54, 218, 12, 18, '#c9ccda', 2) + r(286, 218, 12, 18, '#c9ccda', 2) + p('M328 142h40l-8-30h-24z', '#ffc531') + r(345, 142, 6, 40, '#c9ccda') + r(322, 182, 52, 46, '#4b3a86'),
+  cocuk: zemin('#0f5560', '#0e1a2b') + o(74, 66, 22, '#ffc531') + o(300, 56, 5, '#fff') + o(346, 96, 4, '#fff') + o(250, 86, 3, '#fff') + r(50, 130, 18, 98, '#ffc531') + r(238, 156, 18, 72, '#ffc531') + r(62, 172, 182, 34, '#3fb0ff', 10) + r(76, 150, 56, 26, '#fff', 12) + r(282, 190, 38, 38, '#ff5a7a') + r(322, 190, 38, 38, '#8b6dff') + r(302, 152, 38, 38, '#2fd98c') + o(180, 140, 24, '#c98b5e') + o(162, 118, 10, '#c98b5e') + o(198, 118, 10, '#c98b5e'),
+  ust: zemin('#243b6e', '#0f1322') + p('M40 128L200 32l160 96z', '#8b6dff') + r(72, 128, 256, 100, '#2d3452', 0) + r(104, 146, 56, 46, '#ffc531') + r(240, 146, 56, 46, '#3fb0ff') + p('M168 228v-20h22v-20h22v-20h22v60z', '#c9ccda'),
+  hol: zemin('#4a3357', '#171020') + r(140, 46, 120, 182, '#7a4e35') + r(154, 62, 92, 62, '#9a6545') + r(154, 138, 92, 72, '#9a6545') + o(236, 134, 7, '#ffc531') + o(86, 92, 13, '#ffc531') + o(86, 92, 40, '#ffc53122') + r(292, 108, 66, 8, '#c9ccda', 3) + p('M304 116q16 26 0 66l-14-4q8-34 2-62z', '#3fb0ff') + p('M340 116q-10 34 6 70l14-6q-12-30-6-64z', '#8b6dff') + p('M120 228h160l30 60H90z', '#3fb0ff44')
+};
+
+let veri = {}, secili = A, acik = null, onayBekleyen = null, tvDurum = {};
+const $ = (id) => document.getElementById(id);
+const anahtar = 'odalar.secili';
+const durum = (d) => (d.sn ? veri[d.sn] : null);
+const yanik = (d) => { const v = durum(d); if (!v) return false; const s = v.state || {}; const g = d.k ? s.toggle && s.toggle[d.k] && s.toggle[d.k].toggleState : s.power && s.power.powerState; return g === 'on'; };
+const el = (h) => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; };
+
+function ozet(id) {
+  const l = ODALAR[id].cihaz, isik = l.filter((d) => d.t === 'isik' && yanik(d)).length;
+  const pen = l.filter((d) => d.t === 'pencere' && durum(d) && durum(d).state.contact && durum(d).state.contact.contact).length;
+  const yazi = [];
+  if (isik) yazi.push(isik + ' ışık açık');
+  if (pen) yazi.push('Pencere açık');
+  return { isik, yazi: yazi.join(' · ') || l.length + ' cihaz' };
+}
+
+function odalariCiz() {
+  const kutu = $('odalar'); kutu.innerHTML = '';
+  for (const id of Object.keys(ODALAR)) {
+    const oz = ozet(id);
+    const b = el(`<button class="oda${oz.isik ? ' yanik' : ''}${KART === 'sol' && id === secili ? ' secili' : ''}"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">${RESIM[ODALAR[id].resim].replace('id="g"', `id="g-${id}"`).replace('url(#g)', `url(#g-${id})`)}</svg><div class="ad">${ODALAR[id].ad}<small>${oz.yazi}</small></div></button>`);
+    b.onclick = () => ac(id);
+    kutu.appendChild(b);
+  }
+}
+
+function kartYap(d, i) {
+  const v = durum(d), s = (v && v.state) || {}, yok = d.sn && (!v || v.online === false) ? ' yok' : '';
+  if (d.t === 'kamera') {
+    const ic = d.acik && CANLI ? `<iframe src="/kapi?src=${d.src}" allow="autoplay"></iframe>` : `<div class="yer">🎥<br>${d.ad}<br>${d.acik ? 'Canlı görüntü yalnız iHost üzerinde' : 'Görmek için dokunun'}</div>`;
+    const k = el(`<div class="c kam">${ic}</div>`); k.onclick = () => { d.acik = true; odaCiz(); }; return k;
+  }
+  if (d.t === 'perde') {
+    const y = s.percentage ? 100 - s.percentage.percentage : null;   // yüzde = kapalılık
+    const k = el(`<div class="c${y ? ' on' : ''}${yok}" style="--r:var(--mor)"><div class="i"><svg viewBox="0 0 24 24" width="62%" height="62%" fill="currentColor"><path d="M2 3h20v2H2zM4 6h6q0 9-6 15zM20 6h-6q0 9 6 15z"/></svg></div><div><b>${d.ad}</b><span>${y === null ? '–' : y ? 'Açık · %' + y : 'Kapalı'}</span></div><div class="tuslar"><button data-p="open">Aç</button><button data-p="stop">■</button><button data-p="close">Kapat</button></div></div>`);
+    k.querySelectorAll('button').forEach((b) => b.onclick = () => gonder(d, { 'motor-control': { motorControl: b.dataset.p } })); return k;
+  }
+  if (d.t === 'tv') {
+    const t = tvDurum[d.tv], a = t && t.acik;
+    const k = el(`<div class="c${a ? ' on' : ''}" style="--r:var(--mavi)"><div class="i">📺</div><div><b>${d.ad}</b><span>${!t ? 'Durum bilinmiyor' : a ? 'Açık' : 'Kapalı'}</span></div><div class="tuslar"><button data-i="degistir">Güç</button><button data-i="ses-">Ses −</button><button data-i="ses+">Ses +</button></div></div>`);
+    k.querySelectorAll('button').forEach((b) => b.onclick = () => tvGonder(d.tv, b.dataset.i)); return k;
+  }
+  if (d.t === 'pencere' || d.t === 'hareket') {
+    const a = d.t === 'pencere' ? s.contact && s.contact.contact : s.motion && s.motion.motion;
+    const yazi = d.t === 'pencere' ? (a ? 'Açık' : 'Kapalı') : (a ? 'Hareket var' : 'Hareket yok');
+    return el(`<div class="c${a ? ' on' : ''}${yok}" style="--r:var(--kirmizi)"><div class="i">${d.t === 'pencere' ? '⊞' : '👣'}</div><div><b>${d.ad}</b><span>${yazi}</span></div></div>`);
+  }
+  const a = yanik(d), renk = d.t === 'isik' ? 'sari' : d.t === 'supurge' ? 'mavi' : 'kirmizi';
+  const simge = d.t === 'isik' ? '💡' : d.t === 'supurge' ? '🤖' : '🔌';
+  const yazi = onayBekleyen === i ? 'Emin misiniz? Tekrar dokunun' : d.t === 'supurge' ? (a ? 'Süpürüyor' : 'Beklemede') : (a ? 'Açık' : 'Kapalı');
+  const k = el(`<button class="c${a ? ' on' : ''}${yok}" style="--r:var(--${renk})"><div class="i">${simge}</div><div><b>${d.ad}</b><span>${yok ? 'Çevrimdışı' : yazi}</span></div></button>`);
+  k.onclick = () => {
+    if (yok) return;
+    if (d.onay && onayBekleyen !== i) { onayBekleyen = i; odaCiz(); setTimeout(() => { if (onayBekleyen === i) { onayBekleyen = null; odaCiz(); } }, 3000); return; }
+    onayBekleyen = null;
+    const g = a ? 'off' : 'on';
+    gonder(d, d.k ? { toggle: { [d.k]: { toggleState: g } } } : { power: { powerState: g } });
+  };
+  return k;
+}
+
+function odaCiz() {
+  const id = KART === 'sag' ? secili : acik; if (!id) return;
+  const kutu = $('oda');
+  // açık kamera görüntüsü her yenilemede baştan yüklenmesin
+  const eskiKam = kutu.dataset.oda === id ? kutu.querySelector('.kam iframe') && kutu.querySelector('.kam') : null;
+  [...kutu.children].forEach((c) => { if (c !== eskiKam) c.remove(); });
+  kutu.dataset.oda = id;
+  ODALAR[id].cihaz.forEach((d, i) => {
+    if (d.t === 'kamera' && eskiKam) return;
+    const k = kartYap(d, i); if (eskiKam) kutu.insertBefore(k, eskiKam); else kutu.appendChild(k);
+  });
+}
+
+function ciz() {
+  const goster = KART === 'sag' ? 'oda' : KART === 'sol' ? 'odalar' : acik ? 'oda' : 'odalar';
+  $('odalar').style.display = goster === 'odalar' ? 'grid' : 'none';
+  $('oda').style.display = goster === 'oda' ? 'grid' : 'none';
+  $('geri').style.display = !KART && acik ? 'block' : 'none';
+  if (KART === 'sol') $('baslik').textContent = 'ODALAR';
+  else if (goster === 'oda') $('baslik').textContent = ODALAR[KART ? secili : acik].ad;
+  else $('baslik').innerHTML = 'SONER SMART HOME<small>ODALAR</small>';
+  if (goster === 'oda') odaCiz(); else odalariCiz();
+}
+
+function ac(id) {
+  onayBekleyen = null;
+  Object.values(ODALAR[id].cihaz).forEach((d) => { delete d.acik; });
+  if (KART === 'sol') { secili = id; try { localStorage.setItem(anahtar, id); } catch (e) {} }
+  else acik = id;
+  ciz(); tvOku();
+}
+$('geri').onclick = () => { acik = null; $('oda').innerHTML = ''; ciz(); };
+// iki CAST kartı arasında seçim aktarımı (aynı adres → storage olayı)
+window.addEventListener('storage', (e) => { if (KART === 'sag' && e.key === anahtar && ODALAR[e.newValue]) { secili = e.newValue; ciz(); tvOku(); } });
+if (KART) { const s = localStorage.getItem(anahtar); if (ODALAR[s]) secili = s; }
+
+let kilit = 0;
+async function oku() {
+  if (!CANLI) { if (!Object.keys(veri).length) (window.ORNEK || []).forEach((d) => { veri[d.serial_number] = d; }); ciz(); return; }
+  if (Date.now() < kilit) return;
+  try {
+    const j = await (await fetch('/panel/api/devices', { cache: 'no-store' })).json();
+    const l = Array.isArray(j.data) ? j.data : j.data.device_list;
+    l.forEach((d) => { veri[d.serial_number] = d; });
+    ciz();
+  } catch (e) {}
+}
+async function gonder(d, state) {
+  const v = veri[d.sn];
+  if (v) {   // ekran hemen değişsin
+    if (state.toggle) Object.assign(v.state.toggle[d.k], state.toggle[d.k]);
+    if (state.power) v.state.power = Object.assign({}, v.state.power, state.power);
+  }
+  ciz();
+  if (!CANLI) return;
+  kilit = Date.now() + 2500;
+  try { await fetch('/panel/api/devices/' + encodeURIComponent(d.sn), { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ state }) }); } catch (e) {}
+}
+async function tvOku() {
+  const id = KART === 'sag' ? secili : acik; if (!CANLI || !id || KART === 'sol') return;
+  const d = ODALAR[id].cihaz.find((x) => x.t === 'tv'); if (!d) return;
+  try { const j = await (await fetch('/tvac/api/durum?tv=' + d.tv, { cache: 'no-store' })).json(); tvDurum[d.tv] = { acik: !!j.bagli && !!j.acik }; ciz(); } catch (e) {}
+}
+async function tvGonder(tv, islem) {
+  if (!CANLI) return;
+  try { await fetch('/tvac/api/ac', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ tv, islem }) }); } catch (e) {}
+  setTimeout(tvOku, 1200);
+}
+
+const saat = () => { $('saat').textContent = new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }); };
+saat(); setInterval(saat, 5000);
+oku(); setInterval(oku, 3000); setInterval(tvOku, 4000);
+</script>
+</body>
+</html>
