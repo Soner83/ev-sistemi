@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>SONER SMART HOME – ODALAR</title>
+<title>🏠 AKILLI EV PANELİ</title>
 <style>
 :root{--zemin:#0b0c10;--kart:#171922;--kart2:#20232f;--yazi:#f3f4f8;--soluk:#a4a9ba;--mavi:#3fb0ff;--mor:#8b6dff;--sari:#ffc531;--kirmizi:#ff5a5a}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -90,7 +90,7 @@ body.kam #not{display:none!important}
 <body>
 <header>
   <button id="geri" aria-label="Geri">‹</button>
-  <h1 id="baslik">SONER SMART HOME<small>ODALAR</small></h1>
+  <h1 id="baslik">🏠 AKILLI EV PANELİ<small>ODALAR</small></h1>
   <div id="saat"></div>
 </header>
 <main>
@@ -195,10 +195,10 @@ const IKON = {
 const ikon = (ad) => `<svg class="k" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${IKON[ad]}</svg>`;
 const simgeAdi = (d) => (d.t === 'isik' ? (/Lambader|Hub/.test(d.ad) ? 'lambader' : /Led/.test(d.ad) ? 'led' : 'isik') : d.t === 'priz' ? (d.ad === 'Vantilatör' ? 'fan' : 'priz') : d.t);
 const CAMS = {
-  kapi: { ad: 'Kapı Kamerası', priz: 'dcfa9ba7-fc8c-4948-af1e-19663249598b' },
-  ust_kat: { ad: 'Üst Kat Kamerası', priz: 'e14e86ee-9a88-496a-bc18-8bf4afb65fe2' },
-  yatak_odasi: { ad: 'Yatak Odası Kamerası', priz: '0228eab4-fd97-481b-a6e2-d8fdc0ed0946' },
-  cocuk_odasi: { ad: 'Çocuk Odası Kamerası', priz: '9c02188d-f044-4ae3-bdfa-308a549a3828' }
+  kapi: { ad: 'Kapı', priz: 'dcfa9ba7-fc8c-4948-af1e-19663249598b' },
+  ust_kat: { ad: 'Üst Kat', priz: 'e14e86ee-9a88-496a-bc18-8bf4afb65fe2' },
+  yatak_odasi: { ad: 'Yatak Odası', priz: '0228eab4-fd97-481b-a6e2-d8fdc0ed0946' },
+  cocuk_odasi: { ad: 'Çocuk Odası', priz: '9c02188d-f044-4ae3-bdfa-308a549a3828' }
 };
 const KAMERA = (location.href.match(/[?&]c=(kapi|ust_kat|yatak_odasi|cocuk_odasi)/) || [])[1] || 'kapi';
 // CAST'te kameralar ve prizleri kendi kartlarında; oda listesinde tekrar gösterilmez
@@ -293,9 +293,7 @@ function kamCiz() {
   const gor = kutu.querySelector('.gor');
   if (acikMi && CANLI) {
     if (!gor.querySelector('iframe')) {
-      gor.innerHTML = `<iframe src="/kapi?src=${KAMERA}" allow="autoplay"></iframe>`;
-      const f = gor.firstChild; // kapı sayfasının sabit "Kapı" yazısı bu kartta gizli
-      f.onload = () => f.contentDocument.head.insertAdjacentHTML('beforeend', '<style>#d{display:none}</style>');
+      gor.innerHTML = `<iframe src="/odalar/kamera?src=${KAMERA}" allow="autoplay"></iframe>`;
     }
   }
   else gor.innerHTML = `<div class="yer">${ikon('kamera')}<span>${acikMi ? 'Canlı görüntü yalnız iHost üzerinde' : 'Kamera kapalı'}</span></div>`;
@@ -320,7 +318,7 @@ function ciz() {
   $('geri').style.display = !KART && acik ? 'block' : 'none';
   if (KART === 'sol') $('baslik').textContent = 'ODALAR';
   else if (goster === 'oda') $('baslik').textContent = ODALAR[KART ? secili : acik].ad;
-  else $('baslik').innerHTML = 'SONER SMART HOME<small>ODALAR</small>';
+  else $('baslik').innerHTML = '🏠 AKILLI EV PANELİ<small>ODALAR</small>';
   if (goster === 'oda') odaCiz(); else odalariCiz();
 }
 

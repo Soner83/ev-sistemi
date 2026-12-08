@@ -6,6 +6,22 @@
 import fs from 'node:fs';
 const yol = (f) => new URL(f, import.meta.url);
 const html = fs.readFileSync(yol('./odalar.html'), 'utf8').replace('<script src="ornek-veri.js"></script>\n', '').replace('<script src="ornek-veri.js"></script>\r\n', '');
+// Kamera kartlarının oynatıcısı: kapı sayfasının kopyası, yazısız. ?tani=1 → hangi yolla kaç saniyede açıldığını gösterir.
+const tani = `<script>if(/tani=1/.test(location.search)){var T=Date.now(),g=null,e=document.createElement('div');e.style.cssText='position:absolute;right:6px;bottom:4px;font:600 20px sans-serif;color:#ff0;background:#000b;padding:2px 8px;z-index:3';document.body.appendChild(e);setInterval(function(){if(!g&&v.videoWidth&&v.currentTime>0)g=((Date.now()-T)/1000).toFixed(1);e.textContent=mod+' hata:'+webrtcHata+' '+(g?'açıldı '+g+' sn':Math.round((Date.now()-T)/1000)+' sn')},500)}</script>`;
+const kamera = fs.readFileSync(yol('../kapi-kamera/kapi.html'), 'utf8')
+  .replace('<div id="d">Kapı</div>', '<div id="d" hidden></div>')
+  .replace('</body>', () => tani + '</body>')
+  // Tablet H.265'i WebRTC ile açamıyor (3 boş deneme): bu iki kamerada doğrudan HLS
+  .replace('if (window.RTCPeerConnection) webrtcBaglan(); else hlsBasla();', () => `var h265Yok = /^(ust_kat|yatak_odasi)$/.test(SRC) && !(window.RTCRtpReceiver && RTCRtpReceiver.getCapabilities && RTCRtpReceiver.getCapabilities('video').codecs.some(function (c) { return /H265/i.test(c.mimeType); }));
+if (window.RTCPeerConnection && !h265Yok) webrtcBaglan(); else hlsBasla();`)
+  // go2rtc H.265'te ilk parçayı ~3 sn hazırlayamayıp 404 veriyor: oturumu baştan açmak yerine aynı parçayı yeniden iste (TV uygulamasındaki ayar)
+  .replace('new Hls({ liveSyncDurationCount: 2, maxBufferLength: 10 })', () => `new Hls({ liveSyncDurationCount: 2, maxBufferLength: 10,
+      fragLoadPolicy: { default: { maxTimeToFirstByteMs: 15000, maxLoadTimeMs: 30000, timeoutRetry: { maxNumRetry: 6, retryDelayMs: 500, maxRetryDelayMs: 1000 }, errorRetry: { maxNumRetry: 20, retryDelayMs: 500, maxRetryDelayMs: 1000, shouldRetry: function (c, n) { return n < 20; } } } },
+      playlistLoadPolicy: { default: { maxTimeToFirstByteMs: 10000, maxLoadTimeMs: 20000, timeoutRetry: { maxNumRetry: 4, retryDelayMs: 500, maxRetryDelayMs: 1000 }, errorRetry: { maxNumRetry: 8, retryDelayMs: 500, maxRetryDelayMs: 1000, shouldRetry: function (c, n) { return n < 8; } } } } })`)
+  // Yedek yayın: oturum hazır olana kadar canlı tutulur (kamera-hls.js); bekçi hazırlık sırasında karışmaz
+  .replace('function hlsYeniden() {', () => fs.readFileSync(yol('./kamera-hls.js'), 'utf8') + 'function hlsAc(u) {')
+  .replace("var u = '/kapi/api/stream.m3u8?src=' + SRC + '&mp4&_=' + Date.now();", '')
+  .replace('if (v.paused) oynat(v);', () => "if (mod === 'hls' && (hazirlik || (v.currentTime === 0 && Date.now() - hlsT < 15000))) return;  // hazırlanırken karışma\n  if (v.paused) oynat(v);");
 const Z = 'od0a1a7000000001';
 const n = (id, o) => ({ id: 'od' + id, z: Z, ...o });
 const kartFn = String.raw`
@@ -47,6 +63,8 @@ const flow = {
     n('ain', { type: 'http in', name: 'GET /odalar/arkaplan.svg', url: '/odalar/arkaplan.svg', method: 'get', x: 180, y: 260, wires: [['odatp']] }),
     n('atp', { type: 'template', name: 'arkaplan.svg', field: 'payload', fieldType: 'msg', format: 'text', syntax: 'plain', template: fs.readFileSync(yol('./arkaplan.svg'), 'utf8'), output: 'str', x: 400, y: 260, wires: [['odahd']] }),
     n('ahd', { type: 'change', name: 'başlık', rules: [{ t: 'set', p: 'headers', pt: 'msg', to: '{"content-type":"image/svg+xml","cache-control":"no-cache"}', tot: 'json' }], x: 570, y: 260, wires: [['odout']] }),
+    n('cin', { type: 'http in', name: 'GET /odalar/kamera', url: '/odalar/kamera', method: 'get', x: 170, y: 320, wires: [['odctp']] }),
+    n('ctp', { type: 'template', name: 'kamera.html', field: 'payload', fieldType: 'msg', format: 'html', syntax: 'plain', template: kamera, output: 'str', x: 400, y: 320, wires: [['odhd']] }),
     n('out', { type: 'http response', name: '', statusCode: '', headers: {}, x: 700, y: 60, wires: [] }),
   ],
 };
