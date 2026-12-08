@@ -55,6 +55,9 @@ body{background:var(--bg);border-radius:12px;box-shadow:inset 0 0 0 1px rgba(255
 .hust span{flex:1;text-align:right;font-size:12px;font-weight:600}
 .hyer{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:4px 2px}
 #hc{max-width:100%;max-height:100%}
+/* 2026-12-09: kat planı resmi (dokununca süpürge haritası) */
+#plan{max-width:100%;max-height:100%;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+#plan[hidden],#hc[hidden],.hlej[hidden]{display:none}
 .hlej{display:flex;justify-content:center;gap:9px;font-size:12.5px;font-weight:600;white-space:nowrap}
 .hlej i.c{border-radius:2px;width:14px;height:6px;vertical-align:2px}
 .hlej i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:3px;vertical-align:-1px;border:1px solid #fff}
@@ -87,8 +90,8 @@ body{background:var(--bg);border-radius:12px;box-shadow:inset 0 0 0 1px rgba(255
   <div class="mod" id="mod"></div>
   <div class="alt" id="alt"><span id="sarf"></span><span id="not"></span></div>
 </div>
-<div id="harita" hidden><div class="hust"><b class="hbas"><svg class="rsim" viewBox="0 0 64 64"><circle cx="32" cy="32" r="29" fill="#fff"/><circle cx="32" cy="32" r="29" fill="none" stroke="#2c4a60" stroke-opacity=".3" stroke-width="3"/><circle cx="32" cy="20" r="8" fill="#2c4a60"/><circle cx="32" cy="20" r="3.5" fill="#9fc3da"/><path d="M13 40a20 20 0 0 0 38 0" fill="none" stroke="#2c4a60" stroke-opacity=".45" stroke-width="4" stroke-linecap="round"/></svg><span id="had">HARİTA</span></b><span id="hbil">yükleniyor…</span></div><div class="hyer"><canvas id="hc"></canvas></div>
-<div class="hlej"><span><i style="background:#1d4ed8"></i>Süpürge</span><span><i style="background:#2a9d8f"></i>Şarj</span><span id="hlyol"><i style="background:rgba(255,255,255,.7)"></i>Temizlenen</span><span><i class="c" style="background:#7fd3ff"></i>Pencere</span><span><i class="c" style="background:#2f6bff"></i>Kapı</span></div></div>
+<div id="harita" hidden><div class="hust"><b class="hbas"><svg class="rsim" viewBox="0 0 64 64"><circle cx="32" cy="32" r="29" fill="#fff"/><circle cx="32" cy="32" r="29" fill="none" stroke="#2c4a60" stroke-opacity=".3" stroke-width="3"/><circle cx="32" cy="20" r="8" fill="#2c4a60"/><circle cx="32" cy="20" r="3.5" fill="#9fc3da"/><path d="M13 40a20 20 0 0 0 38 0" fill="none" stroke="#2c4a60" stroke-opacity=".45" stroke-width="4" stroke-linecap="round"/></svg><span id="had">HARİTA</span></b><span id="hbil">yükleniyor…</span></div><div class="hyer" id="hyer"><img id="plan" alt=""><canvas id="hc" hidden></canvas></div>
+<div class="hlej" id="hlej" hidden><span><i style="background:#1d4ed8"></i>Süpürge</span><span><i style="background:#2a9d8f"></i>Şarj</span><span id="hlyol"><i style="background:rgba(255,255,255,.7)"></i>Temizlenen</span><span><i class="c" style="background:#7fd3ff"></i>Pencere</span><span><i class="c" style="background:#2f6bff"></i>Kapı</span></div></div>
 <script>
 const $ = (i) => document.getElementById(i);
 // Cast adresin sonuna kendi ekini koyabiliyor (ör. ?d=ust?autoPlay=0), bu yüzden düz arama
@@ -362,7 +365,12 @@ if (HARITA) {
   $('w').hidden = true; $('harita').hidden = false;
   $('had').textContent = (D === 'alt' ? 'ALT KAT HARİTA' : 'ÜST KAT HARİTA');
   haritaCiz(); setInterval(haritaCiz, 15000);
-  $('hc').onclick = () => { MOD3D = !MOD3D; localStorage.setItem('harita3d', MOD3D ? '1' : '0'); if (sonHarita) haritaCiz3(sonHarita); };
+  // 2026-12-09: varsayılan kat planı resmi; dokununca süpürge haritası, tekrar dokununca plan
+  let PLAN = localStorage.getItem('katplan') !== '0';
+  $('plan').src = '/xiaomi/plan/' + D;
+  const goster = () => { $('plan').hidden = !PLAN; $('hc').hidden = PLAN; $('hlej').hidden = PLAN; if (!PLAN && sonHarita) haritaCiz3(sonHarita); };
+  goster();
+  $('hyer').onclick = () => { PLAN = !PLAN; localStorage.setItem('katplan', PLAN ? '1' : '0'); goster(); };
 } else {
   $('ana').onclick = () => komut($('ana').dataset.k || 'baslat');
   $('sarj').onclick = () => komut('sarj');

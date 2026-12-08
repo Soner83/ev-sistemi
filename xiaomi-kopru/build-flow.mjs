@@ -420,6 +420,14 @@ try {
   const fn = add({ type: 'function', name: 'süpürge sayfası', outputs: 1, x: 420, wires: [[res]], func: 'msg.payload = ' + JSON.stringify(html) + ';\nreturn msg;' });
   add({ type: 'http in', name: 'GET /xiaomi/supurge', url: '/xiaomi/supurge', method: 'get', upload: false, swaggerDoc: '', x: 170, wires: [[fn]] });
   row();
+  // 2026-12-09: harita kartlarında süpürge haritası yerine kullanıcının kat planı resimleri (kat-plani\ust-kat.jpg, alt-kat.jpg)
+  const b64 = (k) => readFileSync(join(here, 'kat-plani', k + '-kat.jpg')).toString('base64');
+  const res2 = add({ id: 'xmkplan000000001', type: 'http response', name: 'jpg', statusCode: '', headers: {}, x: 640, wires: [] });
+  const fn2 = add({ id: 'xmkplan000000002', type: 'function', name: 'kat planı resmi', outputs: 1, x: 420, wires: [[res2]],
+    func: 'const R = { ust: ' + JSON.stringify(b64('ust')) + ', alt: ' + JSON.stringify(b64('alt')) + ' };\n' +
+      "const k = msg.req.params.kat === 'alt' ? 'alt' : 'ust';\nmsg.statusCode = 200; msg.headers = { 'content-type': 'image/jpeg', 'cache-control': 'max-age=86400' };\nmsg.payload = Buffer.from(R[k], 'base64');\nreturn msg;" });
+  add({ id: 'xmkplan000000003', type: 'http in', name: 'GET /xiaomi/plan/:kat', url: '/xiaomi/plan/:kat', method: 'get', upload: false, swaggerDoc: '', x: 170, wires: [[fn2]] });
+  row();
 }
 // ---------------- 6) Süpürge durumu: GET /xiaomi/api/supurge (önbellekten, gizli bilgi yok) ----------------
 {
