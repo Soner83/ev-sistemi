@@ -104,12 +104,12 @@
   body.ihost #hicri { display: none; }
   body.ihost .orta { top: 11vh; bottom: 21vh; right: calc(34vw + 3vw); display: block; }
   body.ihost .orta > div { height: 100%; display: flex; flex-direction: column; }
-  body.ihost .selam, body.ihost.caliyor .selam { display: block; margin: 1.2vh 0 0; font-size: 2vw; }
+  body.ihost .selam, body.ihost.caliyor .selam { display: block; margin: 2.6vh 0 0; font-size: 2vw; }
   body.ihost .sira .hava .gunler { margin-left: 0; flex: 1; justify-content: space-evenly; }
   body.ihost .selam b { display: inline; font-size: 2vw; margin: 0; }
   body.ihost #saat { font-size: 9.5vw; }
   body.ihost #saniye { font-size: 2.6vw; top: 1.2vw; }
-  body.ihost #tarih { margin-top: .6vh; }
+  body.ihost #tarih { margin-top: 2vh; }
   body.ihost .sira { flex: 1; min-height: 0; margin-top: 3vh; display: flex; flex-direction: column; gap: 3vh; }
   body.ihost .sira { justify-content: flex-end; }
   body.ihost .sira > * { flex: 1 1 0; min-height: 0; box-sizing: border-box; }
@@ -120,8 +120,12 @@
   body.ihost .sag .takvim { flex: 1 1 0; min-height: 0; padding: 1vh 2vw; }
   body.ihost .sag .takvim td { padding: .25vh 0; }
   body.ihost .sag .takvim .ay { margin-bottom: .4vh; }
+  body.tvihost .muzik .tuslar { display: none; }
+  body.tvihost .kamera canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   body.ihost .kamera iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; }
   body.ihost .sira .hava { padding: 1vh 2vw; }
+  /* 2026-12-09: hava kutusunun YÜKSEKLİĞİ namaz şeridi kadar (18vh) */
+  body.ihost .sira > .hava { height: 18vh; }
   body.ihost .muzik { width: auto; margin: 0; padding: 1vh 1.6vw; gap: 1.6vw; }
   /* müzik tek sıra: kapak | şarkı + çubuk + süre | tuşlar */
   body.ihost .muzik .bilgi { display: grid; grid-template-columns: minmax(0,1fr) auto; column-gap: 2vw; align-items: center; }
@@ -238,6 +242,8 @@
 (function () { var m = /[?&]ad=([^&]+)/.exec(location.search); if (m) { try { document.getElementById('tvad').textContent = decodeURIComponent(m[1].replace(/\+/g, ' ')).slice(0, 40); } catch (e) {} } })();
 // iHost tableti (ad=AKILLI EV PANELİ) ya da ?tema=ihost: iHost Cast panosuyla aynı renkler
 if (/[?&]tema=ihost(&|$)/.test(location.search) || /PANEL/i.test(decodeURIComponent(location.search))) document.body.classList.add('ihost');
+// Yemek Odası / Yatak Odası TV'leri (tema=koyu olmayan, PANEL olmayan her şey): tabletle aynı düzen (2026-12-09); dokunma yok, çalar tuşları gizli
+if (!/[?&]tema=koyu(&|$)/.test(location.search) && !document.body.classList.contains('ihost')) document.body.classList.add('ihost', 'tvihost');
 function geceKontrol() { const h = new Date().getHours(); document.body.classList.toggle('gece', h >= 23 || h < 7); }
 geceKontrol(); setInterval(geceKontrol, 60000);
 // ?tema=koyu: SONER SMART TV teması (koyu zemin, turuncu vurgu, SONER SMART TV logosu; TV adı alt satırda)
@@ -464,7 +470,12 @@ if (document.body.classList.contains('ihost')) {
   sag.insertBefore(el('kamera'), sag.querySelector('.takvim'));
   el('tarih').parentNode.insertBefore(selam, el('tarih').nextSibling);  // saat · tarih · selam
   var muz = el('muzik'), hv = el('hava'); sira.innerHTML = ''; sira.appendChild(muz); sira.appendChild(hv);
-  el('kamera').innerHTML = '<iframe src="/kapi?src=kapi" allow="autoplay"></iframe>';
+  el('kamera').innerHTML = '<iframe src="/kapi?src=kapi" allow="autoplay"></iframe>' + (document.body.classList.contains('tvihost') ? '<canvas width="480" height="270"></canvas>' : '');
+  if (document.body.classList.contains('tvihost')) {
+    // TV ekran koruyucu penceresinde video siyah kalabiliyor: kareler tuvale çizilir (saniyede 4)
+    var tkif = el('kamera').firstChild, tktv = el('kamera').lastChild, tkcz = tktv.getContext('2d');
+    setInterval(function () { try { var kv = tkif.contentDocument.getElementById('v'); if (kv && kv.videoWidth) tkcz.drawImage(kv, 0, 0, 480, 270); } catch (e) {} }, 250);
+  }
   var tl = el('muzik').querySelectorAll('button');
   // Dokunur dokunmaz (parmak kalkmadan) gönder; ardından gelen tıklama yok sayılır
   for (var ti = 0; ti < tl.length; ti++) tl[ti].addEventListener('pointerdown', function (e) { e.preventDefault(); var b = this; b.classList.add('bas'); setTimeout(function () { b.classList.remove('bas'); }, 250); muzikKomut(b.getAttribute('data-k')); });

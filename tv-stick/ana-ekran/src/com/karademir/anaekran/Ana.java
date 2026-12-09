@@ -107,6 +107,7 @@ public class Ana extends Activity {
         zamanlayici.removeCallbacks(wifiYenile);
         zamanlayici.post(wifiYenile);
         zamanlayici.removeCallbacks(havaYenile);
+        if (havaZaman == 0) havaOnbellekGoster();
         if (System.currentTimeMillis() - havaZaman > 15 * 60 * 1000) zamanlayici.post(havaYenile);
         else zamanlayici.postDelayed(havaYenile, 15 * 60 * 1000 - (System.currentTimeMillis() - havaZaman));
     }
@@ -249,6 +250,16 @@ public class Ana extends Activity {
         }
     };
 
+    /** Son bilinen hava hemen gosterilir (internetten yenisi gelene kadar bos kalmasin). */
+    private void havaOnbellekGoster() {
+        android.content.SharedPreferences sp = getSharedPreferences("hava", MODE_PRIVATE);
+        if (!sp.getBoolean("var", false) || havaDerece == null) return;
+        int kod = sp.getInt("k", 0);
+        havaSimge.setText(simge(kod, sp.getBoolean("g", true)));
+        havaDerece.setText(sp.getInt("t", 0) + "°");
+        havaYazi.setText(durum(kod) + "\n↑" + sp.getInt("mx", 0) + "°  ↓" + sp.getInt("mn", 0) + "°");
+    }
+
     private void havaGetir() {
         new Thread(new Runnable() {
             @Override public void run() {
@@ -270,6 +281,8 @@ public class Ana extends Activity {
                     org.json.JSONObject d = j.getJSONObject("daily");
                     final int mx = (int) Math.round(d.getJSONArray("temperature_2m_max").getDouble(0));
                     final int mn = (int) Math.round(d.getJSONArray("temperature_2m_min").getDouble(0));
+                    getSharedPreferences("hava", MODE_PRIVATE).edit().putInt("t", t).putInt("k", kod)
+                        .putBoolean("g", gunduz).putInt("mx", mx).putInt("mn", mn).putBoolean("var", true).apply();
                     runOnUiThread(new Runnable() {
                         @Override public void run() {
                             havaSimge.setText(simge(kod, gunduz));
