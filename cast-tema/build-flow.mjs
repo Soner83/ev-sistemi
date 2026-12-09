@@ -66,12 +66,14 @@ const logFn = CAST + String.raw`
 let sarj = []; try { sarj = JSON.parse(fs.readFileSync('/data/tema/sarj.json', 'utf8')).olaylar || []; } catch (e) {}
 let sis = []; try { sis = JSON.parse(fs.readFileSync('/data/tema/sistem.json', 'utf8')).olaylar || []; } catch (e) {}
 let net = []; try { net = JSON.parse(fs.readFileSync('/data/tema/internet.json', 'utf8')).olaylar || []; } catch (e) {}
+let uyr = []; try { uyr = JSON.parse(fs.readFileSync('/data/tema/uyari.json', 'utf8')).olaylar || []; } catch (e) {} // Bağlantı İzleme uyarıları
 const SISAD = { ihost: 'iHost yeniden başladı', modem: 'Modem yeniden başladı' };
 try { const s = await castYetkili('/scene/snapshots?num=20'); const l = (s.data && s.data.logs) || [];
   const logs = l.map(x => ({ ad: String(x.scene_name || '').trim(), zaman: x.opt_time, ok: x.exec_result === 1, tip: x.scene_type }))
     .concat(sarj.map(x => ({ ad: x.basladi ? 'Tablet şarjı başladı' : 'Tablet şarjı bitti', zaman: x.zaman, ok: true, tip: 'sarj', basladi: x.basladi })))
     .concat(sis.map(x => ({ ad: SISAD[x.tip] || x.tip, zaman: x.zaman, ok: true, tip: 'sistem', sure: x.sure })))
     .concat(net.map(x => ({ ad: 'Tablet interneti ' + (x.acik ? 'açıldı' : 'kapandı'), zaman: x.zaman, ok: x.ok !== false, tip: 'internet', acik: x.acik })))
+    .concat(uyr.map(x => ({ ad: x.ad, zaman: x.zaman, ok: true, tip: 'uyari', duzeldi: !!x.duzeldi })))
     .sort((a, b) => b.zaman - a.zaman).slice(0, 20);
   msg.payload = { ok: s.error === 0, logs };
 } catch (e) { msg.statusCode = 502; msg.payload = { ok: false, hata: e.message }; }

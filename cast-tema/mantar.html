@@ -423,6 +423,7 @@ async function logOku() {
     const YB = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg>';
     const h = (j.logs || []).slice(0, 12).map(l => { const ad = l.ad.replace(/^[^A-Za-zÇĞİÖŞÜçğıöşü0-9]+/, '').toLocaleUpperCase('tr-TR').replace(/\bKMR\b/g, 'KAMERA');
       if (l.tip === 'internet') return `<div class="kayit net"><i class="${!l.ok ? 'x' : l.acik ? '' : 'kes'}">${l.ok ? WIFI : CARPI}</i><b>${ad}</b><span>${zaman(l.zaman)}</span></div>`;
+      if (l.tip === 'uyari') return `<div class="kayit uyari"><i class="${l.duzeldi ? '' : 'x'}">${l.duzeldi ? TIK : '!'}</i><b>${ad}</b><span>${zaman(l.zaman)}</span></div>`;
       if (l.tip === 'sistem') return `<div class="kayit sis"><i>${YB}</i><b>${ad}</b><span>${zaman(l.zaman)}</span></div>`;
       if (l.tip === 'sarj') return `<div class="kayit sarj"><i class="${l.basladi ? '' : 'bitti'}">${PIL}</i><b>${ad}</b><span>${zaman(l.zaman)}</span></div>`;
       const k = l.ok ? konu(ad) : null; return `<div class="kayit"><i class="${l.ok ? (k ? 'renkli' : '') : 'x'}"${k ? ` style="background:${k[1]}"` : ''}>${l.ok ? (k ? k[0] : TIK) : CARPI}</i><b>${ad}</b><span>${zaman(l.zaman)}</span></div>`; }).join('');

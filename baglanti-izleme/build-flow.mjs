@@ -46,8 +46,49 @@ if (Array.isArray(liste)) {
     const rssi = d.state && d.state.rssi ? d.state.rssi.rssi : null;
     const once = k.son[sn];
     if (once && once.on !== on) olay({ ad, sn, durum: on ? 'geldi' : 'koptu', rssi: rssi != null ? rssi : once.rssi, sure: on && once.t ? Math.round((simdi - once.t) / 1000) : undefined });
-    if (!once || once.on !== on) k.son[sn] = { on, t: simdi, ad, rssi };
+    if (!once || once.on !== on) k.son[sn] = Object.assign({}, once ? { uy: once.uy, ign: once.ign, pilUy: once.pilUy } : {}, { on, t: simdi, ad, rssi });
     else { if (rssi != null) k.son[sn].rssi = rssi; k.son[sn].ad = ad; }
+  }
+}
+// ---- UYARILAR (hoparlör anonsu + Cast Sahne Günlüğü; telefona/dışarıya bir şey gitmez) ----
+// Kural: cihaz 10 dk çevrimdışı kalırsa, pili ≤%20 olursa, internet 3 dk kesilirse uyarı. Düzelince günlüğe "düzeldi" yazılır (anons yok).
+// İlk görüldüğünde zaten çevrimdışı olan cihaz (ör. SONOFF KAMERASI) "beklenen" sayılır, çevrimiçi olana kadar uyarılmaz.
+// Node-RED açıldıktan sonraki ilk 5 dk uyarı yok (iHost açılışında cihazlar kısa süre kopuk görünür).
+// Anons: yalnız 08:00–23:00 (İstanbul), en çok 15 dk'da bir; gece olanlar sabah tek anonsta söylenir.
+{
+  const UYARI = '/data/tema/uyari.json';
+  if (!context.get('ilk')) context.set('ilk', simdi);
+  const hazir = simdi - context.get('ilk') >= 5 * 60000;
+  const temiz = (s) => String(s || '').replace(/^[^\p{L}\p{N}]+/u, '').trim();
+  const bu = k.uyari || (k.uyari = { bekle: [], sonAnons: 0 });
+  const yeni = [], logla = [];
+  const uy = (ad, tur, konus) => { logla.push({ zaman: simdi, ad: temiz(ad).toLocaleUpperCase('tr-TR') + ' ' + tur, duzeldi: false }); if (konus) yeni.push(konus); };
+  const duz = (ad, tur) => logla.push({ zaman: simdi, ad: temiz(ad).toLocaleUpperCase('tr-TR') + ' ' + tur, duzeldi: true });
+  if (Array.isArray(liste)) for (const d of liste) {
+    const s = k.son[d.serial_number]; if (!s || d.display_category === 'bridge') continue;
+    const ad = temiz(d.name || d.serial_number), kisa = ad.toLocaleLowerCase('tr-TR');
+    if (s.on && s.ign) s.ign = false;
+    if (!s.on && s.ign === undefined && !hazir) s.ign = true; // açılışta zaten çevrimdışı olan = beklenen (çevrimiçi olunca uyarı yeniden devreye girer)
+    if (!s.on && !s.ign && !s.uy && hazir && simdi - s.t >= 10 * 60000) { s.uy = true; uy(ad, 'koptu', kisa + ' on dakikadır bağlantıda değil'); }
+    if (s.on && s.uy) { s.uy = false; duz(ad, 'geri geldi'); }
+    const pil = d.state && d.state.battery ? d.state.battery.battery : null;
+    if (pil != null && s.on) {
+      if (pil <= 20 && !s.pilUy) { s.pilUy = true; uy(ad, 'pil %' + pil, kisa + ' pili yüzde ' + pil + ' kaldı'); }
+      else if (pil > 30 && s.pilUy) s.pilUy = false;
+    }
+  }
+  if (!net) { if (!bu.netT) bu.netT = simdi; if (!bu.netUy && hazir && simdi - bu.netT >= 3 * 60000) { bu.netUy = true; uy('İNTERNET', 'kesildi'); } }
+  else { if (bu.netUy) duz('İNTERNET', 'geri geldi · ' + Math.round((simdi - bu.netT) / 60000) + ' dk'); bu.netT = 0; bu.netUy = false; }
+  // günlük (Cast Sahne Günlüğü okur: /data/tema/uyari.json, son 30)
+  if (logla.length) { let g = { olaylar: [] }; try { g = JSON.parse(fs.readFileSync(UYARI, 'utf8')); } catch (e) {} g.olaylar = logla.reverse().concat(g.olaylar || []).slice(0, 30); try { fs.mkdirSync('/data/tema', { recursive: true }); fs.writeFileSync(UYARI, JSON.stringify(g)); } catch (e) { node.warn(e.message); } }
+  // anons
+  const saat = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Istanbul', hour: '2-digit', hourCycle: 'h23' }).format(new Date()));
+  bu.bekle = (bu.bekle || []).concat(yeni).slice(-6);
+  if (bu.bekle.length && saat >= 8 && saat < 23 && simdi - (bu.sonAnons || 0) >= 15 * 60000) {
+    const metin = 'Dikkat. ' + bu.bekle.slice(0, 3).join('. ') + (bu.bekle.length > 3 ? '. Ve ' + (bu.bekle.length - 3) + ' uyarı daha.' : '.');
+    bu.bekle = []; bu.sonAnons = simdi;
+    try { const g = JSON.stringify({ metin: metin.slice(0, 180), hedef: 'hepsi' });
+      await new Promise((ok) => { const q = http.request({ hostname: '127.0.0.1', port: 1880, path: '/anons/api/gonder', method: 'POST', timeout: 20000, headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(g) } }, (r) => { r.resume(); r.on('end', ok); }); q.on('error', ok); q.on('timeout', () => { q.destroy(); ok(); }); q.end(g); }); } catch (e) {}
   }
 }
 k.sonKontrol = simdi;

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Çıkış / Geliş">
+<title>Çıkış / Geliş</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{font-family:"Segoe UI",Roboto,system-ui,sans-serif;color:#fff;background:linear-gradient(160deg,#193e59,#4f81a2);display:flex;flex-direction:column;padding:12px;gap:10px;text-shadow:0 1px 2px rgba(40,10,60,.35)}
+.bas{font-size:14px;letter-spacing:.08em;opacity:.85;text-align:center}
+.sira{flex:1;display:flex;gap:10px;min-height:0}
+button{flex:1;border:0;border-radius:18px;color:#fff;font:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;cursor:pointer;transition:transform .12s,filter .2s;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)}
+button:active{transform:scale(.95)}
+button svg{width:clamp(34px,28%,70px);height:auto}
+button b{font-size:clamp(18px,5.5vw,30px)}
+button small{font-size:clamp(11px,2.6vw,14px);opacity:.9}
+#cikis{background:#e8613c}
+#gelis{background:#2fb87a}
+button.bekle{filter:saturate(.4) brightness(.8);pointer-events:none}
+.son{font-size:12px;text-align:center;opacity:.85;min-height:16px}
+/* Cast kartı: sade, tek satır (2x2 / 6x2) */
+body.kart{background:rgba(255,255,255,.3);border-radius:14px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28);padding:8px;gap:6px}
+body.kart .bas{display:none}
+body.kart button small{display:none}
+body.kart .sira{flex-direction:row}
+body.kart.dik .sira{flex-direction:column}
+</style></head><body>
+<div class="bas">ÇIKIŞ / GELİŞ</div>
+<div class="sira">
+ <button id="cikis" data-m="cikis"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h5v-2H5V5h5zm6.6 4.6L15.2 9l2 2H9v2h8.2l-2 2 1.4 1.4L21 12z"/></svg><b>Çıkıyorum</b><small>Işıklar kapanır, kameralar açılır</small></button>
+ <button id="gelis" data-m="gelis"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 2 12h3v8h5v-5h4v5h5v-8h3z"/></svg><b>Geldim</b><small>Kameralar kapanır, akşam hol ışığı yanar</small></button>
+</div>
+<div class="son" id="son"></div>
+<script>
+const $ = (i) => document.getElementById(i);
+const q = new URLSearchParams(location.search);
+if (q.get('kart') === '1' || window.self !== window.top) document.body.classList.add('kart');
+function boyut() { document.body.classList.toggle('dik', innerWidth < innerHeight * 0.9 && document.body.classList.contains('kart')); }
+addEventListener('resize', boyut); boyut();
+const AD = { cikis: 'Çıkış', gelis: 'Geliş' };
+function zaman(t) { const d = new Date(t); return d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }); }
+async function durum() {
+  try { const s = await (await fetch('/cikisgelis/api/durum', { cache: 'no-store' })).json();
+    if (s && s.mod) $('son').textContent = 'Son: ' + AD[s.mod] + ' · ' + zaman(s.zaman) + (s.ok ? '' : ' (bazı adımlar olmadı)'); } catch (e) {}
+}
+async function calistir(m) {
+  const b = $(m); if (b.classList.contains('bekle')) return;
+  document.querySelectorAll('button').forEach(x => x.classList.add('bekle'));
+  $('son').textContent = AD[m] + ' çalışıyor…';
+  try { const r = await (await fetch('/cikisgelis/api/calistir', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ mod: m }) })).json();
+    $('son').textContent = (r.ok ? '✓ ' : '⚠ ') + AD[m] + ' tamam · ' + zaman(Date.now()) + (r.ok ? '' : ' (bazı adımlar olmadı)'); }
+  catch (e) { $('son').textContent = '⚠ Bağlantı yok'; }
+  setTimeout(() => document.querySelectorAll('button').forEach(x => x.classList.remove('bekle')), 2500);
+}
+document.querySelectorAll('button').forEach(b => b.addEventListener('pointerdown', (e) => { e.preventDefault(); calistir(b.dataset.m); }));
+durum(); setInterval(durum, 15000);
+</script></body></html>

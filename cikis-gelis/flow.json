@@ -1,0 +1,230 @@
+{
+ "id": "43e0b9b85a26c073",
+ "label": "Çıkış Geliş",
+ "disabled": false,
+ "info": "Çıkış/Geliş tuşları. Kaynak cikis-gelis\\build-flow.mjs",
+ "nodes": [
+  {
+   "id": "cgout",
+   "z": "43e0b9b85a26c073",
+   "type": "http response",
+   "name": "",
+   "statusCode": "",
+   "headers": {},
+   "x": 760,
+   "y": 140,
+   "wires": []
+  },
+  {
+   "id": "cgpin",
+   "z": "43e0b9b85a26c073",
+   "type": "http in",
+   "name": "GET /cikisgelis",
+   "url": "/cikisgelis",
+   "method": "get",
+   "upload": false,
+   "swaggerDoc": "",
+   "x": 150,
+   "y": 60,
+   "wires": [
+    [
+     "cgptp"
+    ]
+   ]
+  },
+  {
+   "id": "cgptp",
+   "z": "43e0b9b85a26c073",
+   "type": "template",
+   "name": "sayfa.html",
+   "field": "payload",
+   "fieldType": "msg",
+   "format": "html",
+   "syntax": "plain",
+   "template": "<!doctype html>\n<html lang=\"tr\"><head><meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1,viewport-fit=cover\">\n<meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n<meta name=\"apple-mobile-web-app-title\" content=\"Çıkış / Geliş\">\n<title>Çıkış / Geliş</title>\n<style>\n*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}\nhtml,body{margin:0;height:100%}\nbody{font-family:\"Segoe UI\",Roboto,system-ui,sans-serif;color:#fff;background:linear-gradient(160deg,#193e59,#4f81a2);display:flex;flex-direction:column;padding:12px;gap:10px;text-shadow:0 1px 2px rgba(40,10,60,.35)}\n.bas{font-size:14px;letter-spacing:.08em;opacity:.85;text-align:center}\n.sira{flex:1;display:flex;gap:10px;min-height:0}\nbutton{flex:1;border:0;border-radius:18px;color:#fff;font:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;cursor:pointer;transition:transform .12s,filter .2s;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)}\nbutton:active{transform:scale(.95)}\nbutton svg{width:clamp(34px,28%,70px);height:auto}\nbutton b{font-size:clamp(18px,5.5vw,30px)}\nbutton small{font-size:clamp(11px,2.6vw,14px);opacity:.9}\n#cikis{background:#e8613c}\n#gelis{background:#2fb87a}\nbutton.bekle{filter:saturate(.4) brightness(.8);pointer-events:none}\n.son{font-size:12px;text-align:center;opacity:.85;min-height:16px}\n/* Cast kartı: sade, tek satır (2x2 / 6x2) */\nbody.kart{background:rgba(255,255,255,.3);border-radius:14px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28);padding:8px;gap:6px}\nbody.kart .bas{display:none}\nbody.kart button small{display:none}\nbody.kart .sira{flex-direction:row}\nbody.kart.dik .sira{flex-direction:column}\n</style></head><body>\n<div class=\"bas\">ÇIKIŞ / GELİŞ</div>\n<div class=\"sira\">\n <button id=\"cikis\" data-m=\"cikis\"><svg viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M10 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h5v-2H5V5h5zm6.6 4.6L15.2 9l2 2H9v2h8.2l-2 2 1.4 1.4L21 12z\"/></svg><b>Çıkıyorum</b><small>Işıklar kapanır, kameralar açılır</small></button>\n <button id=\"gelis\" data-m=\"gelis\"><svg viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M12 3 2 12h3v8h5v-5h4v5h5v-8h3z\"/></svg><b>Geldim</b><small>Kameralar kapanır, akşam hol ışığı yanar</small></button>\n</div>\n<div class=\"son\" id=\"son\"></div>\n<script>\nconst $ = (i) => document.getElementById(i);\nconst q = new URLSearchParams(location.search);\nif (q.get('kart') === '1' || window.self !== window.top) document.body.classList.add('kart');\nfunction boyut() { document.body.classList.toggle('dik', innerWidth < innerHeight * 0.9 && document.body.classList.contains('kart')); }\naddEventListener('resize', boyut); boyut();\nconst AD = { cikis: 'Çıkış', gelis: 'Geliş' };\nfunction zaman(t) { const d = new Date(t); return d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }); }\nasync function durum() {\n  try { const s = await (await fetch('/cikisgelis/api/durum', { cache: 'no-store' })).json();\n    if (s && s.mod) $('son').textContent = 'Son: ' + AD[s.mod] + ' · ' + zaman(s.zaman) + (s.ok ? '' : ' (bazı adımlar olmadı)'); } catch (e) {}\n}\nasync function calistir(m) {\n  const b = $(m); if (b.classList.contains('bekle')) return;\n  document.querySelectorAll('button').forEach(x => x.classList.add('bekle'));\n  $('son').textContent = AD[m] + ' çalışıyor…';\n  try { const r = await (await fetch('/cikisgelis/api/calistir', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ mod: m }) })).json();\n    $('son').textContent = (r.ok ? '✓ ' : '⚠ ') + AD[m] + ' tamam · ' + zaman(Date.now()) + (r.ok ? '' : ' (bazı adımlar olmadı)'); }\n  catch (e) { $('son').textContent = '⚠ Bağlantı yok'; }\n  setTimeout(() => document.querySelectorAll('button').forEach(x => x.classList.remove('bekle')), 2500);\n}\ndocument.querySelectorAll('button').forEach(b => b.addEventListener('pointerdown', (e) => { e.preventDefault(); calistir(b.dataset.m); }));\ndurum(); setInterval(durum, 15000);\n</script></body></html>\n",
+   "output": "str",
+   "x": 350,
+   "y": 60,
+   "wires": [
+    [
+     "cgphd"
+    ]
+   ]
+  },
+  {
+   "id": "cgphd",
+   "z": "43e0b9b85a26c073",
+   "type": "change",
+   "name": "başlık",
+   "rules": [
+    {
+     "t": "set",
+     "p": "headers",
+     "pt": "msg",
+     "to": "{\"content-type\":\"text/html; charset=utf-8\",\"cache-control\":\"no-store\"}",
+     "tot": "json"
+    }
+   ],
+   "x": 540,
+   "y": 60,
+   "wires": [
+    [
+     "cgout"
+    ]
+   ]
+  },
+  {
+   "id": "cgcin",
+   "z": "43e0b9b85a26c073",
+   "type": "http in",
+   "name": "POST /cikisgelis/api/calistir",
+   "url": "/cikisgelis/api/calistir",
+   "method": "post",
+   "upload": false,
+   "swaggerDoc": "",
+   "x": 170,
+   "y": 140,
+   "wires": [
+    [
+     "cgcfn"
+    ]
+   ]
+  },
+  {
+   "id": "cgcfn",
+   "z": "43e0b9b85a26c073",
+   "type": "function",
+   "name": "çıkış/geliş çalıştır",
+   "func": "\nconst DIR = '/data/cikisgelis', DOSYA = DIR + '/son.json';\nconst json = (method, yol, govde) => new Promise((ok, red) => {\n  const s = govde ? JSON.stringify(govde) : null;\n  const r = http.request({ hostname: '127.0.0.1', port: 1880, path: yol, method, timeout: 20000,\n    headers: s ? { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(s) } : {} },\n    res => { let b = ''; res.on('data', d => b += d); res.on('end', () => { try { ok(JSON.parse(b)); } catch (e) { ok({ ham: b.slice(0, 80) }); } }); });\n  r.on('error', red); r.on('timeout', () => r.destroy(new Error('zaman aşımı'))); if (s) r.write(s); r.end();\n});\nconst saat = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Istanbul', hour: '2-digit', hourCycle: 'h23' }).format(new Date()));\nconst mod = msg.payload && msg.payload.mod;\nconst adimlar = [];\nconst sahne = async (sid, ad) => { try { const r = await json('POST', '/tema/api/sahne/' + sid); adimlar.push({ ad, ok: !!r.ok }); } catch (e) { adimlar.push({ ad, ok: false, hata: e.message }); } };\nmsg.headers = { 'content-type': 'application/json', 'cache-control': 'no-store' };\nif (mod === 'cikis') {\n  await sahne(1, 'Işıklar kapandı');\n  await sahne(3, 'Kameralar açıldı');\n} else if (mod === 'gelis') {\n  await sahne(2, 'Kameralar kapandı');\n  if (saat >= 17 || saat < 7) {\n    try { const r = await json('PUT', '/panel/api/devices/6d8f39cc-4781-4a65-9e06-6364e66a2428', { state: { power: { powerState: 'on' } } }); adimlar.push({ ad: 'Hol ışığı açıldı', ok: r.error === 0 }); }\n    catch (e) { adimlar.push({ ad: 'Hol ışığı açıldı', ok: false, hata: e.message }); }\n  }\n} else { msg.statusCode = 400; msg.payload = { ok: false, hata: 'mod yok' }; return msg; }\nconst ok = adimlar.every(a => a.ok);\nconst kayit = { mod, zaman: Date.now(), ok, adimlar };\ntry { fs.mkdirSync(DIR, { recursive: true }); fs.writeFileSync(DOSYA, JSON.stringify(kayit)); } catch (e) {}\nnode.status({ fill: ok ? 'green' : 'red', shape: 'dot', text: mod + ' ' + (ok ? 'tamam' : 'hatalı') });\nmsg.statusCode = 200; msg.payload = kayit;\nreturn msg;",
+   "outputs": 1,
+   "libs": [
+    {
+     "var": "http",
+     "module": "http"
+    },
+    {
+     "var": "fs",
+     "module": "fs"
+    }
+   ],
+   "x": 420,
+   "y": 140,
+   "wires": [
+    [
+     "cgout"
+    ]
+   ]
+  },
+  {
+   "id": "cgdin",
+   "z": "43e0b9b85a26c073",
+   "type": "http in",
+   "name": "GET /cikisgelis/api/durum",
+   "url": "/cikisgelis/api/durum",
+   "method": "get",
+   "upload": false,
+   "swaggerDoc": "",
+   "x": 170,
+   "y": 200,
+   "wires": [
+    [
+     "cgdfn"
+    ]
+   ]
+  },
+  {
+   "id": "cgdfn",
+   "z": "43e0b9b85a26c073",
+   "type": "function",
+   "name": "son durum",
+   "func": "\nmsg.headers = { 'content-type': 'application/json', 'cache-control': 'no-store' };\ntry { msg.payload = JSON.parse(fs.readFileSync('/data/cikisgelis/son.json', 'utf8')); } catch (e) { msg.payload = {}; }\nreturn msg;",
+   "outputs": 1,
+   "libs": [
+    {
+     "var": "fs",
+     "module": "fs"
+    }
+   ],
+   "x": 420,
+   "y": 200,
+   "wires": [
+    [
+     "cgout"
+    ]
+   ]
+  },
+  {
+   "id": "cgkin",
+   "z": "43e0b9b85a26c073",
+   "type": "inject",
+   "name": "kart oluştur",
+   "props": [],
+   "repeat": "",
+   "crontab": "",
+   "once": true,
+   "onceDelay": "3",
+   "topic": "",
+   "x": 150,
+   "y": 280,
+   "wires": [
+    [
+     "cgkfn"
+    ]
+   ]
+  },
+  {
+   "id": "cgkfn",
+   "z": "43e0b9b85a26c073",
+   "type": "function",
+   "name": "Cast kartını oluştur",
+   "func": "\nconst tok = fs.readFileSync('/data/ev-paneli-token.txt', 'utf8').trim();\nconst cagir = (method, govde) => new Promise((ok, red) => {\n  const s = govde ? JSON.stringify(govde) : null;\n  const r = http.request({ hostname: '192.168.1.112', port: 80, path: '/open-api/v1/rest/ui/cards', method, timeout: 15000,\n    headers: Object.assign({ Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, s ? { 'Content-Length': Buffer.byteLength(s) } : {}) }, res => {\n    let b = ''; res.on('data', d => b += d); res.on('end', () => { try { ok(JSON.parse(b)); } catch (e) { ok({ ham: b.slice(0, 200) }); } });\n  });\n  r.on('error', red); r.on('timeout', () => r.destroy(new Error('zaman aşımı')));\n  if (s) r.write(s); r.end();\n});\nconst SRC = 'http://192.168.1.112:1880/cikisgelis?kart=1';\nconst liste = await cagir('GET');\nconst kartlar = (liste && liste.data && (liste.data.card_list || liste.data.cards || liste.data)) || [];\nconst k = (Array.isArray(kartlar) ? kartlar : []).find(x => JSON.stringify(x).includes('/cikisgelis?kart=1'));\nif (k) { flow.set('kart', { durum: 'zaten var', id: k.id || k.card_id }); return null; }\nconst r = await cagir('POST', { label: 'ÇIKIŞ / GELİŞ',\n  web_settings: { default: '2×1', dimensions: [{ size: '2×1', src: SRC }, { size: '1×1', src: SRC }], drawer_component: { src: SRC } },\n  cast_settings: { default: '2×2', dimensions: [{ size: '2×2', src: SRC }] } });\nflow.set('kart', { durum: r && r.error === 0 ? 'oluşturuldu' : 'hata', id: r && r.data && (r.data.id || r.data.card_id), yanit: JSON.stringify(r).slice(0, 200) });\nreturn null;",
+   "outputs": 0,
+   "libs": [
+    {
+     "var": "fs",
+     "module": "fs"
+    },
+    {
+     "var": "http",
+     "module": "http"
+    }
+   ],
+   "x": 380,
+   "y": 280,
+   "wires": []
+  },
+  {
+   "id": "cgkgi",
+   "z": "43e0b9b85a26c073",
+   "type": "http in",
+   "name": "GET /cikisgelis/api/kart",
+   "url": "/cikisgelis/api/kart",
+   "method": "get",
+   "upload": false,
+   "swaggerDoc": "",
+   "x": 170,
+   "y": 330,
+   "wires": [
+    [
+     "cgkgf"
+    ]
+   ]
+  },
+  {
+   "id": "cgkgf",
+   "z": "43e0b9b85a26c073",
+   "type": "function",
+   "name": "kart durumu",
+   "outputs": 1,
+   "x": 380,
+   "y": 330,
+   "func": "msg.headers = {'content-type':'application/json','cache-control':'no-store'};\nmsg.payload = flow.get('kart') || { durum: 'bekliyor' };\nreturn msg;",
+   "wires": [
+    [
+     "cgout"
+    ]
+   ]
+  }
+ ],
+ "configs": []
+}
