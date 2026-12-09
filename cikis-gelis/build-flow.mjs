@@ -2,8 +2,9 @@
 //   GET  /cikisgelis                    telefon + Cast sayfası (sayfa.html; iframe'de ya da ?kart=1 ise sade kart)
 //   POST /cikisgelis/api/calistir {mod} mod = cikis | gelis
 //   GET  /cikisgelis/api/durum          son çalıştırma {mod, zaman, ok, adimlar}
-// ÇIKIŞ: senaryo 1 (Işık Kapat) + senaryo 3 (Kamera Aç). GELİŞ: senaryo 2 (Kamera Kapat) + 17:00–07:00 arası HOL ışığı açılır.
-// Alarma, kombiye, perdeye, süpürgeye DOKUNMAZ (alarm = siren riski, kullanıcıya ait).
+// ÇIKIŞ: senaryo 1 (Işık Kapat) + senaryo 3 (Kamera Aç) + 60 sn sonra Xiaomi alarm kurulur.
+// GELİŞ: senaryo 2 (Kamera Kapat) + bekleyen alarmı iptal + alarmı kapat + 17:00–07:00 arası HOL ışığı.
+// Kombiye, perdeye, süpürgeye DOKUNMAZ.
 // Kullanım: node build-flow.mjs [yukle]  · ilk kez POST /flow (Node-RED sekme id'sini verir → tab-id.txt), sonra PUT /flow/<id>
 // Geri alma: DELETE /flow/<id>
 import fs from 'node:fs';
@@ -15,6 +16,8 @@ let TAB = fs.existsSync(IDP) ? fs.readFileSync(IDP, 'utf8').trim() : 'cikisgelis
 const nodes = [];
 const n = (id, o) => { const x = Object.assign({ id: 'cg' + id, z: TAB }, o); nodes.push(x); return x; };
 const HOL = '6d8f39cc-4781-4a65-9e06-6364e66a2428'; // 💡 HOL
+const ALARM = '2f11983a-e1fc-464f-872c-5df9aca213a2'; // 🆘 ALARM KUR ! (Xiaomi alarm: açık = kuruldu)
+const ALARM_GECIKME = 60; // sn: çıkarken evde hareket/pencere sireni çaldırmasın
 const sayfa = fs.readFileSync(new URL('./sayfa.html', here), 'utf8');
 
 const calistirFn = String.raw`
@@ -34,8 +37,23 @@ msg.headers = { 'content-type': 'application/json', 'cache-control': 'no-store' 
 if (mod === 'cikis') {
   await sahne(1, 'Işıklar kapandı');
   await sahne(3, 'Kameralar açıldı');
+  // Alarm: evden çıkmak için ${ALARM_GECIKME} sn bekler (hareket sensörleri sireni çaldırmasın); Geldim basılırsa iptal olur.
+  const eski = context.get('alarmT'); if (eski) clearTimeout(eski);
+  const t = setTimeout(async () => {
+    context.set('alarmT', null);
+    let ok = false;
+    try { const r = await json('PUT', '/panel/api/devices/${ALARM}', { state: { power: { powerState: 'on' } } }); ok = r.error === 0; } catch (e) {}
+    try { const k = JSON.parse(fs.readFileSync(DOSYA, 'utf8')); k.alarm = { zaman: Date.now(), kuruldu: ok }; fs.writeFileSync(DOSYA, JSON.stringify(k)); } catch (e) {}
+    node.status({ fill: ok ? 'green' : 'red', shape: 'dot', text: 'alarm ' + (ok ? 'kuruldu' : 'KURULAMADI') });
+  }, ${ALARM_GECIKME} * 1000);
+  context.set('alarmT', t);
+  adimlar.push({ ad: 'Alarm ${ALARM_GECIKME} sn sonra kurulacak', ok: true });
 } else if (mod === 'gelis') {
   await sahne(2, 'Kameralar kapandı');
+  // Alarm: bekleyen kurulumu iptal et ve alarmı kapat (eve girince siren çalmasın).
+  const bek = context.get('alarmT'); if (bek) { clearTimeout(bek); context.set('alarmT', null); adimlar.push({ ad: 'Bekleyen alarm iptal edildi', ok: true }); }
+  try { const r = await json('PUT', '/panel/api/devices/${ALARM}', { state: { power: { powerState: 'off' } } }); adimlar.push({ ad: 'Alarm kapandı', ok: r.error === 0 }); }
+  catch (e) { adimlar.push({ ad: 'Alarm kapandı', ok: false, hata: e.message }); }
   if (saat >= 17 || saat < 7) {
     try { const r = await json('PUT', '/panel/api/devices/${HOL}', { state: { power: { powerState: 'on' } } }); adimlar.push({ ad: 'Hol ışığı açıldı', ok: r.error === 0 }); }
     catch (e) { adimlar.push({ ad: 'Hol ışığı açıldı', ok: false, hata: e.message }); }
