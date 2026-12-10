@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kombi · Dış hava</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:"Segoe UI",Roboto,system-ui,sans-serif;background:linear-gradient(160deg,#193e59,#4f81a2);color:#fff;margin:0;min-height:100vh;padding:14px;display:flex;justify-content:center}
+.k{width:min(520px,100%);display:flex;flex-direction:column;gap:12px}
+h1{font-size:18px;margin:0}
+.kutu{background:rgba(255,255,255,.18);border-radius:14px;padding:12px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)}
+.mod{display:flex;gap:8px}
+.mod button{flex:1;border:0;border-radius:12px;padding:12px 6px;font:inherit;font-weight:600;color:#fff;background:rgba(255,255,255,.2);cursor:pointer;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)}
+.mod button.sec{background:#2fb87a}
+.mod button.sec.kuru{background:#e0a02a}
+.mod button.sec.kapali{background:#6b7f90}
+.ac{font-size:12px;opacity:.9;margin-top:8px;line-height:1.4}
+.ozet{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ozet div{background:rgba(255,255,255,.14);border-radius:10px;padding:8px 10px}
+.ozet small{display:block;font-size:11px;opacity:.85}
+.ozet b{font-size:20px}
+.gun{font-size:12px;line-height:1.5;max-height:260px;overflow:auto}
+.gun div{padding:3px 0;border-bottom:1px solid rgba(255,255,255,.15)}
+.gun span{opacity:.75;margin-right:6px}
+.m{min-height:16px;font-size:13px}
+</style></head><body><div class="k">
+<h1>Kombi · Dış havaya göre derece</h1>
+<div class="kutu">
+ <div class="mod" id="mod"><button data-m="kapali">Kapalı</button><button data-m="kuru">Deneme</button><button data-m="acik">Açık</button></div>
+ <div class="ac" id="ac"></div><div class="m" id="m"></div>
+</div>
+<div class="kutu ozet" id="oz"></div>
+<div class="kutu"><div class="ac" style="margin:0 0 6px">Son kararlar</div><div class="gun" id="gun"></div></div>
+<div class="ac">Kural: yalnız <b>Ev</b> modunun derecesini ±1° kaydırır. Çok soğukta (≤0°) +1, soğukta (≤5°) +0,5, 12–16° arası −0,5, 16° üstü −1. Sonuç 18–24° arası, en sık saatte bir. Elle değiştirirsen 3 saat beklenir. Uyku, Dışarı, Özel mod ve ısıtma açma/kapamaya dokunmaz.</div>
+</div>
+<script>
+const $ = (i) => document.getElementById(i);
+const AC = { kapali: 'Kapalı: hiçbir şey yapmaz; önceden kaydırdığı derece varsa eskisine döner.', kuru: 'Deneme: hava ve termostatı okur, ne yapacağını günlüğe yazar ama derece DEĞİŞTİRMEZ. Önce bir gün izle.', acik: 'Açık: kuralları uygular ve dereceyi kendisi değiştirir.' };
+const saat = (t) => new Date(t).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+const d1 = (x) => x == null ? '–' : String(x).replace('.', ',') + '°';
+async function yukle() {
+  let s; try { s = await (await fetch('/kombihava/api/durum', { cache: 'no-store' })).json(); } catch (e) { return; }
+  document.querySelectorAll('#mod button').forEach(b => { b.className = b.dataset.m === s.mod ? 'sec ' + s.mod : ''; });
+  $('ac').textContent = AC[s.mod] || '';
+  $('oz').innerHTML = [['Dış hava (3 sa ort.)', d1(s.dis)], ['Hava bandı', s.bant || '–'], ['Kombi hedefi', d1(s.hedef)], ['Senin derecen (taban)', d1(s.taban)]].map(([a, b]) => '<div><small>' + a + '</small><b>' + b + '</b></div>').join('');
+  $('gun').innerHTML = (s.gunluk || []).slice().reverse().map(g => '<div><span>' + saat(g.zaman) + '</span>' + g.not.replace(/</g, '&lt;') + '</div>').join('') || '<div>Henüz kayıt yok.</div>';
+}
+document.querySelectorAll('#mod button').forEach(b => b.onclick = async () => {
+  if (b.dataset.m === 'acik' && !confirm('Açık: kombi derecesini kendisi değiştirir. Devam?')) return;
+  $('m').textContent = 'Kaydediliyor…';
+  try { const j = await (await fetch('/kombihava/api/mod', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ mod: b.dataset.m }) })).json();
+    $('m').textContent = j.ok ? '✓ Kaydedildi' : '⚠ ' + (j.hata || 'olmadı'); } catch (e) { $('m').textContent = '⚠ Bağlantı yok'; }
+  setTimeout(yukle, 1500);
+});
+yukle(); setInterval(yukle, 20000);
+</script></body></html>

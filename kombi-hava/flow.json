@@ -1,0 +1,203 @@
+{
+ "id": "kombihava0tab001",
+ "label": "Kombi Hava",
+ "disabled": false,
+ "info": "Dış havaya göre kombi derecesi. Kaynak kombi-hava\\build-flow.mjs · varsayılan mod: deneme",
+ "nodes": [
+  {
+   "id": "khout",
+   "z": "kombihava0tab001",
+   "type": "http response",
+   "name": "",
+   "statusCode": "",
+   "headers": {},
+   "x": 760,
+   "y": 140,
+   "wires": []
+  },
+  {
+   "id": "khpin",
+   "z": "kombihava0tab001",
+   "type": "http in",
+   "name": "GET /kombihava",
+   "url": "/kombihava",
+   "method": "get",
+   "upload": false,
+   "swaggerDoc": "",
+   "x": 150,
+   "y": 60,
+   "wires": [
+    [
+     "khptp"
+    ]
+   ]
+  },
+  {
+   "id": "khptp",
+   "z": "kombihava0tab001",
+   "type": "template",
+   "name": "sayfa.html",
+   "field": "payload",
+   "fieldType": "msg",
+   "format": "html",
+   "syntax": "plain",
+   "template": "<!doctype html>\n<html lang=\"tr\"><head><meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>Kombi · Dış hava</title>\n<style>\n*{box-sizing:border-box}\nbody{font-family:\"Segoe UI\",Roboto,system-ui,sans-serif;background:linear-gradient(160deg,#193e59,#4f81a2);color:#fff;margin:0;min-height:100vh;padding:14px;display:flex;justify-content:center}\n.k{width:min(520px,100%);display:flex;flex-direction:column;gap:12px}\nh1{font-size:18px;margin:0}\n.kutu{background:rgba(255,255,255,.18);border-radius:14px;padding:12px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)}\n.mod{display:flex;gap:8px}\n.mod button{flex:1;border:0;border-radius:12px;padding:12px 6px;font:inherit;font-weight:600;color:#fff;background:rgba(255,255,255,.2);cursor:pointer;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)}\n.mod button.sec{background:#2fb87a}\n.mod button.sec.kuru{background:#e0a02a}\n.mod button.sec.kapali{background:#6b7f90}\n.ac{font-size:12px;opacity:.9;margin-top:8px;line-height:1.4}\n.ozet{display:grid;grid-template-columns:1fr 1fr;gap:8px}\n.ozet div{background:rgba(255,255,255,.14);border-radius:10px;padding:8px 10px}\n.ozet small{display:block;font-size:11px;opacity:.85}\n.ozet b{font-size:20px}\n.gun{font-size:12px;line-height:1.5;max-height:260px;overflow:auto}\n.gun div{padding:3px 0;border-bottom:1px solid rgba(255,255,255,.15)}\n.gun span{opacity:.75;margin-right:6px}\n.m{min-height:16px;font-size:13px}\n</style></head><body><div class=\"k\">\n<h1>Kombi · Dış havaya göre derece</h1>\n<div class=\"kutu\">\n <div class=\"mod\" id=\"mod\"><button data-m=\"kapali\">Kapalı</button><button data-m=\"kuru\">Deneme</button><button data-m=\"acik\">Açık</button></div>\n <div class=\"ac\" id=\"ac\"></div><div class=\"m\" id=\"m\"></div>\n</div>\n<div class=\"kutu ozet\" id=\"oz\"></div>\n<div class=\"kutu\"><div class=\"ac\" style=\"margin:0 0 6px\">Son kararlar</div><div class=\"gun\" id=\"gun\"></div></div>\n<div class=\"ac\">Kural: yalnız <b>Ev</b> modunun derecesini ±1° kaydırır. Çok soğukta (≤0°) +1, soğukta (≤5°) +0,5, 12–16° arası −0,5, 16° üstü −1. Sonuç 18–24° arası, en sık saatte bir. Elle değiştirirsen 3 saat beklenir. Uyku, Dışarı, Özel mod ve ısıtma açma/kapamaya dokunmaz.</div>\n</div>\n<script>\nconst $ = (i) => document.getElementById(i);\nconst AC = { kapali: 'Kapalı: hiçbir şey yapmaz; önceden kaydırdığı derece varsa eskisine döner.', kuru: 'Deneme: hava ve termostatı okur, ne yapacağını günlüğe yazar ama derece DEĞİŞTİRMEZ. Önce bir gün izle.', acik: 'Açık: kuralları uygular ve dereceyi kendisi değiştirir.' };\nconst saat = (t) => new Date(t).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });\nconst d1 = (x) => x == null ? '–' : String(x).replace('.', ',') + '°';\nasync function yukle() {\n  let s; try { s = await (await fetch('/kombihava/api/durum', { cache: 'no-store' })).json(); } catch (e) { return; }\n  document.querySelectorAll('#mod button').forEach(b => { b.className = b.dataset.m === s.mod ? 'sec ' + s.mod : ''; });\n  $('ac').textContent = AC[s.mod] || '';\n  $('oz').innerHTML = [['Dış hava (3 sa ort.)', d1(s.dis)], ['Hava bandı', s.bant || '–'], ['Kombi hedefi', d1(s.hedef)], ['Senin derecen (taban)', d1(s.taban)]].map(([a, b]) => '<div><small>' + a + '</small><b>' + b + '</b></div>').join('');\n  $('gun').innerHTML = (s.gunluk || []).slice().reverse().map(g => '<div><span>' + saat(g.zaman) + '</span>' + g.not.replace(/</g, '&lt;') + '</div>').join('') || '<div>Henüz kayıt yok.</div>';\n}\ndocument.querySelectorAll('#mod button').forEach(b => b.onclick = async () => {\n  if (b.dataset.m === 'acik' && !confirm('Açık: kombi derecesini kendisi değiştirir. Devam?')) return;\n  $('m').textContent = 'Kaydediliyor…';\n  try { const j = await (await fetch('/kombihava/api/mod', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ mod: b.dataset.m }) })).json();\n    $('m').textContent = j.ok ? '✓ Kaydedildi' : '⚠ ' + (j.hata || 'olmadı'); } catch (e) { $('m').textContent = '⚠ Bağlantı yok'; }\n  setTimeout(yukle, 1500);\n});\nyukle(); setInterval(yukle, 20000);\n</script></body></html>\n",
+   "output": "str",
+   "x": 350,
+   "y": 60,
+   "wires": [
+    [
+     "khphd"
+    ]
+   ]
+  },
+  {
+   "id": "khphd",
+   "z": "kombihava0tab001",
+   "type": "change",
+   "name": "başlık",
+   "rules": [
+    {
+     "t": "set",
+     "p": "headers",
+     "pt": "msg",
+     "to": "{\"content-type\":\"text/html; charset=utf-8\",\"cache-control\":\"no-store\"}",
+     "tot": "json"
+    }
+   ],
+   "x": 540,
+   "y": 60,
+   "wires": [
+    [
+     "khout"
+    ]
+   ]
+  },
+  {
+   "id": "khdin",
+   "z": "kombihava0tab001",
+   "type": "http in",
+   "name": "GET /kombihava/api/durum",
+   "url": "/kombihava/api/durum",
+   "method": "get",
+   "upload": false,
+   "swaggerDoc": "",
+   "x": 170,
+   "y": 140,
+   "wires": [
+    [
+     "khdfn"
+    ]
+   ]
+  },
+  {
+   "id": "khdfn",
+   "z": "kombihava0tab001",
+   "type": "function",
+   "name": "durum",
+   "func": "\nmsg.headers = { 'content-type': 'application/json', 'cache-control': 'no-store' };\nconst oku = (f, y) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { return y; } };\nconst d = oku('/data/kombi-hava/durum.json', { mod: 'kuru' }), g = oku('/data/kombi-hava/gunluk.json', []);\nconst AD = ['çok soğuk', 'soğuk', 'ılıman', 'ılık', 'sıcak'];\nmsg.payload = { mod: d.mod || 'kuru', dis: d.son && d.son.dis, bant: AD[d.bant], hedef: d.son && d.son.hedef, secenek: d.son && d.son.secenek,\n  taban: typeof d.taban === 'number' ? d.taban : (d.son && d.son.hedef), uygulanan: d.uygulanan, not: d.son && d.son.not, gunluk: g.slice(-15) };\nreturn msg;",
+   "outputs": 1,
+   "libs": [
+    {
+     "var": "fs",
+     "module": "fs"
+    }
+   ],
+   "x": 400,
+   "y": 140,
+   "wires": [
+    [
+     "khout"
+    ]
+   ]
+  },
+  {
+   "id": "khmin",
+   "z": "kombihava0tab001",
+   "type": "http in",
+   "name": "POST /kombihava/api/mod",
+   "url": "/kombihava/api/mod",
+   "method": "post",
+   "upload": false,
+   "swaggerDoc": "",
+   "x": 170,
+   "y": 200,
+   "wires": [
+    [
+     "khmfn"
+    ]
+   ]
+  },
+  {
+   "id": "khmfn",
+   "z": "kombihava0tab001",
+   "type": "function",
+   "name": "mod kaydet",
+   "func": "\nmsg.headers = { 'content-type': 'application/json', 'cache-control': 'no-store' };\nconst ip = String((msg.req && (msg.req.ip || (msg.req.socket && msg.req.socket.remoteAddress))) || '').replace(/^::ffff:/, '');\nconst ev = /^(192\\.168\\.|10\\.|172\\.(1[6-9]|2\\d|3[01])\\.|127\\.|100\\.(6[4-9]|[7-9]\\d|1[01]\\d|12[0-7])\\.|::1$|fe80:|f[cd][0-9a-f]{2}:)/i.test(ip);\nif (!ev) { msg.statusCode = 403; msg.payload = { ok: false, hata: 'yalnız ev ağından' }; return [msg, null]; }\nconst m = msg.payload && msg.payload.mod;\nif (!['kapali', 'kuru', 'acik'].includes(m)) { msg.statusCode = 400; msg.payload = { ok: false, hata: 'mod geçersiz' }; return [msg, null]; }\nlet d = {}; try { d = JSON.parse(fs.readFileSync('/data/kombi-hava/durum.json', 'utf8')); } catch (e) {}\nd.mod = m; if (m !== 'acik') d.duraklatBitis = 0;\nfs.mkdirSync('/data/kombi-hava', { recursive: true }); fs.writeFileSync('/data/kombi-hava/durum.json', JSON.stringify(d));\nmsg.statusCode = 200; msg.payload = { ok: true, mod: m };\nreturn [msg, { payload: 'tetik' }];     // 2. çıkış: kararı hemen çalıştır",
+   "outputs": 2,
+   "libs": [
+    {
+     "var": "fs",
+     "module": "fs"
+    }
+   ],
+   "x": 400,
+   "y": 200,
+   "wires": [
+    [
+     "khout"
+    ],
+    [
+     "khtfn"
+    ]
+   ]
+  },
+  {
+   "id": "khtin",
+   "z": "kombihava0tab001",
+   "type": "inject",
+   "name": "10 dk",
+   "props": [],
+   "repeat": "600",
+   "crontab": "",
+   "once": true,
+   "onceDelay": "60",
+   "topic": "",
+   "x": 150,
+   "y": 270,
+   "wires": [
+    [
+     "khtfn"
+    ]
+   ]
+  },
+  {
+   "id": "khtfn",
+   "z": "kombihava0tab001",
+   "type": "function",
+   "name": "dış havaya göre karar",
+   "func": "// Kombi — dış havaya göre derece ayarı: SAF karar mantığı (Node-RED işlevine ve test.mjs'e aynı metin gömülür).\n// Girdi : dis (°C, şimdi+3 saat ortalaması) · termo {kontrol, secenek, hedef} (Cosa köprüsünden) · durum (kalıcı) · simdi (ms)\n// Çıktı : { durum, yaz (derece | null), not (günlük satırı) }\n// Kurallar (hepsi aşağıdaki sabitlerden): yalnız \"Ev\" (home) modunun derecesine dokunur; uyku/dışarı/özel/donma koruma ve açma-kapamaya dokunmaz.\n// Elle değişiklik görülürse 3 saat bekler; sonra elle ayarı yeni taban kabul eder.\nvar KH = {\n  BANT: [                       // dış sıcaklık bandı → tabana eklenecek derece\n    { ad: 'çok soğuk', max: 0,        ofset: +1.0 },\n    { ad: 'soğuk',     max: 5,        ofset: +0.5 },\n    { ad: 'ılıman',    max: 12,       ofset: 0 },\n    { ad: 'ılık',      max: 16,       ofset: -0.5 },\n    { ad: 'sıcak',     max: Infinity, ofset: -1.0 },\n  ],\n  HISTEREZ: 1.0,                // bant değiştirmek için sınırı bu kadar aşmak gerekir (salınımı önler)\n  EN_AZ: 18, EN_COK: 24,        // sonuç derece sınırı\n  ARALIK_DK: 60,                // iki ayar arası en az süre\n  DURAKLAT_SA: 3,               // elle değişiklikten sonra bekleme\n  _yuv: function (x) { return Math.round(x * 10) / 10; },\n  bant: function (dis, onceki) {\n    var B = KH.BANT, ham = 0; while (ham < B.length - 1 && dis > B[ham].max) ham++;\n    if (onceki == null || onceki < 0 || onceki >= B.length) return ham;\n    if (ham > onceki) return dis >= B[onceki].max + KH.HISTEREZ ? ham : onceki;       // ısınıyor\n    if (ham < onceki) return dis <= B[onceki - 1].max - KH.HISTEREZ ? ham : onceki;   // soğuyor\n    return onceki;\n  },\n  karar: function (g) {\n    var d = JSON.parse(JSON.stringify(g.durum || {})), t = g.termo || {}, simdi = g.simdi, mod = d.mod || 'kuru';\n    var bos = function (not) { return { durum: d, yaz: null, not: not }; };\n    if (typeof g.dis !== 'number' || !isFinite(g.dis)) return bos('hava verisi yok');\n    d.bant = KH.bant(g.dis, d.bant);\n    var ofset = KH.BANT[d.bant].ofset, bantAd = KH.BANT[d.bant].ad;\n    if (!t || typeof t.hedef !== 'number') return bos('termostat okunamadı');\n    var uyg = (typeof d.uygulanan === 'number') ? d.uygulanan : null;\n    // Kapalı: eğer daha önce kendi uyguladığımız bir ofset duruyorsa tabana geri döner (yalnız Ev modundayken yazılabilir)\n    if (mod === 'kapali') {\n      if (uyg != null && typeof d.taban === 'number' && t.kontrol && t.secenek === 'home' && Math.abs(t.hedef - uyg) < 0.05) {\n        d.uygulanan = null; var tb = d.taban; d.taban = null; d.sonDegisim = simdi;\n        return { durum: d, yaz: tb, not: 'kapatıldı: eski dereceye (' + tb + '°) dönüldü' };\n      }\n      if (uyg != null && !(t.secenek === 'home')) return bos('kapalı; Ev moduna dönünce eski derece geri yazılacak');\n      d.uygulanan = null; d.taban = null; return bos('kapalı');\n    }\n    if (!t.kontrol) return bos('köprüde kontrol kapalı');\n    if (t.secenek !== 'home') return bos('Ev modunda değil (' + t.secenek + '), dokunulmadı');\n    if (d.duraklatBitis && simdi < d.duraklatBitis) return bos('elle değişiklik nedeniyle beklemede');\n    if (uyg != null && Math.abs(t.hedef - uyg) > 0.04) {           // biz yazmadığımız bir değer: kullanıcı ya da Cosa uygulaması değiştirdi\n      d.duraklatBitis = simdi + KH.DURAKLAT_SA * 3600000; d.taban = null; d.uygulanan = null;\n      return bos('elle değişiklik görüldü (' + t.hedef + '°), ' + KH.DURAKLAT_SA + ' saat beklenecek');\n    }\n    var taban = (uyg == null) ? t.hedef : d.taban;                  // ofset yokken kullanıcının derecesi her zaman taban\n    d.taban = taban;\n    var istenen = (taban < KH.EN_AZ || taban > KH.EN_COK) ? taban : KH._yuv(Math.min(KH.EN_COK, Math.max(KH.EN_AZ, taban + ofset)));\n    if (Math.abs(istenen - t.hedef) < 0.05) { if (uyg == null) d.taban = null; return bos('uygun (' + bantAd + ', taban ' + taban + '°, hedef ' + t.hedef + '°)'); }\n    var ne = bantAd + ' hava ' + KH._yuv(g.dis) + '°: ' + t.hedef + '° → ' + istenen + '° (taban ' + taban + '°)';\n    if (mod !== 'acik') return bos('DENEME — yapardı: ' + ne);\n    if (d.sonDegisim && simdi - d.sonDegisim < KH.ARALIK_DK * 60000) return bos('bekleniyor (60 dk kuralı): ' + ne);\n    d.sonDegisim = simdi;\n    if (Math.abs(istenen - taban) < 0.05) { d.uygulanan = null; d.taban = null; } else d.uygulanan = istenen;   // tabana dönüldüyse ofset bitti\n    return { durum: d, yaz: istenen, not: 'AYARLANDI: ' + ne };\n  },\n};\nif (typeof module !== 'undefined') module.exports = KH;\n\n// ---- Node-RED işlevi: 10 dk'da bir ----\nconst DIR = '/data/kombi-hava', DS = DIR + '/durum.json', GS = DIR + '/gunluk.json';\nconst oku = (f, y) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { return y; } };\nconst yaz = (f, o) => { fs.mkdirSync(DIR, { recursive: true }); fs.writeFileSync(f, JSON.stringify(o)); };\nconst istek = (mod, method, host, port, path, govde) => new Promise((ok, red) => {\n  const s = govde ? JSON.stringify(govde) : null;\n  const r = mod.request({ hostname: host, port, path, method, timeout: 20000, headers: s ? { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(s) } : {} },\n    res => { let b = ''; res.on('data', d => b += d); res.on('end', () => { try { ok(JSON.parse(b)); } catch (e) { ok({ ham: b.slice(0, 80) }); } }); });\n  r.on('error', red); r.on('timeout', () => r.destroy(new Error('zaman aşımı'))); if (s) r.write(s); r.end();\n});\nif (context.get('kilit')) return null; context.set('kilit', Date.now());\ntry {\n  // Hava: 25 dk önbellek (Open-Meteo, evin koordinatı). Değer = şimdi ile sonraki 3 saatin ortalaması.\n  let hv = context.get('hava'), simdi = Date.now();\n  if (!hv || simdi - hv.zaman > 25 * 60000) {\n    try {\n      const j = await istek(https, 'GET', 'api.open-meteo.com', 443, '/v1/forecast?latitude=40.9&longitude=29.3&current=temperature_2m&hourly=temperature_2m&forecast_days=2&timezone=Europe%2FIstanbul');\n      const sa = (j.current.time || '').slice(0, 13), i = j.hourly.time.findIndex(x => x.slice(0, 13) === sa);\n      const dl = [j.current.temperature_2m].concat(i >= 0 ? j.hourly.temperature_2m.slice(i + 1, i + 4) : []).filter(x => typeof x === 'number');\n      hv = { zaman: simdi, dis: dl.reduce((a, b) => a + b, 0) / dl.length, simdiDis: j.current.temperature_2m };\n      context.set('hava', hv);\n    } catch (e) { if (hv && simdi - hv.zaman > 2 * 3600000) hv = null; }\n  }\n  const dis = hv ? Math.round(hv.dis * 10) / 10 : null;\n  let termo = null; try { const t = await istek(http, 'GET', '127.0.0.1', 1880, '/panel/api/termostat'); if (t && typeof t.hedef === 'number') termo = { kontrol: !!t.kontrol, secenek: t.secenek, hedef: t.hedef }; } catch (e) {}\n  const durum = oku(DS, { mod: 'kuru' });\n  const k = KH.karar({ dis, termo, durum, simdi });\n  let yeni = k.durum, not = k.not;\n  if (k.yaz != null) {                               // derece yazılacak: başarısızsa durum değişmez\n    let ok = false; try { const r = await istek(http, 'POST', '127.0.0.1', 1880, '/panel/api/termostat/hedef', { hedef: k.yaz }); ok = r && r.ok === true; } catch (e) {}\n    if (!ok) { yeni = durum; yeni.bant = k.durum.bant; not = 'YAZILAMADI (' + k.yaz + '°), sonra tekrar denenecek'; }\n  }\n  yeni.son = { zaman: simdi, dis, hedef: termo && termo.hedef, secenek: termo && termo.secenek, not };\n  yaz(DS, yeni);\n  const g = oku(GS, []);\n  if (!g.length || g[g.length - 1].not !== not) { g.push({ zaman: simdi, dis, not }); yaz(GS, g.slice(-60)); }\n  node.status({ fill: yeni.mod === 'acik' ? 'green' : yeni.mod === 'kuru' ? 'yellow' : 'grey', shape: 'dot', text: yeni.mod + ' · ' + (dis == null ? '?' : dis + '°') + ' · ' + not.slice(0, 40) });\n} catch (e) { node.error(e.message); } finally { context.set('kilit', null); }\nreturn null;",
+   "outputs": 1,
+   "libs": [
+    {
+     "var": "fs",
+     "module": "fs"
+    },
+    {
+     "var": "http",
+     "module": "http"
+    },
+    {
+     "var": "https",
+     "module": "https"
+    }
+   ],
+   "x": 400,
+   "y": 270,
+   "wires": [
+    []
+   ]
+  }
+ ],
+ "configs": []
+}
