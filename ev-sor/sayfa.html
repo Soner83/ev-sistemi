@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Eve Sor</title>
+<style>
+*{box-sizing:border-box}
+html{background:#193e59}
+body{font-family:"Segoe UI",Roboto,system-ui,sans-serif;background:linear-gradient(160deg,#193e59,#4f81a2);color:#fff;margin:0;height:100dvh;display:flex;justify-content:center}
+.k{width:min(640px,100%);height:100%;display:flex;flex-direction:column;padding:12px 12px calc(10px + env(safe-area-inset-bottom))}
+.ust{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+h1{font-size:18px;margin:0}
+.ikb{border:0;background:rgba(255,255,255,.2);color:#fff;border-radius:10px;padding:7px 10px;font:inherit;cursor:pointer}
+#sohbet{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:4px 2px;-webkit-overflow-scrolling:touch}
+.m{max-width:88%;padding:9px 12px;border-radius:14px;line-height:1.45;font-size:15px;white-space:pre-wrap;word-wrap:break-word}
+.m.k1{align-self:flex-end;background:#2fb87a;border-bottom-right-radius:4px}
+.m.a{align-self:flex-start;background:rgba(255,255,255,.2);box-shadow:inset 0 0 0 1px rgba(255,255,255,.28);border-bottom-left-radius:4px}
+.m.h{align-self:flex-start;background:rgba(217,83,79,.85)}
+.m.d{align-self:flex-start;opacity:.8;font-style:italic}
+.alt{display:flex;gap:8px;align-items:center;margin-top:6px;font-size:11px;opacity:.85}
+.alt button{border:0;background:rgba(255,255,255,.22);color:#fff;border-radius:8px;padding:4px 8px;font:inherit;cursor:pointer}
+.oneri{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.oneri button{border:0;background:rgba(255,255,255,.16);color:#fff;border-radius:16px;padding:7px 11px;font:inherit;font-size:13px;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+.gir{display:flex;gap:8px;margin-top:6px}
+.gir input{flex:1;border:0;border-radius:14px;padding:12px 14px;font:inherit;font-size:16px;background:rgba(255,255,255,.95);color:#123;min-width:0}
+.gir button{border:0;border-radius:14px;padding:0 18px;font:inherit;font-weight:700;color:#fff;background:#2fb87a;cursor:pointer}
+.gir button:disabled{opacity:.5}
+.not{font-size:11px;opacity:.75;margin-top:6px;line-height:1.4}
+#ayar{display:none;background:rgba(0,0,0,.28);border-radius:14px;padding:12px;margin-bottom:8px;font-size:13px;line-height:1.45}
+#ayar input,#ayar select{width:100%;border:0;border-radius:10px;padding:10px;font:inherit;font-size:15px;margin:4px 0 8px;background:rgba(255,255,255,.95);color:#123}
+#ayar .satir{display:flex;gap:8px}
+#ayar button{border:0;border-radius:10px;padding:9px 12px;font:inherit;font-weight:600;color:#fff;background:#2fb87a;cursor:pointer}
+#ayar button.sil{background:#b9534f}
+.dur{font-size:12px;margin:4px 0}
+</style></head><body><div class="k">
+<div class="ust"><h1>🏠 Eve Sor</h1><button class="ikb" id="ayb">⚙ Ayar</button></div>
+<div id="ayar">
+ <div class="dur" id="dur"></div>
+ <label>Anthropic API anahtarı <input id="an" type="password" placeholder="sk-ant-…" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+ <label>Model <select id="mo"></select></label>
+ <div class="satir"><button id="kay">Kaydet</button><button class="sil" id="ansil">Anahtarı sil</button></div>
+ <div class="dur" id="am"></div>
+ <div class="not">Anahtarı yalnız sen yazarsın; yalnızca iHost'ta saklanır, sayfaya geri gelmez, git'e girmez. Her soruda soru + ev verisi özeti (cihaz adları ve durumları, termostat, çıkış/geliş, bağlantı izleme, kombi, sahne günlüğü) cevap üretmek için Anthropic'e gönderilir. Kamera görüntüsü, şifreler ve modem bilgisi gönderilmez. Günde en çok 60 soru.</div>
+</div>
+<div id="sohbet"></div>
+<div class="oneri" id="on"></div>
+<form class="gir" id="f"><input id="s" type="text" maxlength="400" placeholder="Örn. Hangi ışıklar açık?" enterkeyhint="send" autocomplete="off"><button id="g" type="submit">Sor</button></form>
+<div class="not" id="nt">Eve yalnız sorarsın; bir şeyi açıp kapatmaz. Cevaplar canlı veriden gelir, yine de önemli şeyleri kendin de kontrol et.</div>
+</div>
+<script>
+const $ = (i) => document.getElementById(i);
+const ORNEK = ['Açık ışık var mı?', 'Kombi neden çalışıyor?', 'Pili zayıf olan var mı?', 'Çevrimdışı cihaz var mı?', 'En son ne zaman çıkış yaptım?', 'Evde sıcaklık nasıl?'];
+let gecmis = []; try { gecmis = JSON.parse(localStorage.getItem('evesor') || '[]'); } catch (e) {}
+const kaydet = () => { try { localStorage.setItem('evesor', JSON.stringify(gecmis.slice(-12))); } catch (e) {} };
+function balon(sinif, metin, alt) {
+  const d = document.createElement('div'); d.className = 'm ' + sinif; d.textContent = metin;
+  if (alt) { const a = document.createElement('div'); a.className = 'alt'; alt.forEach(([ad, fn]) => { const b = document.createElement('button'); b.textContent = ad; b.onclick = () => fn(b); a.appendChild(b); }); d.appendChild(a); }
+  $('sohbet').appendChild(d); $('sohbet').scrollTop = 1e9; return d;
+}
+function oku(metin, b) {
+  // anons API'si en çok 180 karakter alır: cümle sınırından kes
+  let t = metin.replace(/\s+/g, ' ').trim(); if (t.length > 180) { const k = t.slice(0, 180), i = Math.max(k.lastIndexOf('. '), k.lastIndexOf('! '), k.lastIndexOf('? ')); t = i > 60 ? k.slice(0, i + 1) : k; }
+  b.disabled = true; b.textContent = '…';
+  fetch('/anons/api/gonder', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ metin: t, hedef: 'hepsi' }) })
+    .then(r => r.json()).then(j => { b.textContent = j.ok ? '✓ okundu' : '⚠ okunamadı'; }).catch(() => { b.textContent = '⚠ okunamadı'; }).finally(() => setTimeout(() => { b.disabled = false; b.textContent = '🔊 Oku'; }, 3000));
+}
+function ciz() {
+  $('sohbet').textContent = '';
+  if (!gecmis.length) balon('d', 'Merhaba! Evle ilgili ne merak ediyorsan sor: ışıklar, sıcaklık, kombi, kapı, pil, çıkış/geliş…');
+  gecmis.forEach(x => x.r === 'k' ? balon('k1', x.m) : balon('a', x.m, [['🔊 Oku', (b) => oku(x.m, b)]]));
+}
+async function sor(soru) {
+  soru = (soru || '').trim(); if (!soru) return;
+  $('s').value = ''; $('g').disabled = true; $('on').style.display = 'none';
+  balon('k1', soru); const bekle = balon('d', 'Ev verisine bakıyorum…');
+  try {
+    const r = await fetch('/evesor/api/sor', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ soru, gecmis }) });
+    const j = await r.json(); bekle.remove();
+    if (j.ok) {
+      gecmis.push({ r: 'k', m: soru }, { r: 'a', m: j.cevap }); kaydet();
+      balon('a', j.cevap, [['🔊 Oku', (b) => oku(j.cevap, b)]]);
+      $('nt').textContent = 'Okunan veri: ' + j.okunan.length + ' kaynak' + (j.eksik.length ? ' · okunamayan: ' + j.eksik.join(', ') : '') + ' · bugün kalan soru: ' + j.kalan;
+    } else { balon('h', j.hata || 'Olmadı.'); if (j.anahtarYok) acAyar(true); }
+  } catch (e) { bekle.remove(); balon('h', 'Bağlantı yok ya da cevap çok uzun sürdü. Tekrar dene.'); }
+  $('g').disabled = false; $('s').focus();
+}
+$('f').onsubmit = (e) => { e.preventDefault(); sor($('s').value); };
+$('on').innerHTML = ''; ORNEK.forEach(o => { const b = document.createElement('button'); b.type = 'button'; b.textContent = o; b.onclick = () => sor(o); $('on').appendChild(b); });
+// ayar
+let ayarAcik = false;
+async function durumYukle() {
+  try { const j = await (await fetch('/evesor/api/durum', { cache: 'no-store' })).json();
+    $('dur').textContent = j.anahtarVar ? '✓ Anahtar kayıtlı · bugün ' + j.bugun + '/' + j.limit + ' soru' : '⚠ Anahtar yok. Aşağıya yazıp Kaydet.';
+    $('mo').innerHTML = ''; j.modeller.forEach(m => { const o = document.createElement('option'); o.value = m; o.textContent = m + (m === 'claude-sonnet-5-5' ? ' (önerilen)' : m.includes('haiku') ? ' (en ucuz)' : ' (en güçlü, pahalı)'); if (m === j.model) o.selected = true; $('mo').appendChild(o); });
+    return j; } catch (e) { $('dur').textContent = '⚠ Durum okunamadı'; }
+}
+function acAyar(zorla) { ayarAcik = zorla === true ? true : !ayarAcik; $('ayar').style.display = ayarAcik ? 'block' : 'none'; if (ayarAcik) durumYukle(); }
+$('ayb').onclick = () => acAyar();
+$('kay').onclick = async () => {
+  $('am').textContent = 'Kaydediliyor…';
+  try { const j = await (await fetch('/evesor/api/ayar', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ anahtar: $('an').value.trim(), model: $('mo').value }) })).json();
+    $('am').textContent = j.ok ? ('✓ Kaydedildi' + (j.uyari ? ' — ' + j.uyari : '')) : '⚠ ' + (j.hata || 'olmadı'); if (j.ok) $('an').value = ''; durumYukle(); } catch (e) { $('am').textContent = '⚠ Bağlantı yok'; }
+};
+let silZ = 0;
+$('ansil').onclick = async () => {
+  if (Date.now() - silZ > 4000) { silZ = Date.now(); $('ansil').textContent = 'Emin misin? Tekrar dokun'; setTimeout(() => { $('ansil').textContent = 'Anahtarı sil'; }, 4000); return; }
+  silZ = 0; $('ansil').textContent = 'Anahtarı sil';
+  try { const j = await (await fetch('/evesor/api/ayar', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sil: true }) })).json(); $('am').textContent = j.ok ? '✓ Anahtar silindi' : '⚠ ' + (j.hata || 'olmadı'); durumYukle(); } catch (e) { $('am').textContent = '⚠ Bağlantı yok'; }
+};
+ciz(); durumYukle().then(j => { if (j && !j.anahtarVar) acAyar(true); });
+</script></body></html>

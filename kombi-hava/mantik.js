@@ -1,5 +1,5 @@
 // Kombi — dış havaya göre derece ayarı: SAF karar mantığı (Node-RED işlevine ve test.mjs'e aynı metin gömülür).
-// Girdi : dis (°C, şimdi+3 saat ortalaması) · termo {kontrol, secenek, hedef} (Cosa köprüsünden) · durum (kalıcı) · simdi (ms)
+// Girdi : dis (°C, şimdi+3 saat ortalaması) · termo {kontrol, secenek, hedef} (Cosa köprüsünden) · durum (kalıcı) · simdi (ms) · baskin (bool: Kombi Öğren ön ısıtması sürüyor)
 // Çıktı : { durum, yaz (derece | null), not (günlük satırı) }
 // Kurallar (hepsi aşağıdaki sabitlerden): yalnız "Ev" (home) modunun derecesine dokunur; uyku/dışarı/özel/donma koruma ve açma-kapamaya dokunmaz.
 // Elle değişiklik görülürse 3 saat bekler; sonra elle ayarı yeni taban kabul eder.
@@ -30,6 +30,7 @@ var KH = {
     d.bant = KH.bant(g.dis, d.bant);
     var ofset = KH.BANT[d.bant].ofset, bantAd = KH.BANT[d.bant].ad;
     if (!t || typeof t.hedef !== 'number') return bos('termostat okunamadı');
+    if (g.baskin) return bos('ön ısıtma (Kombi Öğren) sürüyor, beklemede');   // başka otomasyon Ev derecesini geçici değiştirdi: elle değişiklik sanılmasın
     var uyg = (typeof d.uygulanan === 'number') ? d.uygulanan : null;
     // Kapalı: eğer daha önce kendi uyguladığımız bir ofset duruyorsa tabana geri döner (yalnız Ev modundayken yazılabilir)
     if (mod === 'kapali') {

@@ -35,4 +35,7 @@ r = run({ dis: 8, termo: T(23), durum: { ...d, mod: 'kapali' } }); assert.equal(
 r = run({ dis: 8, termo: T(5, { secenek: 'frozen' }), durum: { ...d, mod: 'kapali' } }); assert.equal(r.yaz, null); assert.equal(r.durum.uygulanan, 23, 'durum korunur');
 // hava yok / termostat yok
 assert.equal(run({ dis: null, termo: T(22), durum: { mod: 'acik' } }).yaz, null); assert.equal(run({ dis: 3, termo: null, durum: { mod: 'acik' } }).yaz, null);
+// başka otomasyon (Kombi Öğren ön ısıtması) Ev derecesini geçici değiştirdiyse hiçbir şey yapmaz, elle değişiklik de sanmaz
+r = run({ dis: -2, termo: T(22), durum: { mod: 'acik' }, baskin: true }); assert.equal(r.yaz, null); assert.match(r.not, /ön ısıtma/);
+r = run({ dis: 8, termo: T(25), durum: { ...d, mod: 'acik' }, baskin: true }); assert.equal(r.yaz, null); assert.equal(r.durum.uygulanan, d.uygulanan, 'durum bozulmaz'); assert.ok(!r.durum.duraklatBitis, 'duraklatma tetiklenmez');
 console.log('hepsi geçti');

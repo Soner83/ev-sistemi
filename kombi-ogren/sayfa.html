@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kombi · Öğren</title>
+<style>
+*{box-sizing:border-box}
+html{background:#193e59}
+body{font-family:"Segoe UI",Roboto,system-ui,sans-serif;background:linear-gradient(160deg,#193e59,#4f81a2);color:#fff;margin:0;min-height:100vh;padding:14px;display:flex;justify-content:center}
+.k{width:min(560px,100%);display:flex;flex-direction:column;gap:12px}
+h1{font-size:18px;margin:0}
+h2{font-size:14px;margin:0 0 8px;opacity:.95}
+.kutu{background:rgba(255,255,255,.18);border-radius:14px;padding:12px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)}
+.mod{display:flex;gap:8px}
+.mod button{flex:1;border:0;border-radius:12px;padding:12px 6px;font:inherit;font-weight:600;color:#fff;background:rgba(255,255,255,.2);cursor:pointer;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)}
+.mod button.sec{background:#2fb87a}.mod button.sec.kuru{background:#e0a02a}.mod button.sec.kapali{background:#6b7f90}
+.mod button.onay{background:#d9534f}
+.ac{font-size:12px;opacity:.9;margin-top:8px;line-height:1.4}
+.ozet{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ozet div{background:rgba(255,255,255,.14);border-radius:10px;padding:8px 10px}
+.ozet small{display:block;font-size:11px;opacity:.85}
+.ozet b{font-size:20px}
+.bant{display:flex;justify-content:space-between;font-size:13px;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.15)}
+.p{background:rgba(255,255,255,.12);border-radius:12px;padding:10px;margin-bottom:8px}
+.p .s1,.p .s2{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.p .s2{margin-top:8px}
+.p input,.p select{font:inherit;font-size:14px;border:0;border-radius:8px;padding:7px 8px;background:rgba(255,255,255,.92);color:#123}
+.p input[type=text]{flex:1;min-width:90px}
+.p input[type=time]{width:128px}
+.gun{display:flex;gap:4px}
+.gun label{cursor:pointer}
+.gun input{display:none}
+.gun span{display:inline-block;padding:6px 7px;border-radius:8px;font-size:12px;background:rgba(255,255,255,.2)}
+.gun input:checked+span{background:#2fb87a;font-weight:700}
+.p .tah{font-size:12px;opacity:.9;margin-top:6px}
+.b{border:0;border-radius:10px;padding:9px 12px;font:inherit;font-weight:600;color:#fff;background:rgba(255,255,255,.22);cursor:pointer}
+.b.k1{background:#2fb87a}.b.sil{background:#b9534f;padding:7px 10px}
+.satir{display:flex;gap:8px;margin-top:6px}
+.gunluk{font-size:12px;line-height:1.5;max-height:240px;overflow:auto}
+.gunluk div{padding:3px 0;border-bottom:1px solid rgba(255,255,255,.15)}
+.gunluk span{opacity:.75;margin-right:6px}
+.m{min-height:16px;font-size:13px;margin-top:6px}
+.acik{opacity:1}
+</style></head><body><div class="k">
+<h1>Kombi · Öğren ve ön ısıt</h1>
+<div class="kutu">
+ <div class="mod" id="mod"><button data-m="kapali">Kapalı</button><button data-m="kuru">Deneme</button><button data-m="acik">Açık</button></div>
+ <div class="ac" id="ac"></div><div class="m" id="m"></div>
+</div>
+<div class="kutu ozet" id="oz"></div>
+<div class="kutu"><h2>Evin ısınma hızı (öğrendiği)</h2><div id="bant"></div><div class="ac" id="bacik"></div></div>
+<div class="kutu"><h2>Programlar</h2><div id="prog"></div>
+ <div class="satir"><button class="b" id="ekle">+ Program ekle</button><button class="b k1" id="kaydet">Kaydet</button></div><div class="m" id="pm"></div>
+ <div class="ac">Örnek: Hafta içi 18:30, 22°, bitiş 23:00 → kombi, odayı 18:30'da 22° yapacak kadar önceden Ev derecesini 22° yapar; 23:00'te eski dereceyi geri yazar.</div></div>
+<div class="kutu"><h2>Son kararlar</h2><div class="gunluk" id="gun"></div></div>
+<div class="ac">Öğrenme her zaman çalışır ve hiçbir şey değiştirmez. Ön ısıtma yalnız <b>Açık</b> modda ve yalnız <b>Ev</b> modundayken derece yazar (Uyku/Dışarı/Özel mod ve ısıtma açma-kapamaya dokunmaz). Dereceyi elle değiştirirsen ön ısıtma bırakılır ve eski dereceye dokunmaz.</div>
+</div>
+<script>
+const $ = (i) => document.getElementById(i);
+const AC = { kapali: 'Kapalı: ön ısıtma yapmaz (öğrenme sürer). Süren bir ön ısıtma varsa eski dereceyi geri yazar.', kuru: 'Deneme: öğrenir, ne zaman ve kaç dakika önce başlayacağını günlüğe yazar ama derece DEĞİŞTİRMEZ. Önce birkaç gün izle.', acik: 'Açık: programlı saatlerde dereceyi kendisi değiştirir ve bitince geri yazar.' };
+const GUN = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const saat = (t) => new Date(t).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+const d1 = (x) => x == null ? '–' : String(x).replace('.', ',') + '°';
+let prog = [], yuklendi = false;
+function progCiz() {
+  $('prog').innerHTML = prog.map((p, i) => '<div class="p" data-i="' + i + '"><div class="s1"><input type="text" placeholder="Ad (ör. Akşam)" maxlength="20" value="' + esc(p.ad) + '" data-a="ad">'
+    + '<label><input type="checkbox" data-a="acik"' + (p.acik !== false ? ' checked' : '') + '> açık</label><button class="b sil" data-a="sil">Sil</button></div>'
+    + '<div class="s2"><div class="gun">' + GUN.map((g, j) => '<label><input type="checkbox" data-a="gun" data-g="' + (j + 1) + '"' + ((p.gunler || []).includes(j + 1) ? ' checked' : '') + '><span>' + g + '</span></label>').join('') + '</div></div>'
+    + '<div class="s2"><label>saat <input type="time" data-a="saat" value="' + esc(p.saat) + '"></label><label>bitiş <input type="time" data-a="bitis" value="' + esc(p.bitis) + '"></label>'
+    + '<label>derece <select data-a="derece">' + Array.from({ length: 19 }, (_, k) => 16 + k * 0.5).map(v => '<option value="' + v + '"' + (Number(p.derece) === v ? ' selected' : '') + '>' + String(v).replace('.', ',') + '°</option>').join('') + '</select></label></div>'
+    + '<div class="tah">' + (p.tahminDk == null ? '' : p.tahminDk > 0 ? 'Şu an oda ile ~' + p.tahminDk + ' dk önce başlardı.' : 'Oda şu an bu dereceye yakın, ön ısıtma gerekmezdi.') + '</div></div>').join('') || '<div class="ac">Henüz program yok. Ekle ve Kaydet.</div>';
+}
+function formdanOku() {
+  return [...document.querySelectorAll('#prog .p')].map((el) => {
+    const q = (a) => el.querySelector('[data-a=' + a + ']');
+    return { id: (prog[+el.dataset.i] || {}).id, ad: q('ad').value, acik: q('acik').checked, gunler: [...el.querySelectorAll('[data-a=gun]')].filter(c => c.checked).map(c => +c.dataset.g), saat: q('saat').value, bitis: q('bitis').value, derece: +q('derece').value };
+  });
+}
+async function yukle() {
+  let s; try { s = await (await fetch('/kombiogren/api/durum', { cache: 'no-store' })).json(); } catch (e) { return; }
+  document.querySelectorAll('#mod button').forEach(b => { if (!b.classList.contains('onay')) b.className = b.dataset.m === s.mod ? 'sec ' + s.mod : ''; });
+  $('ac').textContent = AC[s.mod] || '';
+  const on = s.onisitma ? 'Ön ısıtma sürüyor (' + String(s.onisitma.yazilan).replace('.', ',') + '°)' : '–';
+  $('oz').innerHTML = [['Oda', d1(s.oda)], ['Kombi hedefi', d1(s.hedef) + (s.kombi ? ' · yanıyor' : '')], ['Dış hava', d1(s.dis)], ['Ön ısıtma', on],
+    ['Isınma hızı', s.hiz ? String(s.hiz.hiz).replace('.', ',') + ' °/sa' : '–'], ['Öğrenilen koşu', s.kosuSayisi + ' adet']].map(([a, b]) => '<div><small>' + a + '</small><b style="font-size:' + (String(b).length > 14 ? 14 : 20) + 'px">' + esc(b) + '</b></div>').join('');
+  $('bant').innerHTML = (s.bantlar || []).map(b => '<div class="bant"><span>' + esc(b.ad) + '</span><span>' + (b.hiz == null ? '—' : String(b.hiz).replace('.', ',') + ' °/sa') + ' · ' + b.n + ' koşu</span></div>').join('');
+  $('bacik').textContent = s.hiz ? 'Şu an kullanılan: ' + s.hiz.kaynak + (s.hiz.n ? ' (' + s.hiz.n + ' koşu)' : '') + '. Her bant en az 3 koşuyla güvenilir sayılır; kombi sürekli yandıkça kendiliğinden öğrenir.' : '';
+  if (!yuklendi) { prog = s.programlar || []; progCiz(); yuklendi = true; }
+  $('gun').innerHTML = (s.gunluk || []).slice().reverse().map(g => '<div><span>' + saat(g.zaman) + '</span>' + esc(g.not) + '</div>').join('') || '<div>Henüz kayıt yok.</div>';
+}
+let onayZ = 0;
+document.querySelectorAll('#mod button').forEach(b => b.onclick = async () => {
+  if (b.dataset.m === 'acik' && !b.classList.contains('sec')) {
+    if (Date.now() - onayZ > 4000 || b.dataset.o !== '1') { onayZ = Date.now(); b.dataset.o = '1'; b.classList.add('onay'); b.textContent = 'Emin misin? Tekrar dokun'; setTimeout(() => { b.classList.remove('onay'); b.textContent = 'Açık'; b.dataset.o = ''; }, 4000); return; }
+    b.classList.remove('onay'); b.textContent = 'Açık'; b.dataset.o = '';
+  }
+  $('m').textContent = 'Kaydediliyor…';
+  try { const j = await (await fetch('/kombiogren/api/mod', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ mod: b.dataset.m }) })).json();
+    $('m').textContent = j.ok ? '✓ Kaydedildi' : '⚠ ' + (j.hata || 'olmadı'); } catch (e) { $('m').textContent = '⚠ Bağlantı yok'; }
+  setTimeout(yukle, 1500);
+});
+$('ekle').onclick = () => { prog = formdanOku().concat([{ ad: '', gunler: [1, 2, 3, 4, 5], saat: '18:30', bitis: '23:00', derece: 22, acik: true }]); progCiz(); };
+$('prog').addEventListener('click', (e) => { const b = e.target.closest('[data-a=sil]'); if (!b) return; const i = +b.closest('.p').dataset.i; prog = formdanOku(); prog.splice(i, 1); progCiz(); });
+$('kaydet').onclick = async () => {
+  $('pm').textContent = 'Kaydediliyor…';
+  try { const j = await (await fetch('/kombiogren/api/program', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ programlar: formdanOku() }) })).json();
+    if (j.ok) { prog = j.programlar; progCiz(); $('pm').textContent = '✓ Kaydedildi'; setTimeout(() => { yuklendi = false; yukle(); }, 1500); } else $('pm').textContent = '⚠ ' + (j.hata || 'olmadı'); }
+  catch (e) { $('pm').textContent = '⚠ Bağlantı yok'; }
+};
+yukle(); setInterval(yukle, 20000);
+</script></body></html>

@@ -43,7 +43,8 @@ try {
   const dis = hv ? Math.round(hv.dis * 10) / 10 : null;
   let termo = null; try { const t = await istek(http, 'GET', '127.0.0.1', 1880, '/panel/api/termostat'); if (t && typeof t.hedef === 'number') termo = { kontrol: !!t.kontrol, secenek: t.secenek, hedef: t.hedef }; } catch (e) {}
   const durum = oku(DS, { mod: 'kuru' });
-  const k = KH.karar({ dis, termo, durum, simdi });
+  const baskin = !!(oku('/data/kombi-ogren/durum.json', {}).onisitma);      // Kombi Öğren ön ısıtması sürüyorsa dokunma
+  const k = KH.karar({ dis, termo, durum, simdi, baskin });
   let yeni = k.durum, not = k.not;
   if (k.yaz != null) {                               // derece yazılacak: başarısızsa durum değişmez
     let ok = false; try { const r = await istek(http, 'POST', '127.0.0.1', 1880, '/panel/api/termostat/hedef', { hedef: k.yaz }); ok = r && r.ok === true; } catch (e) {}
