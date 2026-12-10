@@ -1,0 +1,38 @@
+
+## A. Yapı ve izolasyon
+  PASS  yeni, bağımsız sekme: sabit sekme kimliği yok (POST /flow ile YENİ sekme açılır)  → 20 düğüm
+  PASS  düğüm kimlikleri tekil ve "fbl" önekli
+  PASS  tüm bağlantılar var olan düğümlere gidiyor
+  PASS  mevcut sekmelerin hiçbir düğüm/sekme kimliğiyle çakışmıyor  → 203 mevcut kimlikle karşılaştırıldı
+  PASS  tüm http adresleri /fenerbahce altında  → GET /fenerbahce, GET /fenerbahce/api/durum, POST /fenerbahce/api/ayar, POST /fenerbahce/api/kimlik, POST /fenerbahce/api/telegram-bagla, POST /fenerbahce/api/test
+  PASS  mevcut hiçbir adresle çakışma yok
+  PASS  flow.json içinde API anahtarı / Telegram token yok
+  PASS  dış bağlantılar yalnız API-Football ve Telegram; evde yalnız mevcut /anons/api/gonder (127.0.0.1)  → hostname: 'api.telegram.org' hostname: '127.0.0.1' hostname: 'v3.football.api-sports.io'
+  PASS  iHost cihaz/yeniden başlatma/Cast API'sine, PUT ve DELETE çağrısına hiç referans yok
+  PASS  Nest anons hedefi HEPSİ
+
+## B. Fonksiyon düğümleri derleniyor ve çalışıyor (sahte fs, ağ kapalı)
+  PASS  tüm function düğümleri derleniyor  → 7/7
+  PASS  motor: anahtar yokken hiç ağ isteği yok, durumu yazar
+  PASS  motor: ana şalter kapalıyken ağ isteği yok
+  PASS  durum API: boş kurulumda doğru özet  → limit=100
+  PASS  durum API: anahtar ve token ASLA döndürülmez (yalnız var/yok)
+  PASS  anahtar yazma: dış ağdan 403, dosya yazılmaz
+  PASS  anahtar yazma: geçersiz biçim reddedilir
+  PASS  anahtar yazma: yerel ağdan kaydeder, yanıtta değer yok  → dosya içeriği: kimlik.json
+  PASS  ayar kaydet: anahtarlar kaydedilir; limit buradan değiştirilemez
+  PASS  ayar kaydet: dış ağdan 403
+  PASS  test: Telegram bağlı değilken gönderilmez
+  PASS  telegram bağla: token yokken ağa gitmez
+
+## C. Motor düğümü uçtan uca (sahte HTTPS/HTTP: gerçek ağ yok, sahte saat 23:40 TR)
+  PASS  API isteği doğru adres ve anahtar başlığıyla gitti  → /fixtures?id=9001
+  PASS  gece 23:40 FB golü: Nest anonsu HEPSİ hedefiyle, GOOOL efektli metinle gitti  → Goooool! Goooool! Fenerbahçe! Fenerbahçe 1, Galatasaray 0.
+  PASS  Telegram: sohbet kimliği doğru, gol bildirimi SESLİ (gece olsa da)  → ⚽ GOOOL! Fenerbahçe | Fenerbahçe 1 – 0 Galatasaray | Edin Dzeko · 30. dakika
+  PASS  sayaç 10→11, sunucu başlığındaki kalan (89) kaydedildi  → kullanılan=11, kalan=89
+  PASS  durum dosyasında anahtar/token yok
+  PASS  hemen ardından çalışınca (aralık dolmadan) hiç istek/anons yok  → 0 istek
+  PASS  gece sarı kart: hoparlör susar, Telegram sessiz bildirim olarak düşer
+  PASS  bildirim geçmişine doğru yazıldı  → gece sessiz / gitti (sessiz)
+
+===== akış testi: 30 geçti, 0 kaldı =====

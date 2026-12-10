@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="FB LIVE">
+<title>FENERBAHÇE LIVE</title>
+<style>
+:root{--lacivert:#0a1a4a;--koyu:#050c24;--kart:rgba(14,30,78,.72);--sari:#ffd400;--sari2:#ffb800;--yazi:#eaf0ff;--soluk:#8fa0cf;--cizgi:rgba(255,212,0,.16);--yesil:#2fd98c;--kirmizi:#ff5a5a;--mavi:#4ea1ff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--koyu);color:var(--yazi);font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+body{min-height:100vh;background:radial-gradient(1200px 600px at 15% -10%,#13307a 0,transparent 60%),radial-gradient(900px 500px at 100% 0,rgba(255,212,0,.10) 0,transparent 55%),linear-gradient(180deg,#07123a,#050c24 60%)}
+.kap{max-width:1180px;margin:0 auto;padding:18px 16px 40px}
+header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.logo{width:46px;height:46px;border-radius:12px;background:linear-gradient(135deg,var(--sari),var(--sari2));display:grid;place-items:center;color:var(--lacivert);font-weight:900;font-size:22px;box-shadow:0 6px 22px rgba(255,212,0,.25)}
+h1{margin:0;font-size:24px;letter-spacing:.14em;font-weight:800}
+h1 b{color:var(--sari)}
+header .alt{color:var(--soluk);font-size:12px;letter-spacing:.08em}
+.sag{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.hap{padding:6px 12px;border-radius:99px;font-size:12px;font-weight:700;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);color:var(--soluk)}
+.hap.ok{color:var(--yesil);border-color:rgba(47,217,140,.35);background:rgba(47,217,140,.08)}
+.hap.kotu{color:var(--kirmizi);border-color:rgba(255,90,90,.4);background:rgba(255,90,90,.08)}
+.hap.sari{color:var(--sari);border-color:var(--cizgi);background:rgba(255,212,0,.07)}
+.uyari{display:none;margin:0 0 14px;padding:11px 14px;border-radius:12px;background:rgba(255,90,90,.1);border:1px solid rgba(255,90,90,.4);color:#ffb3b3;font-size:13px}
+.izgara{display:grid;grid-template-columns:repeat(12,1fr);gap:14px}
+.k{background:var(--kart);border:1px solid var(--cizgi);border-radius:18px;padding:16px;backdrop-filter:blur(8px);box-shadow:0 10px 30px rgba(0,0,0,.28)}
+.k h2{margin:0 0 12px;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--sari);font-weight:800;display:flex;align-items:center;gap:8px}
+.k h2 i{flex:1;height:1px;background:linear-gradient(90deg,var(--cizgi),transparent)}
+.c12{grid-column:span 12}.c8{grid-column:span 8}.c7{grid-column:span 7}.c6{grid-column:span 6}.c5{grid-column:span 5}.c4{grid-column:span 4}
+@media(max-width:900px){.c8,.c7,.c6,.c5,.c4{grid-column:span 12}}
+/* canlı maç */
+.mac{background:linear-gradient(135deg,rgba(255,212,0,.10),rgba(14,30,78,.8) 40%,rgba(14,30,78,.8));overflow:hidden;position:relative}
+.skor{display:flex;align-items:center;justify-content:center;gap:clamp(10px,3vw,34px);padding:6px 0 2px}
+.tk{flex:1;text-align:center;font-weight:800;font-size:clamp(14px,2.6vw,24px);letter-spacing:.06em}
+.tk small{display:block;margin-top:4px;color:var(--soluk);font-size:11px;font-weight:600;letter-spacing:.14em}
+.iki{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:700px){.iki{grid-template-columns:1fr}.tk{font-size:13px}.rk{font-size:clamp(34px,11vw,56px)!important}.skor{gap:8px}}
+html,body{overflow-x:hidden}
+.rk{white-space:nowrap;font-size:clamp(46px,9vw,86px);font-weight:900;line-height:1;letter-spacing:.02em;color:#fff;text-shadow:0 0 28px rgba(255,212,0,.35)}
+.rk b{color:var(--sari)}
+.durum{text-align:center;margin-top:10px;font-size:14px;color:var(--soluk)}
+.durum .d{display:inline-block;padding:4px 12px;border-radius:99px;background:rgba(255,212,0,.14);color:var(--sari);font-weight:800;margin-right:8px;letter-spacing:.06em}
+.durum .d.canli{background:rgba(255,90,90,.16);color:#ff8a8a}
+.durum .d.canli::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#ff4d4d;margin-right:7px;animation:nb 1.2s infinite}
+@keyframes nb{50%{opacity:.2}}
+.bos{color:var(--soluk);text-align:center;padding:14px 0;font-size:14px}
+/* tablolar ve listeler */
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{color:var(--soluk);font-weight:600;font-size:11px;text-align:right;padding:4px 6px}
+th:nth-child(2),td:nth-child(2){text-align:left}
+td{padding:7px 6px;text-align:right;border-top:1px solid rgba(255,255,255,.06)}
+tr.fb td{background:rgba(255,212,0,.12);color:var(--sari);font-weight:800}
+tr.fb td:first-child{border-radius:8px 0 0 8px}tr.fb td:last-child{border-radius:0 8px 8px 0}
+.fark{margin-top:10px;font-size:13px;color:var(--soluk)}.fark b{color:var(--sari)}
+.liste .s{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid rgba(255,255,255,.06);font-size:13px}
+.liste .s:first-child{border-top:0}
+.liste .tz{width:78px;color:var(--soluk);font-size:12px;flex:none}
+.liste .a{flex:1;font-weight:600}
+.liste .a small{display:block;color:var(--soluk);font-weight:500;font-size:11px}
+.sk{font-weight:900;padding:3px 9px;border-radius:8px;background:rgba(255,255,255,.08)}
+.sk.g{background:rgba(47,217,140,.16);color:var(--yesil)}.sk.m{background:rgba(255,90,90,.16);color:var(--kirmizi)}.sk.b{background:rgba(255,212,0,.14);color:var(--sari)}
+/* anahtarlar */
+.sw{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid rgba(255,255,255,.06)}
+.sw:first-of-type{border-top:0}
+.sw b{font-size:14px}.sw small{display:block;color:var(--soluk);font-size:11px;margin-top:2px}
+.t{position:relative;width:48px;height:28px;border-radius:99px;background:rgba(255,255,255,.14);border:0;cursor:pointer;flex:none;transition:.18s}
+.t::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.18s}
+.t.ac{background:linear-gradient(135deg,var(--sari),var(--sari2))}.t.ac::after{left:23px;background:var(--lacivert)}
+.mt{width:100%}.mt td,.mt th{padding:7px 4px}.mt td:first-child{text-align:left;font-size:13px}
+.mt th:first-child{text-align:left}.mt td:nth-child(2),.mt th:nth-child(2){text-align:center}.mt td{text-align:center}
+.mt .t{width:40px;height:24px}.mt .t::after{width:18px;height:18px}.mt .t.ac::after{left:19px}
+.gece{margin-top:10px;font-size:12px;color:var(--soluk);line-height:1.5}.gece b{color:var(--sari)}
+/* api sayacı */
+.cubuk{height:14px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden;margin:6px 0 10px}
+.cubuk i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--sari),var(--sari2));transition:width .4s}
+.cubuk i.az{background:linear-gradient(90deg,#ff7a45,var(--kirmizi))}
+.say{display:flex;gap:18px;flex-wrap:wrap}.say div{font-size:11px;color:var(--soluk);letter-spacing:.08em}.say b{display:block;font-size:22px;color:#fff;letter-spacing:0}
+.log{margin-top:10px;font-size:11px;color:var(--soluk);line-height:1.7;font-variant-numeric:tabular-nums}
+/* geçmiş */
+.gl .s{display:flex;gap:10px;padding:9px 0;border-top:1px solid rgba(255,255,255,.06);align-items:flex-start}
+.gl .s:first-child{border-top:0}
+.gl .z{width:62px;flex:none;color:var(--soluk);font-size:12px;font-variant-numeric:tabular-nums;padding-top:1px}
+.gl .m{flex:1;font-size:13px;line-height:1.45;white-space:pre-line}
+.gl .m em{display:block;font-style:normal;color:var(--sari);font-size:10px;letter-spacing:.14em;font-weight:800;margin-bottom:2px}
+.gl .r{display:flex;flex-direction:column;gap:4px;align-items:flex-end;flex:none}
+.rz{font-size:10px;padding:2px 8px;border-radius:99px;background:rgba(255,255,255,.07);color:var(--soluk);white-space:nowrap}
+.rz.ok{color:var(--yesil);background:rgba(47,217,140,.1)}.rz.k{color:var(--kirmizi);background:rgba(255,90,90,.12)}
+/* kurulum */
+.f{display:grid;gap:8px;margin-bottom:12px}
+.f label{font-size:12px;color:var(--soluk)}
+input[type=password],input[type=text]{width:100%;padding:11px 12px;border-radius:11px;border:1px solid var(--cizgi);background:rgba(0,0,0,.28);color:var(--yazi);font-size:14px}
+.bt{display:flex;gap:8px;flex-wrap:wrap}
+button.b{padding:10px 14px;border-radius:11px;border:1px solid var(--cizgi);background:rgba(255,212,0,.10);color:var(--sari);font-weight:800;font-size:13px;cursor:pointer}
+button.b.d{background:linear-gradient(135deg,var(--sari),var(--sari2));color:var(--lacivert);border:0}
+button.b:active{transform:scale(.97)}
+.msg{font-size:12px;color:var(--soluk);margin-top:8px;min-height:16px}
+.msg.ok{color:var(--yesil)}.msg.k{color:var(--kirmizi)}
+</style>
+</head>
+<body>
+<div class="kap">
+<header>
+  <div class="logo">F</div>
+  <div><h1>FENERBAHÇE <b>LIVE</b></h1><div class="alt">SONER AKILLI EV · CANLI MAÇ TAKİBİ</div></div>
+  <div class="sag"><span class="hap" id="hSis">…</span><span class="hap" id="hGece"></span><span class="hap" id="hAg"></span></div>
+</header>
+<div class="uyari" id="uyari"></div>
+<div class="izgara">
+  <section class="k mac c12" id="kMac"><h2>Canlı maç<i></i></h2><div id="mac"></div></section>
+
+  <section class="k c5"><h2>Lig sıralaması<i></i></h2><div id="tablo"></div></section>
+  <section class="k c7"><h2>Maçlar<i></i></h2>
+    <div class="iki">
+      <div><div style="font-size:11px;color:var(--soluk);margin-bottom:4px;letter-spacing:.1em">SON MAÇLAR</div><div class="liste" id="son"></div></div>
+      <div><div style="font-size:11px;color:var(--soluk);margin-bottom:4px;letter-spacing:.1em">GELECEK MAÇLAR</div><div class="liste" id="gel"></div></div>
+    </div>
+  </section>
+
+  <div class="c5" style="display:grid;gap:14px;align-content:start">
+    <section class="k"><h2>Bildirim anahtarları<i></i></h2>
+      <div id="anahtar"></div>
+      <div class="gece" id="geceNot"></div>
+    </section>
+    <section class="k"><h2>API kullanımı (bugün)<i></i></h2><div id="api"></div></section>
+  </div>
+  <section class="k c7"><h2>Bildirim türleri<i></i></h2>
+    <table class="mt"><thead><tr><th>Tür</th><th>🔊 Ses</th><th>📱 Telefon</th></tr></thead><tbody id="turler"></tbody></table>
+  </section>
+
+  <section class="k c12"><h2>Bildirim geçmişi<i></i></h2><div class="gl" id="gecmis"></div></section>
+
+  <section class="k c12"><h2>Bağlantılar ve test<i></i></h2>
+    <div class="izgara" style="gap:18px">
+      <div class="c6">
+        <div class="f"><label>API-Football anahtarı <span id="durAnahtar"></span></label><input type="password" id="apiKey" placeholder="dashboard.api-football.com → My Access" autocomplete="off"></div>
+        <div class="f"><label>Telegram bot token'ı <span id="durTel"></span></label><input type="password" id="tgToken" placeholder="BotFather'ın verdiği 123456:ABC… kodu" autocomplete="off"></div>
+        <div class="bt"><button class="b d" id="bKaydet">Anahtarları kaydet</button><button class="b" id="bBagla">Telegram'ı bağla</button></div>
+        <div class="msg" id="msgK"></div>
+      </div>
+      <div class="c6">
+        <div style="font-size:13px;color:var(--soluk);line-height:1.6;margin-bottom:10px">Anahtarlar yalnız iHost'ta saklanır, bu ekranda bir daha gösterilmez. Test düğmeleri gerçek bir bildirim gönderir.</div>
+        <div class="bt"><button class="b" id="bTAnons">🔊 Deneme anonsu (hepsi)</button><button class="b" id="bTTel">📱 Telegram denemesi</button></div>
+        <div class="msg" id="msgT"></div>
+      </div>
+    </div>
+  </section>
+</div>
+</div>
+<script>
+const $=(i)=>document.getElementById(i);
+const esc=(s)=>String(s==null?'':s).replace(/[&<>"]/g,(c)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const saat=(ms)=>new Date(ms).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Istanbul'});
+const gunSaat=(ms)=>new Date(ms).toLocaleString('tr-TR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Istanbul'});
+let D=null,bekle=0;
+const KOD={NS:'Başlamadı','1H':'1. yarı',HT:'Devre arası','2H':'2. yarı',ET:'Uzatma',P:'Penaltılar',FT:'Maç bitti',AET:'Maç bitti (uzatma)',PEN:'Maç bitti (penaltı)',PST:'Ertelendi',CANC:'İptal',ABD:'Yarıda kaldı',SUSP:'Durduruldu',INT:'Ara verildi',LIVE:'Canlı'};
+async function al(){try{const r=await fetch('/fenerbahce/api/durum',{cache:'no-store'});D=await r.json();ciz();}catch(e){$('hAg').className='hap kotu';$('hAg').textContent='Bağlantı yok';}}
+async function yolla(yol,govde){const r=await fetch('/fenerbahce/api/'+yol,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(govde||{})});return r.json().catch(()=>({ok:false,hata:'yanıt okunamadı'}));}
+function takimlar(c,fbEv){const fb='FENERBAHÇE',rk=esc(c.rakip.toUpperCase('tr-TR'));return {ev:fbEv?fb:rk,dep:fbEv?rk:fb};}
+function ciz(){
+  const d=D,c=d.canli,s=d.siradaki;
+  $('hSis').className='hap '+(d.aktif?'ok':'kotu');$('hSis').textContent=d.aktif?'Sistem açık':'Sistem kapalı';
+  $('hGece').className='hap sari';$('hGece').textContent=d.gece?'🌙 Gece modu (23:00–08:00)':'☀️ Gündüz';
+  $('hAg').className='hap '+(d.ag.son==='ok'?'ok':'kotu');$('hAg').textContent=d.ag.son==='ok'?'API bağlı':(d.ag.son==='kesik'?'İnternet kesik · yeniden deniyor':'API hatası');
+  const u=$('uyari');if(d.hata){u.style.display='block';u.textContent='⚠ '+d.hata;}else u.style.display='none';
+  // canlı maç
+  let h='';
+  const bitti=c&&['FT','AET','PEN'].includes(c.kod);
+  if(c&&(c.kod!=='NS'||!s)){
+    const e=c.fbEv?[c.skor.fb,c.skor.rakip]:[c.skor.rakip,c.skor.fb],t=takimlar(c,c.fbEv);
+    const canli=['1H','2H','ET','P','LIVE'].includes(c.kod);
+    h=`<div class="skor"><div class="tk">${t.ev}<small>EV SAHİBİ</small></div><div class="rk">${e[0]}<b> – </b>${e[1]}</div><div class="tk">${t.dep}<small>DEPLASMAN</small></div></div>
+    <div class="durum"><span class="d ${canli?'canli':''}">${esc(KOD[c.kod]||c.kod)}${canli&&c.dk!=null?" · "+c.dk+"'":''}</span>${esc(c.lig)}${c.tur?' · '+esc(c.tur):''}${bitti?'':' · son güncelleme '+saat(c.guncelleme)}</div>`;
+  } else if(s){
+    const t=takimlar({rakip:s.rakip.ad},s.fbEv);
+    const kal=s.tarih-d.simdi,g=Math.floor(kal/864e5),sa=Math.floor(kal%864e5/36e5),dk=Math.floor(kal%36e5/6e4);
+    h=`<div class="skor"><div class="tk">${t.ev}<small>EV SAHİBİ</small></div><div class="rk" style="font-size:clamp(24px,5vw,44px)">VS</div><div class="tk">${t.dep}<small>DEPLASMAN</small></div></div>
+    <div class="durum"><span class="d">${kal>0?(g?g+' gün ':'')+sa+' sa '+dk+' dk kaldı':'Başlamak üzere'}</span>${esc(s.lig.ad)} · ${gunSaat(s.tarih)}</div>`;
+  } else h='<div class="bos">Planlı maç bulunamadı. API anahtarı girilince takvim otomatik yüklenir.</div>';
+  $('mac').innerHTML=h;
+  // tablo
+  const tb=d.tablo;
+  $('tablo').innerHTML=tb?`<div style="font-size:12px;color:var(--soluk);margin-bottom:6px">${esc(tb.ligAd)}</div><table><thead><tr><th>#</th><th>Takım</th><th>O</th><th>G</th><th>B</th><th>M</th><th>P</th></tr></thead><tbody>${tb.satirlar.map(r=>`<tr class="${r.fb?'fb':''}"><td>${r.sira}</td><td>${esc(r.ad)}</td><td>${r.o}</td><td>${r.g}</td><td>${r.b}</td><td>${r.m}</td><td><b>${r.puan}</b></td></tr>`).join('')}</tbody></table>
+    <div class="fark">Fenerbahçe <b>${tb.fb.puan} puan</b> · ${tb.fb.sira}. sıra · ${tb.fb.sira===1?'lider':'liderle fark <b>'+tb.fark+' puan</b>'}</div>`:'<div class="bos">Puan durumu henüz yüklenmedi.</div>';
+  // maç listeleri
+  const sat=(m,son)=>{const t=takimlar({rakip:m.rakip.ad},m.fbEv);const f=m.skor.fb,r=m.skor.rakip;const sn=f>r?'g':f<r?'m':'b';
+    return `<div class="s"><div class="tz">${gunSaat(m.tarih)}</div><div class="a">${m.fbEv?'Fenerbahçe – '+esc(m.rakip.ad):esc(m.rakip.ad)+' – Fenerbahçe'}<small>${esc(m.lig.ad)}</small></div>${son?`<span class="sk ${sn}">${m.fbEv?f+'–'+r:r+'–'+f}</span>`:''}</div>`;};
+  $('son').innerHTML=(d.gecmisMaclar||[]).length?d.gecmisMaclar.slice(0,5).map(m=>sat(m,true)).join(''):'<div class="bos">—</div>';
+  $('gel').innerHTML=(d.gelecekMaclar||[]).length?d.gelecekMaclar.slice(0,5).map(m=>sat(m,false)).join(''):'<div class="bos">—</div>';
+  // anahtarlar
+  const sw=(id,ad,alt,acik)=>`<div class="sw"><div><b>${ad}</b><small>${alt}</small></div><button class="t ${acik?'ac':''}" data-g="${id}" aria-label="${ad}"></button></div>`;
+  if(!document.activeElement||!document.activeElement.dataset.g)
+  $('anahtar').innerHTML=sw('aktif','Sistem','Maç takibi ve bildirimlerin ana şalteri',d.ayar.aktif)+sw('ses','Sesli bildirim','Nest hoparlörler · HEPSİ',d.ayar.ses)+sw('telefon','Telefon bildirimi','Telegram',d.ayar.telefon);
+  $('geceNot').innerHTML='<b>🌙 23:00–08:00 arası</b> yalnız Fenerbahçe golü, rakip golü, kırmızı kart ve maç sonu <b>sesli</b>. Diğer bildirimler hoparlörden okunmaz; telefona sessiz bildirim olarak düşer.';
+  const bb=d.turler.map(([k,ad])=>{const t=d.ayar.turler[k];return `<tr><td>${esc(ad)}</td><td><button class="t ${t.ses?'ac':''}" data-t="${k}" data-k="ses"></button></td><td><button class="t ${t.telefon?'ac':''}" data-t="${k}" data-k="telefon"></button></td></tr>`}).join('');
+  $('turler').innerHTML=bb;
+  // api
+  const a=d.api,yuzde=Math.min(100,Math.round(a.kullanilan/a.limit*100));
+  $('api').innerHTML=`<div class="say"><div>KULLANILAN<b>${a.kullanilan}</b></div><div>KALAN<b>${a.kalan}</b></div><div>GÜNLÜK LİMİT<b>${a.limit}</b></div><div>SORGU ARALIĞI<b>${a.aralik?a.aralik+' sn':'—'}</b></div></div>
+   <div class="cubuk"><i class="${a.kalan<=20?'az':''}" style="width:${yuzde}%"></i></div>
+   <div style="font-size:12px;color:var(--soluk);line-height:1.5">Aralık, kalan istek ve maçın kalan süresine göre otomatik ayarlanır. ${a.rezerv} istek maç sonu işleri için ayrılır. Sayaç UTC gece yarısı (03:00) sıfırlanır.${a.dun?' Dün: '+a.dun+' istek.':''}</div>
+   <div class="log">${a.log.length?a.log.map(l=>saat(l.t)+' · '+esc(l.ad)).join('<br>'):'Henüz istek yok'}</div>`;
+  // geçmiş
+  const TA={};d.turler.forEach(([k,ad])=>TA[k]=ad);TA.puan='Puan durumu';TA.sistem='Sistem';TA.ozet='Özet';
+  const rz=(x)=>x==='çaldı'||x==='gitti'||x==='gitti (sessiz)'?'ok':(x||'').startsWith('HATA')?'k':'';
+  $('gecmis').innerHTML=d.gecmis.length?d.gecmis.map(g=>`<div class="s"><div class="z">${saat(g.t)}</div><div class="m"><em>${esc(g.alt==='puan'?'PUAN DURUMU':(TA[g.tur]||g.tur)).toUpperCase()}</em>${esc(g.metin)}</div><div class="r"><span class="rz ${rz(g.ses)}">🔊 ${esc(g.ses)}</span><span class="rz ${rz(g.telefon)}">📱 ${esc(g.telefon)}</span></div></div>`).join(''):'<div class="bos">Henüz bildirim yok.</div>';
+  // kimlik
+  $('durAnahtar').innerHTML=d.kimlik.apiKey?'<b style="color:var(--yesil)">· kayıtlı</b>':'<b style="color:var(--kirmizi)">· girilmemiş</b>';
+  $('durTel').innerHTML=d.kimlik.telegramToken?(d.kimlik.chatId?'<b style="color:var(--yesil)">· kayıtlı ve bağlı</b>':'<b style="color:var(--sari)">· kayıtlı, sohbet bağlanmadı</b>'):'<b style="color:var(--kirmizi)">· girilmemiş</b>';
+}
+async function ayarGonder(){const a=D.ayar;const r=await yolla('ayar',{aktif:a.aktif,ses:a.ses,telefon:a.telefon,turler:a.turler});if(r.ok){D.ayar=r.ayar;}}
+document.addEventListener('click',async(e)=>{
+  const b=e.target.closest('button.t');if(!b||!D)return;
+  if(b.dataset.g){D.ayar[b.dataset.g]=!D.ayar[b.dataset.g];}
+  else if(b.dataset.t){const t=D.ayar.turler[b.dataset.t];t[b.dataset.k]=!t[b.dataset.k];}
+  else return;
+  b.classList.toggle('ac');await ayarGonder();ciz();
+});
+function msg(id,t,k){const m=$(id);m.textContent=t;m.className='msg '+(k||'');}
+$('bKaydet').onclick=async()=>{const g={};if($('apiKey').value.trim())g.apiKey=$('apiKey').value.trim();if($('tgToken').value.trim())g.telegramToken=$('tgToken').value.trim();
+  if(!Object.keys(g).length)return msg('msgK','Önce bir anahtar yazın.','k');
+  const r=await yolla('kimlik',g);msg('msgK',r.ok?'Kaydedildi (bir daha gösterilmez).':'Hata: '+(r.hata||''),r.ok?'ok':'k');if(r.ok){$('apiKey').value='';$('tgToken').value='';al();}};
+$('bBagla').onclick=async()=>{msg('msgK','Telegram aranıyor…');const r=await yolla('telegram-bagla');msg('msgK',r.ok?'Telegram bağlandı, size onay mesajı gönderildi.':'Hata: '+(r.hata||''),r.ok?'ok':'k');al();};
+$('bTAnons').onclick=async()=>{if(!confirm('Tüm hoparlörlerde kısa bir deneme anonsu çalınacak. Devam?'))return;msg('msgT','Gönderiliyor…');const r=await yolla('test',{kanal:'anons'});msg('msgT',r.ok?'Anons gönderildi.':'Hata: '+(r.hata||''),r.ok?'ok':'k');};
+$('bTTel').onclick=async()=>{msg('msgT','Gönderiliyor…');const r=await yolla('test',{kanal:'telegram'});msg('msgT',r.ok?'Telegram mesajı gönderildi.':'Hata: '+(r.hata||''),r.ok?'ok':'k');al();};
+al();setInterval(al,8000);
+</script>
+</body>
+</html>

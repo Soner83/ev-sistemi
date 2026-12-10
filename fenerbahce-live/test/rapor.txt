@@ -1,0 +1,102 @@
+
+## 1. Gol / kart / durum olayları (tek tek farkla)
+  PASS  ilk görülüş sessiz taban
+  PASS  NS→1H = basladi
+  PASS  FB golü
+  PASS  gol anonsu: önce GOOOL efekti, sonra takım adı ve skor  → Goooool! Goooool! Fenerbahçe! Fenerbahçe 1, Galatasaray 0.
+  PASS  telefon mesajında golü atan ve dakika
+  PASS  aynı veri ikinci kez gelirse olay YOK (mükerrer engeli)
+  PASS  rakip golü + skor değişikliği  → Galatasaray gol attı. Skor: Fenerbahçe 1, Galatasaray 1.
+  PASS  sarı kart
+  PASS  API kart dakikasını düzeltirse tekrar anons yok
+  PASS  kırmızı kart (Fenerbahçe)
+  PASS  devre arası
+  PASS  devre arası tekrar anons edilmez
+  PASS  ikinci yarı
+  PASS  VAR ile gol iptali
+  PASS  maç sonu (sıra: gol, final)  → Maç bitti. Fenerbahçe 1, Galatasaray 2. Fenerbahçe kaybetti.
+  PASS  maç sonu tekrar anons edilmez
+  PASS  ertelenen maç
+  PASS  iptal edilen maç
+  PASS  yeniden başlatma: maç sürerken ilk görülüşte eski olaylar okunmaz
+  PASS  deplasman maçında skor Fenerbahçe tarafına doğru çevriliyor
+
+## 2. Gece kuralı (23:00–08:00: yalnız FB golü, rakip golü, kırmızı kart, maç sonu sesli)
+  PASS  14:00 → gündüz  → tümü sesli
+  PASS  22:59 → gündüz  → tümü sesli
+  PASS  23:00 → GECE  → sesli: gol_fb,gol_rakip,kirmizi,final | diğerleri sessiz (telefon da sessiz bildirim)
+  PASS  23:30 → GECE  → sesli: gol_fb,gol_rakip,kirmizi,final | diğerleri sessiz (telefon da sessiz bildirim)
+  PASS  02:15 → GECE  → sesli: gol_fb,gol_rakip,kirmizi,final | diğerleri sessiz (telefon da sessiz bildirim)
+  PASS  07:59 → GECE  → sesli: gol_fb,gol_rakip,kirmizi,final | diğerleri sessiz (telefon da sessiz bildirim)
+  PASS  08:00 → gündüz  → tümü sesli
+
+## 3. Ayarlar (ses / telefon / tür anahtarları)
+  PASS  genel ses kapalı → hoparlör çalmaz, telefon gider
+  PASS  genel telefon kapalı → Telegram gitmez, hoparlör çalar
+  PASS  sarı kart türü kapatılınca ikisi de susar
+  PASS  Telegram bağlı değilse geçmişe nedeni yazılır
+  PASS  hoparlör meşgulse (429) 6 kez yeniden dener, sonra geçmişe HATA yazar  → bekleme=6
+  PASS  uzun metin cümle sınırından parçalara bölünür
+
+## 4. Tam maç simülasyonu (gündüz-akşam, 20:00 TR, deplasmansız) + günlük API bütçesi
+  olay sırası: hatirlatma → basladi → gol_fb → sari → gol_rakip → devre_arasi → ikinci_yari → kirmizi → gol_fb → gol_fb → gol_iptal → final → final:puan
+  PASS  olayların sırası ve sayısı beklenen gibi (her biri TEK kez)
+  PASS  FB golleri için 3 özel GOOOL anonsu  → Fenerbahçe! Fenerbahçe 1, Galatasaray 0. | Fenerbahçe! Fenerbahçe 2, Galatasaray 1. | Fenerbahçe! Fenerbahçe 3, Galatasaray 1.
+  PASS  hatırlatma maçtan 15 dk önce  → 2026-12-12T16:45:00.000Z
+  PASS  maç sonu: puan, sıra, G/B/M, liderle fark, sonraki maç (2 anons parçası, her biri ≤170 harf)  → Süper Lig sıralaması: Fenerbahçe 2. sırada, 36 puan. 15 maçta 10 galibiyet, 5 beraberlik, 3 mağlubiyet. Lider Galatasaray, aradaki fark 2 puan. Sonraki maç: Beşiktaş, 19 Aralık Cumartesi, saat 20.00.
+  PASS  uzun puan metni ≤170 harflik parçalara bölünüp ardışık okunur  → 143+55 harf
+  PASS  günlük API sayacı limiti aşmadı  → kullanılan=93/100 (canlı maç 86, takvim/puan 7)
+  PASS  canlı sorgu aralığı hiçbir zaman 60 sn altına inmez  → min=60 sn, medyan=60 sn
+  PASS  hiç maç yokken (gün başı) takvim 3 sorguyla yenilenir, canlı sorgu yok
+  PASS  gündüz: tüm Telegram bildirimleri sesli  → 13 mesaj
+
+## 5. Sunucu yeniden başlarsa mükerrer anons olmaz (durum dosyası)
+  PASS  4 kez yeniden başlatma ile kesintisiz çalışma AYNI olay dizisini üretir (kayıp yok, tekrar yok)
+
+## 6. İnternet kesintisi: bekleme, toparlanma, özet
+  olay sırası: hatirlatma → basladi → ozet → gol_fb → gol_iptal → final → final:puan
+  PASS  kesinti sonrası çok olay birikince tek "özet" okunur, maç sonu yine tek kez
+  PASS  bağlantı gelince ağ durumu normale döner
+  PASS  kesintide istek harcanmaz (sayaç yanmaz)
+  PASS  ardışık hatalarda bekleme 30→60→120→240→300 sn (üstel, en çok 5 dk)  → 30,60,120,240,300,300,300,300
+
+## 7. API limiti takibi ve akıllı sorgulama
+  PASS  bol limitte aralık ~60-80 sn  → 73 sn
+  PASS  limit azaldıkça aralık otomatik uzar  → kalan 96→73 sn, 30→300 sn, 18→300 sn
+  PASS  limit bitince sorgu durur
+  PASS  devre arasında 5 dk aralık
+  PASS  60 istek önceden harcanmışsa da maç sonuna kadar takip edilir, limit aşılmaz  → kullanılan=95, canlı sorgu=28
+  PASS  90 harcanmışsa: limit aşılmaz, "limit doldu" bildirimi bir kez gelir  → kullanılan=99
+  PASS  sunucunun bildirdiği kalan istek sayacı düzeltir (başlık)  → kullanılan=59
+  PASS  sayaç UTC gece yarısı (TR 03:00) sıfırlanır  → dün=59
+
+## 8. Plan kısıtı / anahtar hatası ve veri kaynağı hataları
+  PASS  ücretsiz plan kısıtı yönetim ekranına yazılır  → API: Free plans do not have access to this season, try from 2021 to 2023.
+  PASS  hata alınca takvim denemesi 10 dk bekler (sayaç yanmaz)  → 1 istek
+  PASS  API anahtarı yokken hiç istek atılmaz
+  PASS  ana anahtar kapalıyken hiç istek atılmaz
+
+## 9. Takvim: erteleme ve saat değişikliği, Avrupa maçı tablosu
+  PASS  maç saati/günü değişirse bildirilir  → Galatasaray maçının zamanı değişti. Yeni zaman: 21 Aralık Pazartesi, saat 20.00.
+  PASS  maç ertelenirse bildirilir
+  PASS  Avrupa turnuvası için sıralama metni  → Avrupa Ligi sıralaması: Fenerbahçe 2. sırada, 36 puan. 15 maçta 10 galibiyet, 5 beraberlik, 3 mağlubiyet. Lider Galatasaray, aradaki fark 2 puan.
+  PASS  lider olunca "lider, ikinciyle fark" denir  → Süper Lig sıralaması: Fenerbahçe 1. sırada, 38 puan. 15 maçta 10 galibiyet, 5 beraberlik, 3 mağlubiyet. Fenerbahçe lider, ikinciyle fark 2 puan.
+
+## 10. Gece maçı (22:30 TR): tüm akış, geçmiş kaydı doğrulaması
+  22:15 hatirlatma [çaldı / gitti]
+  22:30 basladi [çaldı / gitti]
+  22:43 gol_fb [çaldı / gitti]
+  22:50 sari [çaldı / gitti]
+  23:03 gol_rakip [çaldı / gitti]
+  23:17 devre_arasi [gece sessiz / gitti (sessiz)]
+  23:32 ikinci_yari [gece sessiz / gitti (sessiz)]
+  23:45 kirmizi [çaldı / gitti]
+  00:00 gol_fb [çaldı / gitti]
+  00:14 gol_fb [çaldı / gitti]
+  00:17 gol_iptal [gece sessiz / gitti (sessiz)]
+  00:20 final [çaldı / gitti]
+  00:20 final:puan [çaldı / gitti]
+  PASS  her olay saatine göre doğru sesli/sessiz işlendi
+  PASS  gece sessizler var; maç sonu ve puan durumu sesli
+
+===== 65 geçti, 0 kaldı =====
