@@ -51,13 +51,14 @@ const I = {
   kup: 'M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5M12 12v10',
   wifi: 'M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M12 19.5h.01',
   nabiz: 'M3 12h4l3-8 4 16 3-8h4',
+  kisi: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8',
   tel: 'M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM11 18h2',
 };
 const G = [
   ['Hızlı', '#ff8a1f', [['Çıkış / Geliş', 'Tek dokunuşla', '/cikisgelis', 'cik'], ['Anons', 'Hoparlörden söyle', '/anons', 'anons'], ['Müzik', 'YouTube Music', '/muzik', 'muzik'], ['TV Kumandası', 'Üç TV', '/tvac/kumanda', 'tv']]],
   ['Evim', '#ffb020', [['Ev Paneli', 'Tüm cihazlar', '/panel', 'ev'], ['Kombi', 'Derece ayarı', '/panel/termostat', 'isi'], ['Kapı Kamerası', 'Canlı görüntü', '/kapi?src=kapi', 'kam'], ['Üst Kat Süpürge', 'Durum ve harita', '/xiaomi/supurge?d=ust', 'robot'], ['Alt Kat Süpürge', 'Durum ve harita', '/xiaomi/supurge?d=alt', 'robot'], ['3D Ev', 'Kat planı', '/ssh', 'kup']]],
   ['Ağ ve güvenlik', '#3fb0ff', [['Tablet İnterneti', 'Aç / kes', '/tablet', 'wifi'], ['Misafir Wifi', 'QR kod, şifre', '/misafir', 'wifi'], ['Bağlantı İzleme', 'Kopmalar', '/izleme', 'nabiz']]],
-  ['Otomasyon', '#7c6cff', [['Kombi · Dış hava', 'Dereceyi havaya göre ayarla', '/kombihava', 'isi']]],
+  ['Otomasyon', '#7c6cff', [['Kombi · Dış hava', 'Dereceyi havaya göre ayarla', '/kombihava', 'isi'], ['Evde kimse var mı', 'Otomatik Geliş / Çıkış', '/varlik', 'kisi']]],
   ['Uygulama', '#2fd98c', [['Android uygulaması', 'İndir ve kur', '/uygulama', 'tel', true]]],
 ];
 const $ = (i) => document.getElementById(i);

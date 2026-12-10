@@ -1,0 +1,244 @@
+{
+ "id": "varlik0tab0000001",
+ "label": "Varlık",
+ "disabled": false,
+ "info": "Evde kimse var mı (modem bağlı cihaz listesi) → otomatik Geliş/Çıkış. Kaynak varlik\\build-flow.mjs · varsayılan: deneme",
+ "nodes": [
+  {
+   "id": "vaout",
+   "z": "varlik0tab0000001",
+   "type": "http response",
+   "name": "",
+   "statusCode": "",
+   "headers": {},
+   "x": 780,
+   "y": 140,
+   "wires": []
+  },
+  {
+   "id": "vapin",
+   "z": "varlik0tab0000001",
+   "type": "http in",
+   "name": "GET /varlik",
+   "url": "/varlik",
+   "method": "get",
+   "upload": false,
+   "swaggerDoc": "",
+   "x": 140,
+   "y": 60,
+   "wires": [
+    [
+     "vaptp"
+    ]
+   ]
+  },
+  {
+   "id": "vaptp",
+   "z": "varlik0tab0000001",
+   "type": "template",
+   "name": "sayfa.html",
+   "field": "payload",
+   "fieldType": "msg",
+   "format": "text",
+   "syntax": "plain",
+   "template": "<!doctype html>\n<html lang=\"tr\"><head><meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>Evde kimse var mı</title>\n<style>\n*{box-sizing:border-box}\nbody{font-family:\"Segoe UI\",Roboto,system-ui,sans-serif;background:#386d8f;background:linear-gradient(160deg,#193e59,#4f81a2);color:#fff;margin:0;min-height:100vh;padding:14px;display:flex;justify-content:center}\n.k{width:min(560px,100%);display:flex;flex-direction:column;gap:12px}\nh1{font-size:18px;margin:0}\n.kutu{background:rgba(255,255,255,.18);border-radius:14px;padding:12px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)}\n.mod{display:flex;gap:8px}\n.mod button{flex:1;border:0;border-radius:12px;padding:12px 6px;font:inherit;font-weight:600;color:#fff;background:rgba(255,255,255,.2);cursor:pointer;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)}\n.mod button.sec{background:#2fb87a}.mod button.sec.kuru{background:#e0a02a}.mod button.sec.kapali{background:#6b7f90}\n.ac{font-size:12px;opacity:.9;margin-top:8px;line-height:1.45}\n.sat{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.15);font-size:14px}\n.sat:last-child{border:0}.sat .ad{flex:1;min-width:0;overflow-wrap:anywhere}.sat small{display:block;opacity:.75;font-size:11px}\n.nok{width:10px;height:10px;border-radius:50%;background:#6b7f90;flex:0 0 auto}.nok.var{background:#2fd98c}\n.d{border:0;border-radius:12px;padding:10px 12px;font:inherit;color:#fff;background:rgba(255,255,255,.22);cursor:pointer;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)}\n.d.ac2{background:#2fb87a}.d.kp{background:#6b7f90}\n.durum{font-size:22px;font-weight:700}\n.gun{font-size:12px;line-height:1.5;max-height:240px;overflow:auto}.gun div{padding:3px 0;border-bottom:1px solid rgba(255,255,255,.15)}.gun span{opacity:.75;margin-right:6px}\n.m{min-height:16px;font-size:13px}\ninput[type=checkbox]{width:20px;height:20px}\n</style></head><body><div class=\"k\">\n<h1>Evde kimse var mı</h1>\n<div class=\"kutu\"><div class=\"durum\" id=\"du\">…</div><div class=\"ac\" id=\"not\"></div><div id=\"tel\"></div></div>\n<div class=\"kutu\"><div class=\"mod\" id=\"mod\"><button data-m=\"kapali\">Kapalı</button><button data-m=\"kuru\">Deneme</button><button data-m=\"acik\">Açık</button></div>\n <div class=\"ac\" id=\"ac\"></div>\n <div class=\"sat\" style=\"margin-top:6px\"><span class=\"ad\">Otomatik <b>Çıkış</b><small>Tüm telefonlar 10 dk görünmezse (yalnız gündüz). Çıkış alarmı da kurar (60 sn sonra).</small></span><button class=\"d\" id=\"cik\"></button></div>\n <div class=\"m\" id=\"m\"></div></div>\n<div class=\"kutu\"><div class=\"ac\" style=\"margin:0 0 8px\"><b>Telefonlar</b> — modemdeki bağlı cihazlardan sizin telefonlarınızı işaretleyin.</div>\n <button class=\"d\" id=\"liste\">Bağlı cihazları listele</button><div id=\"cl\"></div><button class=\"d ac2\" id=\"kaydet\" hidden>Seçilenleri kaydet</button></div>\n<div class=\"kutu\"><div class=\"ac\" style=\"margin:0 0 6px\">Son kararlar</div><div class=\"gun\" id=\"gun\"></div></div>\n<div class=\"ac\">Telefonda bu Wi-Fi ağı için <b>\"Özel / rastgele Wi-Fi adresi\" kapalı</b> olmalı, yoksa telefon her seferinde başka cihaz gibi görünür. Her 3 dakikada modemden okunur (modem yönetim sayfasında açık oturumunuz varsa kapanabilir).</div>\n</div>\n<script>\nconst $ = (i) => document.getElementById(i);\nconst AC = { kapali: 'Kapalı: hiçbir şey okumaz, yapmaz.', kuru: 'Deneme: okur ve ne yapacağını günlüğe yazar, ama Çıkış/Geliş çalıştırmaz.', acik: 'Açık: dışarıdaysanız ve telefon bağlanırsa otomatik GELİŞ çalışır (alarm kapanır, kameralar kapanır). Otomatik Çıkış ayrı anahtardadır.' };\nconst sa = (t) => new Date(t).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });\nlet S = {}, secili = {};\nasync function yukle() {\n  try { S = await (await fetch('/varlik/api/durum', { cache: 'no-store' })).json(); } catch (e) { return; }\n  document.querySelectorAll('#mod button').forEach(b => { b.className = b.dataset.m === S.mod ? 'sec ' + S.mod : ''; });\n  $('ac').textContent = AC[S.mod] || ''; $('cik').textContent = S.cikis ? 'AÇIK' : 'KAPALI'; $('cik').className = 'd ' + (S.cikis ? 'ac2' : 'kp');\n  $('du').textContent = S.kimde === 'evde' ? '🏠 Evde' : S.kimde === 'disarida' ? '🚶 Dışarıda' : '…';\n  $('not').textContent = S.sonGorulen ? 'Telefon en son ' + sa(S.sonGorulen) + ' görüldü.' : '';\n  $('tel').innerHTML = (S.telefonlar || []).map(t => '<div class=\"sat\"><span class=\"nok ' + (t.aktif ? 'var' : '') + '\"></span><span class=\"ad\">' + (t.ad || t.mac).replace(/</g, '&lt;') + '<small>' + t.mac + '</small></span></div>').join('') || '<div class=\"ac\">Henüz telefon seçilmedi.</div>';\n  $('gun').innerHTML = (S.gunluk || []).slice().reverse().map(g => '<div><span>' + sa(g.zaman) + '</span>' + String(g.not).replace(/</g, '&lt;') + '</div>').join('') || '<div>Henüz kayıt yok.</div>';\n}\nasync function ayar(g) { $('m').textContent = 'Kaydediliyor…'; try { const j = await (await fetch('/varlik/api/ayar', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(g) })).json(); $('m').textContent = j.ok ? '✓ Kaydedildi' : '⚠ ' + (j.hata || 'olmadı'); } catch (e) { $('m').textContent = '⚠ Bağlantı yok'; } setTimeout(yukle, 800); }\ndocument.querySelectorAll('#mod button').forEach(b => b.onclick = () => ayar({ mod: b.dataset.m }));\n$('cik').onclick = () => { if (!S.cikis && !confirm('Otomatik Çıkış açılsın mı? Telefonlar 10 dk görünmezse ışıklar kapanır, kameralar açılır ve alarm kurulur.')) return; ayar({ cikis: !S.cikis }); };\n$('liste').onclick = async () => {\n  $('liste').textContent = 'Okunuyor… (modeme girilir)';\n  try { const j = await (await fetch('/varlik/api/cihazlar', { cache: 'no-store' })).json();\n    if (!j.ok) { $('liste').textContent = 'Bağlı cihazları listele'; $('cl').innerHTML = '<div class=\"ac\">⚠ ' + (j.hata || 'okunamadı') + '</div>'; return; }\n    secili = {}; (S.telefonlar || []).forEach(t => secili[t.mac] = t.ad || '');\n    $('cl').innerHTML = j.cihazlar.map(c => '<label class=\"sat\"><input type=\"checkbox\" data-m=\"' + c.mac + '\" data-a=\"' + (c.ad || '').replace(/\"/g, '') + '\"' + (c.mac in secili ? ' checked' : '') + '><span class=\"nok ' + (c.aktif ? 'var' : '') + '\"></span><span class=\"ad\">' + (c.ad || '(adsız)').replace(/</g, '&lt;') + '<small>' + c.mac + ' · ' + (c.ip || '') + '</small></span></label>').join('') || '<div class=\"ac\">Liste boş geldi (alan adları tanınmadı: ' + (j.alanlar || []).join(', ') + ').</div>';\n    $('kaydet').hidden = false; $('liste').textContent = 'Yeniden listele'; } catch (e) { $('liste').textContent = 'Bağlı cihazları listele'; }\n};\n$('kaydet').onclick = () => ayar({ telefonlar: [...document.querySelectorAll('#cl input:checked')].map(i => ({ mac: i.dataset.m, ad: i.dataset.a })) });\nyukle(); setInterval(yukle, 15000);\n</script></body></html>\n",
+   "output": "str",
+   "x": 330,
+   "y": 60,
+   "wires": [
+    [
+     "vaphd"
+    ]
+   ]
+  },
+  {
+   "id": "vaphd",
+   "z": "varlik0tab0000001",
+   "type": "change",
+   "name": "başlık",
+   "rules": [
+    {
+     "t": "set",
+     "p": "headers",
+     "pt": "msg",
+     "to": "{\"content-type\":\"text/html; charset=utf-8\",\"cache-control\":\"no-store\"}",
+     "tot": "json"
+    }
+   ],
+   "x": 520,
+   "y": 60,
+   "wires": [
+    [
+     "vaout"
+    ]
+   ]
+  },
+  {
+   "id": "vadin",
+   "z": "varlik0tab0000001",
+   "type": "http in",
+   "name": "GET /varlik/api/durum",
+   "url": "/varlik/api/durum",
+   "method": "get",
+   "upload": false,
+   "swaggerDoc": "",
+   "x": 160,
+   "y": 120,
+   "wires": [
+    [
+     "vadfn"
+    ]
+   ]
+  },
+  {
+   "id": "vadfn",
+   "z": "varlik0tab0000001",
+   "type": "function",
+   "name": "durum",
+   "func": "\nconst DIR = '/data/varlik';\nconst oku = (a, v) => { try { return JSON.parse(fs.readFileSync(DIR + '/' + a, 'utf8')); } catch (e) { return v; } };\nconst yaz = (a, o) => { fs.mkdirSync(DIR, { recursive: true }); fs.writeFileSync(DIR + '/' + a, JSON.stringify(o)); };\nconst evAgi = (m) => { const ip = String((m.req && (m.req.ip || (m.req.socket && m.req.socket.remoteAddress))) || '').replace(/^::ffff:/, '');\n  return /^(192\\.168\\.|10\\.|172\\.(1[6-9]|2\\d|3[01])\\.|127\\.|100\\.(6[4-9]|[7-9]\\d|1[01]\\d|12[0-7])\\.|::1$|fe80:|f[cd][0-9a-f]{2}:)/i.test(ip); };\nconst JB = { 'content-type': 'application/json', 'cache-control': 'no-store' };\nconst d = oku('durum.json', {}), a = oku('ayar.json', { mod: 'kuru', cikis: false, telefonlar: [] });\nmsg.headers = JB;\nmsg.payload = { mod: a.mod || 'kuru', cikis: !!a.cikis, kimde: d.kimde, sonGorulen: d.sonGorulen,\n  telefonlar: (a.telefonlar || []).map(t => ({ mac: t.mac, ad: t.ad, aktif: (d.gorulen || []).indexOf(t.mac) >= 0 })), gunluk: oku('gunluk.json', []).slice(-15) };\nreturn msg;",
+   "outputs": 1,
+   "libs": [
+    {
+     "var": "fs",
+     "module": "fs"
+    }
+   ],
+   "x": 380,
+   "y": 120,
+   "wires": [
+    [
+     "vaout"
+    ]
+   ]
+  },
+  {
+   "id": "vacin",
+   "z": "varlik0tab0000001",
+   "type": "http in",
+   "name": "GET /varlik/api/cihazlar",
+   "url": "/varlik/api/cihazlar",
+   "method": "get",
+   "upload": false,
+   "swaggerDoc": "",
+   "x": 170,
+   "y": 180,
+   "wires": [
+    [
+     "vacsl"
+    ]
+   ]
+  },
+  {
+   "id": "vacsl",
+   "z": "varlik0tab0000001",
+   "type": "change",
+   "name": "sadece liste",
+   "rules": [
+    {
+     "t": "set",
+     "p": "sadeceListe",
+     "pt": "msg",
+     "to": "true",
+     "tot": "bool"
+    }
+   ],
+   "x": 360,
+   "y": 180,
+   "wires": [
+    [
+     "vatfn"
+    ]
+   ]
+  },
+  {
+   "id": "vaain",
+   "z": "varlik0tab0000001",
+   "type": "http in",
+   "name": "POST /varlik/api/ayar",
+   "url": "/varlik/api/ayar",
+   "method": "post",
+   "upload": false,
+   "swaggerDoc": "",
+   "x": 160,
+   "y": 240,
+   "wires": [
+    [
+     "vaafn"
+    ]
+   ]
+  },
+  {
+   "id": "vaafn",
+   "z": "varlik0tab0000001",
+   "type": "function",
+   "name": "ayar kaydet",
+   "func": "\nconst DIR = '/data/varlik';\nconst oku = (a, v) => { try { return JSON.parse(fs.readFileSync(DIR + '/' + a, 'utf8')); } catch (e) { return v; } };\nconst yaz = (a, o) => { fs.mkdirSync(DIR, { recursive: true }); fs.writeFileSync(DIR + '/' + a, JSON.stringify(o)); };\nconst evAgi = (m) => { const ip = String((m.req && (m.req.ip || (m.req.socket && m.req.socket.remoteAddress))) || '').replace(/^::ffff:/, '');\n  return /^(192\\.168\\.|10\\.|172\\.(1[6-9]|2\\d|3[01])\\.|127\\.|100\\.(6[4-9]|[7-9]\\d|1[01]\\d|12[0-7])\\.|::1$|fe80:|f[cd][0-9a-f]{2}:)/i.test(ip); };\nconst JB = { 'content-type': 'application/json', 'cache-control': 'no-store' };\nmsg.headers = JB;\nif (!evAgi(msg)) { msg.statusCode = 403; msg.payload = { ok: false, hata: 'yalnız ev ağından' }; return msg; }\nconst g = msg.payload || {}, a = oku('ayar.json', { mod: 'kuru', cikis: false, telefonlar: [] });\nif (g.mod !== undefined) { if (!['kapali', 'kuru', 'acik'].includes(g.mod)) { msg.statusCode = 400; msg.payload = { ok: false, hata: 'mod geçersiz' }; return msg; } a.mod = g.mod; }\nif (g.cikis !== undefined) a.cikis = !!g.cikis;\nif (g.telefonlar !== undefined) {\n  if (!Array.isArray(g.telefonlar) || g.telefonlar.length > 8) { msg.statusCode = 400; msg.payload = { ok: false, hata: 'en çok 8 telefon' }; return msg; }\n  const t = []; for (const x of g.telefonlar) { const m = String((x && x.mac) || '').toUpperCase().replace(/[^0-9A-F]/g, ''); if (m.length !== 12) { msg.statusCode = 400; msg.payload = { ok: false, hata: 'MAC geçersiz' }; return msg; }\n    t.push({ mac: m.match(/../g).join(':'), ad: String((x && x.ad) || '').slice(0, 40) }); }\n  a.telefonlar = t;\n}\nyaz('ayar.json', a);\nmsg.statusCode = 200; msg.payload = { ok: true };\nreturn [msg, { payload: 'tetik' }];",
+   "outputs": 2,
+   "libs": [
+    {
+     "var": "fs",
+     "module": "fs"
+    }
+   ],
+   "x": 380,
+   "y": 240,
+   "wires": [
+    [
+     "vaout"
+    ],
+    [
+     "vatfn"
+    ]
+   ]
+  },
+  {
+   "id": "vatin",
+   "z": "varlik0tab0000001",
+   "type": "inject",
+   "name": "3 dk",
+   "props": [],
+   "repeat": "180",
+   "crontab": "",
+   "once": true,
+   "onceDelay": "90",
+   "topic": "",
+   "x": 140,
+   "y": 310,
+   "wires": [
+    [
+     "vatfn"
+    ]
+   ]
+  },
+  {
+   "id": "vatfn",
+   "z": "varlik0tab0000001",
+   "type": "function",
+   "name": "varlık kontrol",
+   "func": "\nconst DIR = '/data/varlik';\nconst oku = (a, v) => { try { return JSON.parse(fs.readFileSync(DIR + '/' + a, 'utf8')); } catch (e) { return v; } };\nconst yaz = (a, o) => { fs.mkdirSync(DIR, { recursive: true }); fs.writeFileSync(DIR + '/' + a, JSON.stringify(o)); };\nconst evAgi = (m) => { const ip = String((m.req && (m.req.ip || (m.req.socket && m.req.socket.remoteAddress))) || '').replace(/^::ffff:/, '');\n  return /^(192\\.168\\.|10\\.|172\\.(1[6-9]|2\\d|3[01])\\.|127\\.|100\\.(6[4-9]|[7-9]\\d|1[01]\\d|12[0-7])\\.|::1$|fe80:|f[cd][0-9a-f]{2}:)/i.test(ip); };\nconst JB = { 'content-type': 'application/json', 'cache-control': 'no-store' };\nconst PROFIL = '';\nfunction istek(o, govde) {\n  return new Promise((ok, red) => {\n    const r = http.request(o, (res) => { let b = ''; res.setEncoding('utf8'); res.on('data', (c) => b += c); res.on('end', () => ok({ status: res.statusCode, headers: res.headers, body: b })); });\n    r.setTimeout(15000, () => r.destroy(new Error('zaman aşımı')));\n    r.on('error', red); if (govde != null) r.write(govde); r.end();\n  });\n}\n// ---- TP-Link EX520v (cgi_gdpr: RSA-512 dolgusuz imza + AES-128-CBC) ----\nfunction modPow(b, e, m) { let r = 1n; b %= m; while (e > 0n) { if (e & 1n) r = r * b % m; b = b * b % m; e >>= 1n; } return r; }\nfunction rakam(n) { const b = crypto.randomBytes(n); let s = ''; for (const x of b) s += String(x % 10); return s; }\nclass Modem {\n  constructor() { this.cerez = ''; this.token = '0'; }\n  async http(yol, govde, tokenli) {\n    const h = { Referer: 'http://192.168.1.1/' };\n    if (this.cerez) h.Cookie = this.cerez;\n    if (tokenli) h.TokenID = this.token;\n    if (govde != null) { h['Content-Type'] = 'text/plain'; h['Content-Length'] = Buffer.byteLength(govde); }\n    const r = await istek({ hostname: '192.168.1.1', port: 80, path: yol, method: govde == null ? 'GET' : 'POST', headers: h }, govde);\n    const sc = r.headers['set-cookie']; if (sc) this.cerez = sc.map((c) => c.split(';')[0]).join('; ');\n    return r.body;\n  }\n  rsa(s) {\n    const b = Buffer.from(s, 'utf8'); let out = '';\n    for (let p = 0; p < b.length; p += 64) {\n      const blok = Buffer.alloc(64); b.copy(blok, 0, p, Math.min(p + 64, b.length));\n      out += modPow(BigInt('0x' + blok.toString('hex')), this.e, this.n).toString(16).padStart(128, '0');\n    }\n    return out;\n  }\n  aes(sifrele, veri) {\n    const c = (sifrele ? crypto.createCipheriv : crypto.createDecipheriv)('aes-128-cbc', Buffer.from(this.key, 'utf8'), Buffer.from(this.iv, 'utf8'));\n    return Buffer.concat([c.update(veri), c.final()]);\n  }\n  async gonder(json, giris) {\n    const veri = this.aes(true, Buffer.from(json, 'utf8')).toString('base64');\n    const imza = (giris ? 'key=' + this.key + '&iv=' + this.iv + '&' : '') + 'h=' + this.hash + '&s=' + (this.seq + veri.length);\n    const c = (await this.http('/cgi_gdpr?9', 'sign=' + this.rsa(imza) + '\\r\\ndata=' + veri + '\\r\\n', !giris)).trim();\n    if (!c) return '';\n    try { return this.aes(false, Buffer.from(c, 'base64')).toString('utf8'); } catch (e) { return c; }\n  }\n  async giris(k) {\n    const p = await this.http('/cgi/getGDPRParm', '', false);\n    this.n = BigInt('0x' + /nn=\"([0-9a-fA-F]+)\"/.exec(p)[1]);\n    this.e = BigInt('0x' + /ee=\"([0-9a-fA-F]+)\"/.exec(p)[1]);\n    this.seq = Number(/seq=\"(\\d+)\"/.exec(p)[1]);\n    this.key = rakam(16); this.iv = rakam(16);\n    this.hash = crypto.createHash('md5').update(k.kullanici + k.sifre, 'utf8').digest('hex');\n    const b64 = (s) => Buffer.from(s, 'utf8').toString('base64');\n    const c = await this.gonder(JSON.stringify({ data: { UserName: b64(k.kullanici), Passwd: b64(k.sifre), Action: '1', stack: '0,0,0,0,0,0', pstack: '0,0,0,0,0,0' }, operation: 'cgi', oid: '/cgi/login' }) + '\\r\\n', true);\n    if (/71233/.test(c)) { const e = new Error('Modem: kullanıcı adı veya şifre yanlış'); e.yanlis = true; throw e; }\n    if (!/\\$\\.ret\\s*=\\s*0\\s*;/.test(c) && !/\"success\"\\s*:\\s*true/.test(c)) throw new Error('Modem girişi olmadı: ' + c.slice(0, 80));\n    const ana = await this.http('/', null, false);\n    const m = /token\\s*=\\s*\"([^\"]+)\"/.exec(ana); if (!m) throw new Error('Modem anahtarı bulunamadı');\n    this.token = m[1];\n  }\n  async cikis() { try { await this.gonder(JSON.stringify({ data: { stack: '0,0,0,0,0,0', pstack: '0,0,0,0,0,0' }, operation: 'cgi', oid: '/cgi/logout' }) + '\\r\\n', false); } catch (e) {} }\n  async islem(operation, oid, data) {\n    const c = await this.gonder(JSON.stringify({ data: Object.assign({ stack: '0,0,0,0,0,0', pstack: '0,0,0,0,0,0' }, data || {}), operation, oid }) + '\\r\\n', false);\n    let j; try { j = JSON.parse(c); } catch (e) { throw new Error('Modem yanıtı okunamadı: ' + c.slice(0, 80)); }\n    if (!j.success && j.errorcode !== 0) throw new Error('Modem hata ' + j.errorcode);\n    return j.data;\n  }\n  async profil() {\n    const l = await this.islem('gl', 'DEV2_PC_PROFILE');\n    const p = (Array.isArray(l) ? l : []).find((x) => x.name === PROFIL);\n    if (!p) throw new Error('Modemde \"' + PROFIL + '\" profili yok');\n    return p;\n  }\n}\n\n// Evde kimse var mı? — SAF mantık (modem okuma ve eylem dışarıda; test.mjs sınar).\n// Kaynak: modemin bağlı cihaz listesi (DEV2_HOST_ENTRY). Seçilen telefonlardan en az biri bağlıysa \"evde\".\n//   • GELİŞ  : durum \"dışarıda\" iken bir telefon görülünce → Çıkış/Geliş'in Geliş modu (alarm kapanır, kameralar kapanır, akşam hol ışığı)\n//   • ÇIKIŞ  : tüm telefonlar 10 dk kesintisiz görünmezse → Çıkış modu. Ayrı anahtar (varsayılan KAPALI), yalnız gündüz, yalnız \"evde\" durumundayken\n// Telefon uykuya geçip Wi-Fi'dan düşünce yanlış \"çıktı\" demesin diye: gece (23:30–06:30) \"dışarıda\" kararı verilmez,\n// son 3 saatte Geliş düğmesine basıldıysa otomatik Çıkış yapılmaz, her yön için bekleme süresi vardır.\nvar KV = {\n  CIKIS_BEKLE_DK: 10, GUNDUZ_BAS: '08:30', GUNDUZ_SON: '21:30', DISARI_YASAK_BAS: '23:30', DISARI_YASAK_SON: '06:30',\n  GELIS_ARA_DK: 30, CIKIS_ARA_DK: 60, GELIS_KORUMA_SA: 3,\n  mac: function (s) { s = String(s || '').toUpperCase().replace(/[^0-9A-F]/g, ''); return s.length === 12 ? s.match(/../g).join(':') : ''; },\n  dogru: function (v) { return v === true || v === 1 || /^(1|true|yes|active|up|online)$/i.test(String(v)); },\n  // Modem satırlarından {mac, ad, ip, aktif}: alan adları bilinmiyorsa tahmin eder (alanlar ile elle verilebilir)\n  cihazlar: function (liste, alanlar) {\n    alanlar = alanlar || {}; var out = [];\n    (Array.isArray(liste) ? liste : []).forEach(function (r) {\n      if (!r || typeof r !== 'object') return;\n      var k = Object.keys(r), bul = function (ad, re) { return ad && ad in r ? ad : k.filter(function (x) { return re.test(x); })[0]; };\n      var km = bul(alanlar.mac, /^(phys|mac|hwaddr|chaddr)/i) || k.filter(function (x) { return /mac|phys|hwaddr|chaddr/i.test(x); })[0];\n      var m = KV.mac(r[km]); if (!m) return;\n      var ka = bul(alanlar.aktif, /^(active|online|status|state)$/i), kh = bul(alanlar.ad, /^(host.?name|name|alias)/i), ki = bul(alanlar.ip, /^(ip.?addr|ip$|ipv4)/i);\n      out.push({ mac: m, ad: (kh && r[kh]) || '', ip: (ki && r[ki]) || '', aktif: ka ? KV.dogru(r[ka]) : false });\n    });\n    return out;\n  },\n  dk: function (s) { var p = String(s).split(':'); return Number(p[0]) * 60 + Number(p[1]); },\n  aralik: function (dkNow, bas, son) { var b = KV.dk(bas), e = KV.dk(son); return b <= e ? dkNow >= b && dkNow <= e : dkNow >= b || dkNow <= e; },\n  // g = { durum, telefonlar:[mac...], liste:[{mac,aktif}] | null (okunamadı), simdi, dkGun (İstanbul dakika), cikisGelis:{mod,zaman}|null }\n  karar: function (g) {\n    var d = JSON.parse(JSON.stringify(g.durum || {})), mod = d.mod || 'kuru', simdi = g.simdi;\n    var bos = function (not) { return { durum: d, eylem: null, not: not }; };\n    if (!g.liste) { d.okumaHata = (d.okumaHata || 0) + 1; return bos(d.okumaHata >= 5 ? 'modem okunamıyor (' + d.okumaHata + ' kez)' : null); }\n    d.okumaHata = 0;\n    var tel = (g.telefonlar || []).map(KV.mac).filter(Boolean);\n    if (!tel.length) return bos('telefon seçilmedi');\n    var gorulen = g.liste.filter(function (c) { return c.aktif && tel.indexOf(KV.mac(c.mac)) >= 0; }).map(function (c) { return KV.mac(c.mac); });\n    d.gorulen = gorulen;\n    if (gorulen.length) d.sonGorulen = simdi;\n    if (mod === 'kapali') return bos(null);\n    var uygula = mod === 'acik', ne;\n    if (gorulen.length) {                                                    // evde\n      var onceki = d.kimde; d.kimde = 'evde';\n      if (onceki === 'disarida') {\n        if (d.sonGelis && simdi - d.sonGelis < KV.GELIS_ARA_DK * 60000) return bos('Geliş: bekleme süresinde');\n        d.sonGelis = simdi; ne = 'telefon bağlandı (' + gorulen.length + '), dışarıdaydı → GELİŞ';\n        return { durum: d, eylem: uygula ? 'gelis' : null, not: (uygula ? '' : 'DENEME — yapardı: ') + ne };\n      }\n      if (!onceki) return bos('ilk okuma: evde');\n      return bos(null);\n    }\n    // kimse görünmüyor\n    if (!d.sonGorulen) { d.sonGorulen = simdi; return bos('ilk okuma: telefon görünmüyor, sayaç başladı'); }\n    var gec = (simdi - d.sonGorulen) / 60000;\n    if (d.kimde === 'disarida' || gec < KV.CIKIS_BEKLE_DK) return bos(null);\n    if (KV.aralik(g.dkGun, KV.DISARI_YASAK_BAS, KV.DISARI_YASAK_SON)) return bos('gece: dışarıda kararı verilmez (telefonlar uyuyor olabilir)');\n    d.kimde = 'disarida';                                                    // gece dışında 10 dk görünmeyen = dışarıda (yalnız durum; eylem ayrı)\n    ne = 'tüm telefonlar ' + Math.round(gec) + ' dk görünmüyor → ÇIKIŞ';\n    if (!d.cikis) return bos('dışarıda sayıldı (otomatik Çıkış kapalı, yalnız Geliş izlenecek)');\n    if (!KV.aralik(g.dkGun, KV.GUNDUZ_BAS, KV.GUNDUZ_SON)) return bos('Çıkış: gündüz penceresi dışında, yapılmadı');\n    var cg = g.cikisGelis; if (cg && cg.mod === 'gelis' && simdi - cg.zaman < KV.GELIS_KORUMA_SA * 3600000) return bos('Çıkış: son ' + KV.GELIS_KORUMA_SA + ' saatte Geliş basılmış, yapılmadı');\n    if (d.sonCikis && simdi - d.sonCikis < KV.CIKIS_ARA_DK * 60000) return bos('Çıkış: bekleme süresinde');\n    d.sonCikis = simdi;\n    return { durum: d, eylem: uygula ? 'cikis' : null, not: (uygula ? '' : 'DENEME — yapardı: ') + ne };\n  },\n};\nif (typeof module !== 'undefined') module.exports = KV;\n\nconst istek2 = (method, path, govde) => new Promise((ok, red) => { const s = govde ? JSON.stringify(govde) : null;\n  const r = http.request({ hostname: '127.0.0.1', port: 1880, path, method, timeout: 30000, headers: s ? { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(s) } : {} },\n    res => { let b = ''; res.on('data', d => b += d); res.on('end', () => { try { ok(JSON.parse(b)); } catch (e) { ok({}); } }); });\n  r.on('error', red); r.on('timeout', () => r.destroy(new Error('zaman aşımı'))); if (s) r.write(s); r.end(); });\nconst modemOku = async () => {\n  const k = oku('../tablet-internet/kimlik.json', null); if (!k) throw new Error('modem kimliği yok (/tablet/ayar)');\n  const m = new Modem(); try { await m.giris(k); return await m.islem('gl', 'DEV2_HOST_ENTRY'); } finally { await m.cikis(); }\n};\nif (msg && msg.sadeceListe) {                                   // GET /varlik/api/cihazlar\n  if (!evAgi(msg)) { msg.statusCode = 403; msg.headers = JB; msg.payload = { ok: false, hata: 'yalnız ev ağından' }; return msg; }\n  try { const ham = await modemOku(); const a = oku('alanlar.json', {});\n    msg.statusCode = 200; msg.headers = JB; msg.payload = { ok: true, cihazlar: KV.cihazlar(ham, a), alanlar: ham && ham[0] ? Object.keys(ham[0]) : [] }; }\n  catch (e) { msg.statusCode = 500; msg.headers = JB; msg.payload = { ok: false, hata: e.message }; }\n  return msg;\n}\nif (context.get('kilit') && Date.now() - context.get('kilit') < 120000) return null; context.set('kilit', Date.now());\ntry {\n  const ayar = oku('ayar.json', { mod: 'kuru', cikis: false, telefonlar: [] });\n  const durum = Object.assign({ mod: ayar.mod || 'kuru', cikis: !!ayar.cikis }, oku('durum.json', {}), { mod: ayar.mod || 'kuru', cikis: !!ayar.cikis });\n  const simdi = Date.now();\n  const hm = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date()).split(':');\n  const dkGun = Number(hm[0]) * 60 + Number(hm[1]);\n  const tel = (ayar.telefonlar || []).map(t => t.mac);\n  if (durum.mod === 'kapali' || !tel.length) { yaz('durum.json', durum); node.status({ fill: 'grey', shape: 'dot', text: durum.mod === 'kapali' ? 'kapalı' : 'telefon seçilmedi' }); return null; }\n  let liste = null; try { liste = KV.cihazlar(await modemOku(), oku('alanlar.json', {})); } catch (e) { node.warn('modem okunamadı: ' + e.message); }\n  let cg = null; try { const x = await istek2('GET', '/cikisgelis/api/durum'); if (x && x.mod) cg = { mod: x.mod, zaman: x.zaman }; } catch (e) {}\n  const k = KV.karar({ durum, telefonlar: tel, liste, simdi, dkGun, cikisGelis: cg });\n  let not = k.not, yeni = k.durum;\n  if (k.eylem) {\n    let ok = false; try { const r = await istek2('POST', '/cikisgelis/api/calistir', { mod: k.eylem }); ok = !!(r && r.ok); } catch (e) {}\n    not = (ok ? 'ÇALIŞTIRILDI: ' : 'ÇALIŞTIRILAMADI: ') + k.eylem.toUpperCase() + ' — ' + not;\n    if (!ok) { yeni = Object.assign({}, durum, { kimde: durum.kimde }); }\n  }\n  yeni.telefonlar = (ayar.telefonlar || []).map(t => ({ mac: t.mac, ad: t.ad, aktif: (yeni.gorulen || []).indexOf(t.mac) >= 0 }));\n  yaz('durum.json', yeni);\n  if (not) { const g = oku('gunluk.json', []); if (!g.length || g[g.length - 1].not !== not) { g.push({ zaman: simdi, not }); yaz('gunluk.json', g.slice(-60)); } }\n  node.status({ fill: yeni.mod === 'acik' ? 'green' : 'yellow', shape: 'dot', text: yeni.mod + ' · ' + (yeni.kimde || '?') + (not ? ' · ' + String(not).slice(0, 36) : '') });\n} catch (e) { node.error(e.message); } finally { context.set('kilit', null); }\nreturn null;",
+   "outputs": 1,
+   "libs": [
+    {
+     "var": "fs",
+     "module": "fs"
+    },
+    {
+     "var": "http",
+     "module": "http"
+    },
+    {
+     "var": "crypto",
+     "module": "crypto"
+    }
+   ],
+   "x": 380,
+   "y": 310,
+   "wires": [
+    [
+     "vaout"
+    ]
+   ]
+  }
+ ],
+ "configs": []
+}
