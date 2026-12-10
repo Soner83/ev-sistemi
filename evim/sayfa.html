@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Evim">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#193e59">
+<link rel="apple-touch-icon" href="/evim/ikon.png">
+<link rel="icon" href="/evim/ikon.png">
+<title>Evim</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:#386d8f}
+html,body{margin:0}
+body{min-height:100vh;font-family:"Segoe UI",Roboto,system-ui,sans-serif;color:#fff;background:linear-gradient(170deg,#193e59,#4f81a2);padding:max(16px,env(safe-area-inset-top)) 14px max(24px,env(safe-area-inset-bottom));text-shadow:0 1px 2px rgba(20,10,40,.3)}
+.k{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+.ust{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;padding:6px 4px 0}
+.ust h1{margin:0;font-size:26px;line-height:1.1}
+.ust small{display:block;font-size:13px;opacity:.85;margin-top:3px}
+.saat{font-size:30px;font-weight:300;font-variant-numeric:tabular-nums}
+.ozet{display:flex;flex-wrap:wrap;gap:8px}
+.hap{background:rgba(255,255,255,.2);border-radius:999px;padding:6px 12px;font-size:13px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)}
+.hap:empty{display:none}
+.grup h2{margin:0 4px 8px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;opacity:.8;font-weight:600}
+.izgara{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media(min-width:560px){.izgara{grid-template-columns:repeat(4,1fr)}}
+a.kare{display:flex;flex-direction:column;gap:10px;min-height:104px;padding:12px;border-radius:18px;color:#fff;text-decoration:none;background:rgba(255,255,255,.2);box-shadow:inset 0 0 0 1px rgba(255,255,255,.28);transition:transform .12s}
+a.kare:active{transform:scale(.96)}
+a.kare .ik{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--r)}
+a.kare svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;filter:none}
+a.kare b{font-size:15px;line-height:1.15;text-shadow:none}
+a.kare small{display:block;font-size:11.5px;opacity:.85;margin-top:2px;font-weight:400;text-shadow:none}
+a.kare.yok{opacity:.45;filter:saturate(.4)}
+.not{font-size:11.5px;opacity:.75;text-align:center;padding:2px 10px}
+</style></head><body><div class="k">
+<div class="ust"><div><h1 id="sel">Evim</h1><small id="tar"></small></div><div class="saat" id="sa"></div></div>
+<div class="ozet"><span class="hap" id="h1"></span><span class="hap" id="h2"></span></div>
+<div id="gr"></div>
+<div class="not">Bir sayfadan dönmek için iPhone'da ekranın sol kenarından kaydır, Android'de geri tuşu. Soluk kutular henüz kurulmamış sayfalar.</div>
+</div>
+<script>
+const I = {
+  cik: 'M10 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h5M16 17l5-5-5-5M21 12H9',
+  anons: 'M11 5 6 9H2v6h4l5 4zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14',
+  muzik: 'M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM21 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',
+  tv: 'M3 5h18v12H3zM8 21h8M12 17v4',
+  ev: 'M3 11 12 3l9 8M5 10v10h14V10',
+  isi: 'M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0z',
+  robot: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z',
+  kam: 'M3 7h12v10H3zM15 11l6-3v8l-6-3',
+  kup: 'M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5M12 12v10',
+  wifi: 'M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M12 19.5h.01',
+  nabiz: 'M3 12h4l3-8 4 16 3-8h4',
+  tel: 'M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM11 18h2',
+};
+const G = [
+  ['Hızlı', '#ff8a1f', [['Çıkış / Geliş', 'Tek dokunuşla', '/cikisgelis', 'cik'], ['Anons', 'Hoparlörden söyle', '/anons', 'anons'], ['Müzik', 'YouTube Music', '/muzik', 'muzik'], ['TV Kumandası', 'Üç TV', '/tvac/kumanda', 'tv']]],
+  ['Evim', '#ffb020', [['Ev Paneli', 'Tüm cihazlar', '/panel', 'ev'], ['Kombi', 'Derece ayarı', '/panel/termostat', 'isi'], ['Kapı Kamerası', 'Canlı görüntü', '/kapi?src=kapi', 'kam'], ['Üst Kat Süpürge', 'Durum ve harita', '/xiaomi/supurge?d=ust', 'robot'], ['Alt Kat Süpürge', 'Durum ve harita', '/xiaomi/supurge?d=alt', 'robot'], ['3D Ev', 'Kat planı', '/ssh', 'kup']]],
+  ['Ağ ve güvenlik', '#3fb0ff', [['Tablet İnterneti', 'Aç / kes', '/tablet', 'wifi'], ['Misafir Wifi', 'QR kod, şifre', '/misafir', 'wifi'], ['Bağlantı İzleme', 'Kopmalar', '/izleme', 'nabiz']]],
+  ['Otomasyon', '#7c6cff', [['Kombi · Dış hava', 'Dereceyi havaya göre ayarla', '/kombihava', 'isi']]],
+  ['Uygulama', '#2fd98c', [['Android uygulaması', 'İndir ve kur', '/uygulama', 'tel', true]]],
+];
+const $ = (i) => document.getElementById(i);
+const tile = (a, r) => '<a class="kare" href="' + a[2] + '" data-u="' + a[2] + '" data-k="' + (a[4] ? 0 : 1) + '" style="--r:' + r + '"><span class="ik"><svg viewBox="0 0 24 24"><path d="' + I[a[3]] + '"/></svg></span><span><b>' + a[0] + '</b><small>' + a[1] + '</small></span></a>';
+$('gr').innerHTML = G.map(([ad, r, l]) => '<div class="grup" style="margin-bottom:16px"><h2>' + ad + '</h2><div class="izgara">' + l.map(a => tile(a, r)).join('') + '</div></div>').join('');
+function zaman() {
+  const d = new Date(), s = d.getHours();
+  $('sel').textContent = (s < 6 ? 'İyi geceler' : s < 12 ? 'Günaydın' : s < 18 ? 'İyi günler' : 'İyi akşamlar');
+  $('tar').textContent = d.toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' });
+  $('sa').textContent = d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+}
+zaman(); setInterval(zaman, 20000);
+const dk = (x) => String(Math.round(x * 10) / 10).replace('.', ',') + '°';
+async function ozet() {
+  try { const t = await (await fetch('/panel/api/termostat', { cache: 'no-store' })).json();
+    if (typeof t.sicaklik === 'number') $('h1').textContent = '🌡 Oda ' + dk(t.sicaklik) + (typeof t.hedef === 'number' ? ' · hedef ' + dk(t.hedef) : '') + (t.kombi ? ' · kombi yanıyor' : ''); } catch (e) { $('h1').textContent = ''; }
+  try { const s = await (await fetch('/cikisgelis/api/durum', { cache: 'no-store' })).json();
+    if (s && s.mod) $('h2').textContent = 'Son: ' + (s.mod === 'cikis' ? 'Çıkış' : 'Geliş') + ' · ' + new Date(s.zaman).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }); } catch (e) { $('h2').textContent = ''; }
+}
+// Kurulu olmayan (404) sayfaları soluklaştır; sayfa açılışını geciktirmez
+async function kontrol() {
+  for (const a of document.querySelectorAll('a.kare[data-k="1"]')) {
+    try { const r = await fetch(a.dataset.u, { cache: 'no-store' }); a.classList.toggle('yok', r.status === 404); try { r.body && r.body.cancel(); } catch (e) {} } catch (e) {}
+  }
+}
+ozet(); setInterval(ozet, 30000); kontrol(); setInterval(kontrol, 300000);
+</script></body></html>
