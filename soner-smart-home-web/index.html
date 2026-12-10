@@ -149,6 +149,7 @@
 import { IHostBaglanti } from '/ssh/js/ihost-baglanti.js';
 import { Ev3D } from '/ssh/js/ev3d.js';
 import { yerlesim, kayitListesi } from '/ssh/js/oda-esle.js';
+import { HavaKatmani } from '/ssh/js/hava3d.js';
 
 const GRUP = [
   ['isik', 'Işıklar', '💡'], ['anahtar', 'Anahtarlar', '🔘'], ['priz', 'Prizler', '🔌'], ['perde', 'Perdeler', '↕️'],
@@ -298,6 +299,7 @@ async function ev3dKur() {
     ev = new Ev3D($('ev3dKap'), plan, { cihazaDokun: sayfaAc, cihazTasindi, zemineDokun, odayaDokun: () => bakisSec(null), uzakCarpan: CAST ? 1.2 : 1,
       // Üst sınır: kat/bakış düğmelerinin altı (yazılar kapanmasın)
       ustBosluk: () => { const a = document.querySelector('.ev3d-arac'), k = $('ev3dKap'); return a ? a.getBoundingClientRect().bottom - k.getBoundingClientRect().top + 4 : 0; } });
+    try { new HavaKatmani($('ev3dKap'), ev, { cast: CAST }); } catch (e) { console.warn('hava katmanı', e); }   // canlı hava (3D evin arkasında gökyüzü/yağış); hata olursa 3D etkilenmez
     katTuslari(); bakisSec('genel');
     ev3dGuncelle(b.durum);
   } catch (e) {

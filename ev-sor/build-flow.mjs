@@ -1,7 +1,7 @@
 // Eve Sor — Node-RED sekmesi "Eve Sor". Mevcut hiçbir akışı değiştirmez; yalnız mevcut sayfaların okuma (GET) adreslerini çağırır.
 //   GET  /evesor                sohbet sayfası (+ ⚙ ayar bölümü)
 //   GET  /evesor/api/durum      {anahtarVar, model, modeller, bugun, limit}
-//   POST /evesor/api/ayar       {anahtar?, model?, sil?}   (yalnız ev ağından; anahtar HİÇ geri verilmez)
+//   POST /evesor/api/ayar       {anahtar?, model?, kisilik? (normal|kahya|komik|sevecen), asistanAdi?, sil?}   (yalnız ev ağından; anahtar HİÇ geri verilmez)
 //   POST /evesor/api/sor        {soru, gecmis:[{r:'k'|'a', m}]} → {ok, cevap, model, okunan[], eksik[], kalan}   (yalnız ev ağından)
 // Anthropic API anahtarını KULLANICI sayfadan yazar; yalnız iHost'ta /data/evesor/ayar.json (mod 600), git'te YOK.
 // Model yalnız okur (araç/komut yok). Günde en çok 60 soru, aynı anda 1 soru. Gönderilenler: soru + ev verisi özeti (cihaz adları/durumları,
@@ -57,7 +57,7 @@ try {
     al('/varlik/api/durum'), al('/kombihava/api/durum'), al('/kombiogren/api/durum'), al('/tema/api/sahne-log')]);
   const bg = ES.baglam({ zaman: Date.now(), cihazlar, termostat, cikisgelis, izleme, varlik, kombihava, kombiogren, sahne });
   const model = ES.modelGecerli(ay.model) ? ay.model : ES.MODEL;
-  const r = await anthropic(ay.anahtar, ES.govde(model, bg.metin, ES.gecmis(b.gecmis), soru), 50000);
+  const r = await anthropic(ay.anahtar, ES.govde(model, bg.metin, ES.gecmis(b.gecmis), soru, ay.kisilik, ay.asistanAdi), 50000);
   if (r.status !== 200) { node.status({ fill: 'red', shape: 'dot', text: 'API ' + r.status }); return son(502, { ok: false, hata: ES.hata(r.status, r.j) }); }
   const cevap = ES.cevap(r.j);
   if (!cevap) return son(502, { ok: false, hata: 'Boş cevap geldi, tekrar dene.' });
@@ -74,6 +74,11 @@ const b = msg.payload || {};
 const ay = oku('ayar.json', {});
 if (b.sil === true) { delete ay.anahtar; yaz('ayar.json', ay, 0o600); return son(200, { ok: true, anahtarVar: false, model: ay.model || ES.MODEL }); }
 let uyari = null;
+if (b.kisilik != null) { if (!ES.kisilikGecerli(b.kisilik)) return son(400, { ok: false, hata: 'üslup geçersiz' }); ay.kisilik = b.kisilik; }
+if (b.asistanAdi != null) {
+  const ad = String(b.asistanAdi).trim();
+  if (ad === '') delete ay.asistanAdi; else if (!ES.adGecerli(ad)) return son(400, { ok: false, hata: 'ad geçersiz (en çok 20 harf; rakam/sembol yok)' }); else ay.asistanAdi = ad;
+}
 if (b.model != null) { if (!ES.modelGecerli(b.model)) return son(400, { ok: false, hata: 'model geçersiz' }); ay.model = b.model; }
 if (b.anahtar != null && b.anahtar !== '') {
   const a = String(b.anahtar).trim();
@@ -87,14 +92,15 @@ if (b.anahtar != null && b.anahtar !== '') {
   ay.anahtar = a;
 }
 yaz('ayar.json', ay, 0o600);
-return son(200, { ok: true, anahtarVar: !!ay.anahtar, model: ay.model || ES.MODEL, uyari });`;
+return son(200, { ok: true, anahtarVar: !!ay.anahtar, model: ay.model || ES.MODEL, kisilik: ES.kisilikGecerli(ay.kisilik) ? ay.kisilik : 'normal', asistanAdi: ay.asistanAdi || '', uyari });`;
 
 const durumFn = sor + ORTAK + String.raw`
 msg.headers = JB;
 if (!evAgi(msg)) { msg.statusCode = 403; msg.payload = { ok: false, hata: 'yalnız ev ağından' }; return msg; }
 const ay = oku('ayar.json', {}), sy = oku('sayac.json', null), bugun = ES.bugun(Date.now());
 msg.payload = { ok: true, anahtarVar: !!ay.anahtar, model: ES.modelGecerli(ay.model) ? ay.model : ES.MODEL, modeller: ES.MODELLER,
-  bugun: sy && sy.gun === bugun ? sy.n : 0, limit: ES.GUNLUK_LIMIT };
+  bugun: sy && sy.gun === bugun ? sy.n : 0, limit: ES.GUNLUK_LIMIT,
+  kisilik: ES.kisilikGecerli(ay.kisilik) ? ay.kisilik : 'normal', kisilikler: Object.keys(ES.KISILIKLER).map(k => ({ id: k, ad: ES.KISILIKLER[k].ad, ac: ES.KISILIKLER[k].ac })), asistanAdi: ay.asistanAdi || '' };
 return msg;`;
 
 n('tab', { type: 'tab', label: 'Eve Sor', disabled: false, info: 'Eve Türkçe soru sor: canlı ev verisi + Anthropic API (yalnız okur). Kaynak ev-sor\\build-flow.mjs' });

@@ -16,6 +16,7 @@ const dosyalar = [
   ['jsib', '/ssh/js/ihost-baglanti.js', 'ihost-baglanti.js', 'text/javascript; charset=utf-8'],
   ['js3d', '/ssh/js/ev3d.js', 'ev3d.js', 'text/javascript; charset=utf-8'],
   ['jsoe', '/ssh/js/oda-esle.js', 'oda-esle.js', 'text/javascript; charset=utf-8'],
+  ['jsha', '/ssh/js/hava3d.js', 'hava3d.js', 'text/javascript; charset=utf-8'], // canlı hava (gökyüzü/yağış) katmanı
   ['plno', '/ssh/plan-ornek.json', 'plan-ornek.json', 'application/json; charset=utf-8'],
   ['plev', '/ssh/plan-ev.json', 'plan-ev.json', 'application/json; charset=utf-8'], // süpürge haritasından gerçek ev
 ];

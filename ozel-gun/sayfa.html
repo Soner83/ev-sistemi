@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Özel Günler</title>
+<style>
+*{box-sizing:border-box}
+html{background:#2a2f5c}
+body{font-family:"Segoe UI",Roboto,system-ui,sans-serif;background:linear-gradient(160deg,#2a2f5c,#7a4f8f);color:#fff;margin:0;min-height:100vh;padding:14px;display:flex;justify-content:center}
+.k{width:min(580px,100%);display:flex;flex-direction:column;gap:12px}
+h1{font-size:18px;margin:0}
+h2{font-size:14px;margin:0 0 8px}
+.kutu{background:rgba(255,255,255,.16);border-radius:14px;padding:12px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.26)}
+.bugun{background:linear-gradient(90deg,#ff8a1f,#e0407a);font-weight:700;display:none}
+.ac{font-size:12px;opacity:.9;line-height:1.45;margin-top:6px}
+.g{background:rgba(255,255,255,.12);border-radius:12px;padding:10px;margin-bottom:8px}
+.g .s{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.g .s:first-child{margin-top:0}
+.g input,.g select{font:inherit;font-size:14px;border:0;border-radius:8px;padding:7px 8px;background:rgba(255,255,255,.93);color:#123}
+.g input[type=text]{flex:1;min-width:110px}
+.g input[type=number]{width:70px}
+.g input[type=time]{width:128px}
+.g label{font-size:13px}
+.b{border:0;border-radius:10px;padding:9px 12px;font:inherit;font-weight:600;color:#fff;background:rgba(255,255,255,.24);cursor:pointer}
+.b.k1{background:#2fb87a}.b.sil{background:#b9534f;padding:7px 10px}.b.d{background:#7c6cff;padding:7px 10px}
+.satir{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap}
+.m{min-height:16px;font-size:13px;margin-top:6px}
+.sw{display:flex;align-items:center;gap:8px;font-size:14px}
+.isik label{display:block;padding:4px 0;font-size:14px}
+.gunluk{font-size:12px;line-height:1.5}
+.gunluk div{padding:3px 0;border-bottom:1px solid rgba(255,255,255,.15)}
+</style></head><body><div class="k">
+<h1>🎉 Özel Günler</h1>
+<div class="kutu bugun" id="bugun"></div>
+<div class="kutu"><label class="sw"><input type="checkbox" id="aktif"> Kutlamalar açık</label>
+ <div class="ac">Her yıl aynı gün, seçtiğin saatte (varsayılan 08:30) Nest hoparlörlerden kısa bir kutlama anonsu yapılır. Gün içinde 22:00'den sonra yapılmaz; bilgisayar/iHost o sırada kapalıysa gün içinde ilk fırsatta söylenir.</div></div>
+<div class="kutu"><h2>Günler</h2><div id="liste"></div>
+ <div class="satir"><button class="b" id="ekle">+ Gün ekle</button><button class="b k1" id="kaydet">Kaydet</button></div><div class="m" id="m"></div></div>
+<div class="kutu isik"><h2>Işık gösterisi (isteğe bağlı)</h2>
+ <label class="sw"><input type="checkbox" id="isikAcik"> Işık gösterisi açık</label>
+ <div id="isiklar" style="margin-top:6px"></div>
+ <div class="ac">Kutlamada, günde ✓ "ışık gösterisi" işaretli olanlar için en çok 2 renkli ışık ~50 sn renk değiştirir; sonra ışıklar tam önceki hâline (açık/kapalı, parlaklık, renk) döner. Gece yapılmaz. Önce "Dene" ile bir kez izle.</div></div>
+<div class="kutu"><h2>Son kutlamalar</h2><div class="gunluk" id="gun"></div></div>
+</div>
+<script>
+const $ = (i) => document.getElementById(i);
+const AYLAR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+const TUR = [['dogumgunu', 'Doğum günü'], ['yildonumu', 'Yıl dönümü'], ['ozel', 'Özel gün']];
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+let gunler = [], secili = [], yuklendi = false;
+function ciz() {
+  $('liste').innerHTML = gunler.map((g, i) => '<div class="g" data-i="' + i + '"><div class="s"><input type="text" data-a="ad" maxlength="40" placeholder="Ad (ör. Ayşe)" value="' + esc(g.ad) + '"><select data-a="tur">' + TUR.map(([v, a]) => '<option value="' + v + '"' + (g.tur === v ? ' selected' : '') + '>' + a + '</option>').join('') + '</select></div>'
+    + '<div class="s"><input type="number" data-a="gun" min="1" max="31" placeholder="gün" value="' + esc(g.gun) + '"><select data-a="ay">' + AYLAR.map((a, k) => '<option value="' + (k + 1) + '"' + (Number(g.ay) === k + 1 ? ' selected' : '') + '>' + a + '</option>').join('') + '</select>'
+    + '<input type="number" data-a="yil" min="1900" max="2100" placeholder="yıl (isteğe bağlı)" style="width:130px" value="' + esc(g.yil) + '"><label>saat <input type="time" data-a="saat" value="' + esc(g.saat || '08:30') + '"></label></div>'
+    + '<div class="s"><input type="text" data-a="mesaj" maxlength="120" placeholder="Kendi mesajın (isteğe bağlı)" value="' + esc(g.mesaj) + '"></div>'
+    + '<div class="s"><label><input type="checkbox" data-a="isik"' + (g.isik ? ' checked' : '') + '> ışık gösterisi</label><button class="b d" data-a="dene">Dene</button><button class="b sil" data-a="sil">Sil</button></div></div>').join('') || '<div class="ac">Henüz gün yok. "+ Gün ekle" ile başla.</div>';
+}
+function oku() {
+  return [...document.querySelectorAll('#liste .g')].map((el) => { const q = (a) => el.querySelector('[data-a=' + a + ']'); const i = +el.dataset.i;
+    return { id: (gunler[i] || {}).id, ad: q('ad').value, tur: q('tur').value, gun: +q('gun').value, ay: +q('ay').value, yil: q('yil').value === '' ? null : +q('yil').value, saat: q('saat').value || '08:30', mesaj: q('mesaj').value, isik: q('isik').checked }; });
+}
+async function yukle(ilk) {
+  let s; try { s = await (await fetch('/ozelgun/api/durum', { cache: 'no-store' })).json(); } catch (e) { return; }
+  if (!s.ok) return;
+  $('bugun').style.display = s.bugun.length ? 'block' : 'none'; $('bugun').textContent = s.bugun.length ? '🎉 Bugün: ' + s.bugun.map((b) => b.ad).join(', ') : '';
+  $('gun').innerHTML = (s.gunluk || []).slice().reverse().map((g) => '<div>' + new Date(g.zaman).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + ' · ' + esc(g.not) + '</div>').join('') || '<div>Henüz kayıt yok.</div>';
+  if (!yuklendi || ilk) { yuklendi = true; gunler = s.gunler || []; $('aktif').checked = s.aktif; $('isikAcik').checked = s.isikAcik; secili = s.isikler || []; ciz(); isiklar(); }
+}
+async function isiklar() {
+  let j; try { j = await (await fetch('/ozelgun/api/isiklar', { cache: 'no-store' })).json(); } catch (e) { return; }
+  $('isiklar').innerHTML = (j.isiklar || []).map((x) => '<label><input type="checkbox" data-sn="' + esc(x.sn) + '"' + (secili.includes(x.sn) ? ' checked' : '') + '> ' + esc(x.ad) + (x.online ? '' : ' (çevrimdışı)') + '</label>').join('') || '<div class="ac">Renkli ışık bulunamadı.</div>';
+}
+$('isiklar').addEventListener('change', (e) => { const b = e.target; if (!b.dataset.sn) return; const sec = [...document.querySelectorAll('#isiklar [data-sn]')].filter((x) => x.checked).map((x) => x.dataset.sn); if (sec.length > 2) { b.checked = false; $('m').textContent = 'En çok 2 ışık seçilebilir.'; return; } secili = sec; });
+$('ekle').onclick = () => { gunler = oku().concat([{ ad: '', tur: 'dogumgunu', gun: '', ay: new Date().getMonth() + 1, yil: null, saat: '08:30', mesaj: '', isik: false }]); ciz(); };
+$('liste').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-a=sil],[data-a=dene]'); if (!b) return; const i = +b.closest('.g').dataset.i;
+  if (b.dataset.a === 'sil') { gunler = oku(); gunler.splice(i, 1); ciz(); return; }
+  const id = (gunler[i] || {}).id; if (!id) { $('m').textContent = 'Önce Kaydet, sonra Dene.'; return; }
+  b.disabled = true; $('m').textContent = 'Kutlama yapılıyor…';
+  try { const j = await (await fetch('/ozelgun/api/dene', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id }) })).json(); $('m').textContent = j.ok ? '✓ Söylendi: ' + j.metin + (j.isik ? ' (ışık gösterisi yapıldı)' : '') : '⚠ ' + (j.hata || 'olmadı'); } catch (x) { $('m').textContent = '⚠ Bağlantı yok'; }
+  b.disabled = false; yukle(false);
+});
+$('kaydet').onclick = async () => {
+  $('m').textContent = 'Kaydediliyor…';
+  try { const j = await (await fetch('/ozelgun/api/kaydet', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ gunler: oku(), aktif: $('aktif').checked, isikAcik: $('isikAcik').checked, isikler: secili }) })).json();
+    if (j.ok) { gunler = j.gunler; ciz(); $('m').textContent = '✓ Kaydedildi'; yukle(false); } else $('m').textContent = '⚠ ' + (j.hata || 'olmadı'); } catch (e) { $('m').textContent = '⚠ Bağlantı yok'; }
+};
+yukle(true); setInterval(() => yukle(false), 30000);
+</script></body></html>

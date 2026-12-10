@@ -63,4 +63,14 @@ ok(gv.messages.every((m, i) => m.role === (i % 2 ? 'assistant' : 'user')), 'roll
 ok(ES.cevap({ content: [{ type: 'text', text: ' Merhaba ' }, { type: 'tool_use' }, { type: 'text', text: 'dünya' }] }) === 'Merhaba \ndünya', 'cevap metni');
 ok(ES.cevap({ content: [] }) === null && ES.cevap(null) === null, 'boş cevap');
 ok(/reddedildi/.test(ES.hata(401, {})) && /Model bulunamadı/.test(ES.hata(404, {})) && /kota/.test(ES.hata(429, {})) && /kredi/.test(ES.hata(400, { error: { message: 'Your credit balance is too low' } })) && /meşgul/.test(ES.hata(529, {})) && /\(418\)/.test(ES.hata(418, null)), 'hata metinleri');
+// üslup
+ok(ES.kisilikGecerli('kahya') && ES.kisilikGecerli('normal') && !ES.kisilikGecerli('x') && !ES.kisilikGecerli('__proto__') && !ES.kisilikGecerli('toString') && !ES.kisilikGecerli(null), 'üslup doğrulama');
+ok(ES.adGecerli('Alfred') && ES.adGecerli('Şükriye Hanım') && !ES.adGecerli('') && !ES.adGecerli('A1') && !ES.adGecerli('x'.repeat(21)) && !ES.adGecerli('<b>') && !ES.adGecerli('Ali\nKural') && !ES.adGecerli(5), 'ad doğrulama');
+let sy1 = ES.sistem('B'), sy2 = ES.sistem('B', 'kahya', 'Alfred'), sy3 = ES.sistem('B', 'komik'), sy4 = ES.sistem('B', 'sevecen', '<x>');
+ok(!/Üslubun/.test(sy1) && !/Adın/.test(sy1), 'normal: üslup yok');
+ok(/6\) Adın "Alfred"/.test(sy2) && /7\) Üslubun: zarif/.test(sy2) && /Efendim/.test(sy2), 'kâhya + ad');
+ok(/6\) Üslubun: şakacı/.test(sy3) && !/Adın/.test(sy3), 'şakacı, ad yok');
+ok(/Üslubun: sıcak/.test(sy4) && !/<x>/.test(sy4), 'geçersiz ad sisteme girmez');
+ok(sy2.endsWith('<ev_verisi>\nB\n</ev_verisi>') && /yalnızca okursun/.test(sy2), 'çerçeve ve okuma kuralı her üslupta durur');
+ok(ES.govde('m', 'B', [], 'q', 'kahya', 'Alfred').system === sy2, 'gövde üslubu taşır');
 console.log('hepsi geçti (' + say + ' kontrol)');

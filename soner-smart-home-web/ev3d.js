@@ -463,6 +463,9 @@ export class Ev3D {
     return carp(perspektif(0.8, W / H, 0.1, 200), bakis(this._goz(), this.kam.hedef));
   }
 
+  /** Zemini saydam yap: arkadaki CSS gökyüzü (hava3d.js) görünsün. */
+  seffaf() { this.gl.clearColor(0, 0, 0, 0); this._iste(); }
+
   _iste() { if (!this._raf) this._raf = requestAnimationFrame(() => { this._raf = 0; this._ciz(); }); }
 
   _ciz() {

@@ -32,10 +32,12 @@ h1{font-size:18px;margin:0}
 #ayar button.sil{background:#b9534f}
 .dur{font-size:12px;margin:4px 0}
 </style></head><body><div class="k">
-<div class="ust"><h1>🏠 Eve Sor</h1><button class="ikb" id="ayb">⚙ Ayar</button></div>
+<div class="ust"><h1 id="bas">🏠 Eve Sor</h1><button class="ikb" id="ayb">⚙ Ayar</button></div>
 <div id="ayar">
  <div class="dur" id="dur"></div>
  <label>Anthropic API anahtarı <input id="an" type="password" placeholder="sk-ant-…" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+ <label>Üslup <select id="ki"></select></label>
+ <label>Asistanın adı (isteğe bağlı) <input id="ad" type="text" maxlength="20" placeholder="Örn. Alfred" autocomplete="off"></label>
  <label>Model <select id="mo"></select></label>
  <div class="satir"><button id="kay">Kaydet</button><button class="sil" id="ansil">Anahtarı sil</button></div>
  <div class="dur" id="am"></div>
@@ -87,9 +89,12 @@ $('f').onsubmit = (e) => { e.preventDefault(); sor($('s').value); };
 $('on').innerHTML = ''; ORNEK.forEach(o => { const b = document.createElement('button'); b.type = 'button'; b.textContent = o; b.onclick = () => sor(o); $('on').appendChild(b); });
 // ayar
 let ayarAcik = false;
+const baslik = (ad) => { $('bas').textContent = '🏠 ' + (ad || 'Eve Sor'); document.title = ad || 'Eve Sor'; };
 async function durumYukle() {
   try { const j = await (await fetch('/evesor/api/durum', { cache: 'no-store' })).json();
     $('dur').textContent = j.anahtarVar ? '✓ Anahtar kayıtlı · bugün ' + j.bugun + '/' + j.limit + ' soru' : '⚠ Anahtar yok. Aşağıya yazıp Kaydet.';
+    $('ki').innerHTML = ''; (j.kisilikler || []).forEach(k => { const o = document.createElement('option'); o.value = k.id; o.textContent = k.ad + ' — ' + k.ac; if (k.id === j.kisilik) o.selected = true; $('ki').appendChild(o); });
+    if (document.activeElement !== $('ad')) $('ad').value = j.asistanAdi || ''; baslik(j.asistanAdi);
     $('mo').innerHTML = ''; j.modeller.forEach(m => { const o = document.createElement('option'); o.value = m; o.textContent = m + (m === 'claude-sonnet-5-5' ? ' (önerilen)' : m.includes('haiku') ? ' (en ucuz)' : ' (en güçlü, pahalı)'); if (m === j.model) o.selected = true; $('mo').appendChild(o); });
     return j; } catch (e) { $('dur').textContent = '⚠ Durum okunamadı'; }
 }
@@ -97,7 +102,7 @@ function acAyar(zorla) { ayarAcik = zorla === true ? true : !ayarAcik; $('ayar')
 $('ayb').onclick = () => acAyar();
 $('kay').onclick = async () => {
   $('am').textContent = 'Kaydediliyor…';
-  try { const j = await (await fetch('/evesor/api/ayar', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ anahtar: $('an').value.trim(), model: $('mo').value }) })).json();
+  try { const j = await (await fetch('/evesor/api/ayar', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ anahtar: $('an').value.trim(), model: $('mo').value, kisilik: $('ki').value, asistanAdi: $('ad').value.trim() }) })).json();
     $('am').textContent = j.ok ? ('✓ Kaydedildi' + (j.uyari ? ' — ' + j.uyari : '')) : '⚠ ' + (j.hata || 'olmadı'); if (j.ok) $('an').value = ''; durumYukle(); } catch (e) { $('am').textContent = '⚠ Bağlantı yok'; }
 };
 let silZ = 0;
