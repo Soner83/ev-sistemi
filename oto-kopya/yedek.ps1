@@ -7,6 +7,11 @@ $tokenDosya = Join-Path $kok 'xiaomi-kopru\gizli\nodered-otomasyon-token.txt'
 $hedef = Join-Path $kok 'ev-paneli\yedek\otomatik'
 $gunluk = Join-Path $PSScriptRoot 'gunluk.txt'
 function Yaz($m) { Add-Content -Path $gunluk -Value ("{0} {1}" -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $m) -Encoding UTF8 }
+# iHost'taki "Yedek Kontrol" sekmesine sonucu bildirir (sekme kurulu değilse sessizce atlanır; yedeği ASLA bozmaz)
+function Bildir($govde) {
+  try { Invoke-RestMethod -Uri 'http://192.168.1.112:1880/yedekkontrol/api/kayit' -Method Post -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes(($govde | ConvertTo-Json -Compress))) -TimeoutSec 15 | Out-Null }
+  catch { Yaz ("bildirim gönderilemedi: " + $_.Exception.Message) }
+}
 try {
   New-Item -ItemType Directory -Force $hedef | Out-Null
   $tok = (Get-Content $tokenDosya -Raw).Trim()
@@ -17,4 +22,5 @@ try {
   if ($boyut -lt 100000 -or $json.Count -lt 100) { Remove-Item $dosya; throw "Yedek şüpheli (boyut $boyut, düğüm $($json.Count)), silindi" }
   Get-ChildItem $hedef -Filter 'flows-*.json' | Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-14) } | Remove-Item -Force
   Yaz ("tamam {0} ({1:N0} KB, {2} düğüm)" -f (Split-Path $dosya -Leaf), ($boyut / 1KB), $json.Count)
-} catch { Yaz ("HATA " + $_.Exception.Message); exit 1 }
+  Bildir @{ ok = $true; ad = (Split-Path $dosya -Leaf); kb = [int]($boyut / 1KB); dugum = $json.Count }
+} catch { Yaz ("HATA " + $_.Exception.Message); Bildir @{ ok = $false; hata = $_.Exception.Message }; exit 1 }

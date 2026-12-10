@@ -1,0 +1,141 @@
+{
+ "id": "yedekkontrol0tab1",
+ "label": "Yedek Kontrol",
+ "disabled": false,
+ "info": "Günlük yedek 2 gündür alınamadıysa Sahne Günlüğü uyarısı. Kaynak yedek-kontrol\\build-flow.mjs",
+ "nodes": [
+  {
+   "id": "ykout",
+   "z": "yedekkontrol0tab1",
+   "type": "http response",
+   "name": "",
+   "statusCode": "",
+   "headers": {},
+   "x": 760,
+   "y": 140,
+   "wires": []
+  },
+  {
+   "id": "ykkin",
+   "z": "yedekkontrol0tab1",
+   "type": "http in",
+   "name": "POST /yedekkontrol/api/kayit",
+   "url": "/yedekkontrol/api/kayit",
+   "method": "post",
+   "upload": false,
+   "swaggerDoc": "",
+   "x": 180,
+   "y": 60,
+   "wires": [
+    [
+     "ykkfn"
+    ]
+   ]
+  },
+  {
+   "id": "ykkfn",
+   "z": "yedekkontrol0tab1",
+   "type": "function",
+   "name": "bildirimi kaydet",
+   "func": "// Yedek kontrolü — SAF mantık (Node-RED işlevine ve test.mjs'e aynı metin gömülür).\n// PC'deki günlük yedek (oto-kopya\\yedek.ps1) her çalışışında iHost'a \"tamam / hata\" bildirir. Bu mantık o bildirimlerin\n// bayatlayıp bayatlamadığına bakar: son BAŞARILI yedek 48 saatten eskiyse (ya da hiç bildirim gelmediyse) Sahne Günlüğü'ne uyarı yazar,\n// bir kez de (08:00–23:00 arası) Nest hoparlörden söyler; yedek düzelince \"tekrar alınıyor\" kaydı düşer.\nvar YK = {\n  BAYAT_SA: 48,        // son başarılı yedek bu kadar saatten eskiyse uyarı\n  HIC_SA: 72,          // kurulumdan beri hiç bildirim gelmediyse uyarı (PC'de yedek.ps1 güncel olmayabilir)\n  DUZELDI_SA: 36,      // uyarı bu kadar saatin altına inince \"düzeldi\"\n  ANONS_BAS: 8, ANONS_SON: 23,\n  _t: function (s, n) { return String(s == null ? '' : s).replace(/[\\u0000-\\u001f\\u007f]+/g, ' ').replace(/\\s+/g, ' ').trim().slice(0, n); },\n  saat: function (ms) { return new Date(ms + 3 * 3600000).getUTCHours(); },     // Türkiye kalıcı UTC+3\n  // PC'den gelen bildirimi işle: g = {ok:bool, ad?, kb?, dugum?, hata?}\n  kayit: function (durum, g, simdi) {\n    if (!g || typeof g !== 'object' || typeof g.ok !== 'boolean') return { ok: false, hata: 'ok (true/false) gerekli' };\n    var d = JSON.parse(JSON.stringify(durum || {}));\n    d.sonDeneme = simdi;\n    if (g.ok) {\n      d.sonBasari = simdi; d.sonHata = null;\n      d.ad = YK._t(g.ad, 60) || null;\n      d.kb = typeof g.kb === 'number' && isFinite(g.kb) ? Math.round(g.kb) : null;\n      d.dugum = typeof g.dugum === 'number' && isFinite(g.dugum) ? Math.round(g.dugum) : null;\n    } else d.sonHata = { zaman: simdi, mesaj: YK._t(g.hata, 120) || 'bilinmeyen hata' };\n    return { ok: true, durum: d };\n  },\n  // g = {simdi, durum} → {durum, olay: {ad, duzeldi}|null, anons: metin|null}\n  karar: function (g) {\n    var simdi = g.simdi, d = JSON.parse(JSON.stringify(g.durum || {}));\n    if (!d.kurulum) d.kurulum = simdi;\n    var u = d.uyari || { aktif: false, gun: 0, anonsBekliyor: false };\n    var yas = d.sonBasari ? (simdi - d.sonBasari) / 3600000 : null, gun = yas != null ? Math.floor(yas / 24) : 0;\n    var bayat = yas != null ? yas >= YK.BAYAT_SA : (simdi - d.kurulum) / 3600000 >= YK.HIC_SA;\n    var olay = null, anons = null;\n    var ad = yas != null ? 'YEDEK ' + gun + ' GÜNDÜR ALINAMADI' : 'YEDEK BİLDİRİMİ HİÇ GELMEDİ';\n    if (bayat) {\n      if (!u.aktif) { u.aktif = true; u.gun = gun; u.anonsBekliyor = true; olay = { ad: ad, duzeldi: false }; }\n      else if (yas != null && gun > u.gun) { u.gun = gun; olay = { ad: ad, duzeldi: false }; }       // her gün bir satır daha\n    } else if (u.aktif && yas != null && yas < YK.DUZELDI_SA) {\n      u.aktif = false; u.anonsBekliyor = false; olay = { ad: 'YEDEK tekrar alınıyor', duzeldi: true };\n    }\n    var sa = YK.saat(simdi);\n    if (u.aktif && u.anonsBekliyor && sa >= YK.ANONS_BAS && sa < YK.ANONS_SON) {\n      u.anonsBekliyor = false;\n      anons = yas != null ? 'Dikkat. Günlük yedek ' + gun + ' gündür alınamadı.' : 'Dikkat. Günlük yedek bildirimi hiç gelmedi. Bilgisayardaki yedek betiği güncel olmayabilir.';\n    }\n    d.uyari = u;\n    return { durum: d, olay: olay, anons: anons };\n  },\n};\nif (typeof module !== 'undefined') module.exports = YK;\n\nconst DIR = '/data/yedekkontrol', UYARI = '/data/tema/uyari.json';\nconst oku = (f, y) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { return y; } };\nconst yaz = (f, o) => { fs.mkdirSync(f.replace(/\\/[^\\/]+$/, ''), { recursive: true }); fs.writeFileSync(f, JSON.stringify(o)); };\nconst evAgi = (m) => { const ip = String((m.req && (m.req.ip || (m.req.socket && m.req.socket.remoteAddress))) || '').replace(/^::ffff:/, '');\n  return /^(192\\.168\\.|10\\.|172\\.(1[6-9]|2\\d|3[01])\\.|127\\.|100\\.(6[4-9]|[7-9]\\d|1[01]\\d|12[0-7])\\.|::1$|fe80:|f[cd][0-9a-f]{2}:)/i.test(ip); };\nconst JB = { 'content-type': 'application/json', 'cache-control': 'no-store' };\nmsg.headers = JB;\nif (!evAgi(msg)) { msg.statusCode = 403; msg.payload = { ok: false, hata: 'yalnız ev ağından' }; return [msg, null]; }\nconst r = YK.kayit(oku(DIR + '/durum.json', {}), msg.payload, Date.now());\nif (!r.ok) { msg.statusCode = 400; msg.payload = { ok: false, hata: r.hata }; return [msg, null]; }\nyaz(DIR + '/durum.json', r.durum);\nmsg.statusCode = 200; msg.payload = { ok: true };\nreturn [msg, { payload: 'tetik' }];      // 2. çıkış: durumu hemen değerlendir (düzelme anında görünsün)",
+   "outputs": 2,
+   "libs": [
+    {
+     "var": "fs",
+     "module": "fs"
+    }
+   ],
+   "x": 420,
+   "y": 60,
+   "wires": [
+    [
+     "ykout"
+    ],
+    [
+     "yktfn"
+    ]
+   ]
+  },
+  {
+   "id": "ykdin",
+   "z": "yedekkontrol0tab1",
+   "type": "http in",
+   "name": "GET /yedekkontrol/api/durum",
+   "url": "/yedekkontrol/api/durum",
+   "method": "get",
+   "upload": false,
+   "swaggerDoc": "",
+   "x": 180,
+   "y": 120,
+   "wires": [
+    [
+     "ykdfn"
+    ]
+   ]
+  },
+  {
+   "id": "ykdfn",
+   "z": "yedekkontrol0tab1",
+   "type": "function",
+   "name": "durum",
+   "func": "// Yedek kontrolü — SAF mantık (Node-RED işlevine ve test.mjs'e aynı metin gömülür).\n// PC'deki günlük yedek (oto-kopya\\yedek.ps1) her çalışışında iHost'a \"tamam / hata\" bildirir. Bu mantık o bildirimlerin\n// bayatlayıp bayatlamadığına bakar: son BAŞARILI yedek 48 saatten eskiyse (ya da hiç bildirim gelmediyse) Sahne Günlüğü'ne uyarı yazar,\n// bir kez de (08:00–23:00 arası) Nest hoparlörden söyler; yedek düzelince \"tekrar alınıyor\" kaydı düşer.\nvar YK = {\n  BAYAT_SA: 48,        // son başarılı yedek bu kadar saatten eskiyse uyarı\n  HIC_SA: 72,          // kurulumdan beri hiç bildirim gelmediyse uyarı (PC'de yedek.ps1 güncel olmayabilir)\n  DUZELDI_SA: 36,      // uyarı bu kadar saatin altına inince \"düzeldi\"\n  ANONS_BAS: 8, ANONS_SON: 23,\n  _t: function (s, n) { return String(s == null ? '' : s).replace(/[\\u0000-\\u001f\\u007f]+/g, ' ').replace(/\\s+/g, ' ').trim().slice(0, n); },\n  saat: function (ms) { return new Date(ms + 3 * 3600000).getUTCHours(); },     // Türkiye kalıcı UTC+3\n  // PC'den gelen bildirimi işle: g = {ok:bool, ad?, kb?, dugum?, hata?}\n  kayit: function (durum, g, simdi) {\n    if (!g || typeof g !== 'object' || typeof g.ok !== 'boolean') return { ok: false, hata: 'ok (true/false) gerekli' };\n    var d = JSON.parse(JSON.stringify(durum || {}));\n    d.sonDeneme = simdi;\n    if (g.ok) {\n      d.sonBasari = simdi; d.sonHata = null;\n      d.ad = YK._t(g.ad, 60) || null;\n      d.kb = typeof g.kb === 'number' && isFinite(g.kb) ? Math.round(g.kb) : null;\n      d.dugum = typeof g.dugum === 'number' && isFinite(g.dugum) ? Math.round(g.dugum) : null;\n    } else d.sonHata = { zaman: simdi, mesaj: YK._t(g.hata, 120) || 'bilinmeyen hata' };\n    return { ok: true, durum: d };\n  },\n  // g = {simdi, durum} → {durum, olay: {ad, duzeldi}|null, anons: metin|null}\n  karar: function (g) {\n    var simdi = g.simdi, d = JSON.parse(JSON.stringify(g.durum || {}));\n    if (!d.kurulum) d.kurulum = simdi;\n    var u = d.uyari || { aktif: false, gun: 0, anonsBekliyor: false };\n    var yas = d.sonBasari ? (simdi - d.sonBasari) / 3600000 : null, gun = yas != null ? Math.floor(yas / 24) : 0;\n    var bayat = yas != null ? yas >= YK.BAYAT_SA : (simdi - d.kurulum) / 3600000 >= YK.HIC_SA;\n    var olay = null, anons = null;\n    var ad = yas != null ? 'YEDEK ' + gun + ' GÜNDÜR ALINAMADI' : 'YEDEK BİLDİRİMİ HİÇ GELMEDİ';\n    if (bayat) {\n      if (!u.aktif) { u.aktif = true; u.gun = gun; u.anonsBekliyor = true; olay = { ad: ad, duzeldi: false }; }\n      else if (yas != null && gun > u.gun) { u.gun = gun; olay = { ad: ad, duzeldi: false }; }       // her gün bir satır daha\n    } else if (u.aktif && yas != null && yas < YK.DUZELDI_SA) {\n      u.aktif = false; u.anonsBekliyor = false; olay = { ad: 'YEDEK tekrar alınıyor', duzeldi: true };\n    }\n    var sa = YK.saat(simdi);\n    if (u.aktif && u.anonsBekliyor && sa >= YK.ANONS_BAS && sa < YK.ANONS_SON) {\n      u.anonsBekliyor = false;\n      anons = yas != null ? 'Dikkat. Günlük yedek ' + gun + ' gündür alınamadı.' : 'Dikkat. Günlük yedek bildirimi hiç gelmedi. Bilgisayardaki yedek betiği güncel olmayabilir.';\n    }\n    d.uyari = u;\n    return { durum: d, olay: olay, anons: anons };\n  },\n};\nif (typeof module !== 'undefined') module.exports = YK;\n\nconst DIR = '/data/yedekkontrol', UYARI = '/data/tema/uyari.json';\nconst oku = (f, y) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { return y; } };\nconst yaz = (f, o) => { fs.mkdirSync(f.replace(/\\/[^\\/]+$/, ''), { recursive: true }); fs.writeFileSync(f, JSON.stringify(o)); };\nconst evAgi = (m) => { const ip = String((m.req && (m.req.ip || (m.req.socket && m.req.socket.remoteAddress))) || '').replace(/^::ffff:/, '');\n  return /^(192\\.168\\.|10\\.|172\\.(1[6-9]|2\\d|3[01])\\.|127\\.|100\\.(6[4-9]|[7-9]\\d|1[01]\\d|12[0-7])\\.|::1$|fe80:|f[cd][0-9a-f]{2}:)/i.test(ip); };\nconst JB = { 'content-type': 'application/json', 'cache-control': 'no-store' };\nmsg.headers = JB;\nif (!evAgi(msg)) { msg.statusCode = 403; msg.payload = { ok: false, hata: 'yalnız ev ağından' }; return msg; }\nconst d = oku(DIR + '/durum.json', {});\nmsg.payload = { ok: true, sonBasari: d.sonBasari || null, sonDeneme: d.sonDeneme || null, sonHata: d.sonHata || null, ad: d.ad || null, kb: d.kb, dugum: d.dugum,\n  yasSaat: d.sonBasari ? Math.round((Date.now() - d.sonBasari) / 360000) / 10 : null, uyari: !!(d.uyari && d.uyari.aktif), kurulum: d.kurulum || null };\nreturn msg;",
+   "outputs": 1,
+   "libs": [
+    {
+     "var": "fs",
+     "module": "fs"
+    }
+   ],
+   "x": 420,
+   "y": 120,
+   "wires": [
+    [
+     "ykout"
+    ]
+   ]
+  },
+  {
+   "id": "yktin",
+   "z": "yedekkontrol0tab1",
+   "type": "inject",
+   "name": "30 dk",
+   "props": [],
+   "repeat": "1800",
+   "crontab": "",
+   "once": true,
+   "onceDelay": "120",
+   "topic": "",
+   "x": 150,
+   "y": 200,
+   "wires": [
+    [
+     "yktfn"
+    ]
+   ]
+  },
+  {
+   "id": "yktfn",
+   "z": "yedekkontrol0tab1",
+   "type": "function",
+   "name": "yedek bayat mı",
+   "func": "// Yedek kontrolü — SAF mantık (Node-RED işlevine ve test.mjs'e aynı metin gömülür).\n// PC'deki günlük yedek (oto-kopya\\yedek.ps1) her çalışışında iHost'a \"tamam / hata\" bildirir. Bu mantık o bildirimlerin\n// bayatlayıp bayatlamadığına bakar: son BAŞARILI yedek 48 saatten eskiyse (ya da hiç bildirim gelmediyse) Sahne Günlüğü'ne uyarı yazar,\n// bir kez de (08:00–23:00 arası) Nest hoparlörden söyler; yedek düzelince \"tekrar alınıyor\" kaydı düşer.\nvar YK = {\n  BAYAT_SA: 48,        // son başarılı yedek bu kadar saatten eskiyse uyarı\n  HIC_SA: 72,          // kurulumdan beri hiç bildirim gelmediyse uyarı (PC'de yedek.ps1 güncel olmayabilir)\n  DUZELDI_SA: 36,      // uyarı bu kadar saatin altına inince \"düzeldi\"\n  ANONS_BAS: 8, ANONS_SON: 23,\n  _t: function (s, n) { return String(s == null ? '' : s).replace(/[\\u0000-\\u001f\\u007f]+/g, ' ').replace(/\\s+/g, ' ').trim().slice(0, n); },\n  saat: function (ms) { return new Date(ms + 3 * 3600000).getUTCHours(); },     // Türkiye kalıcı UTC+3\n  // PC'den gelen bildirimi işle: g = {ok:bool, ad?, kb?, dugum?, hata?}\n  kayit: function (durum, g, simdi) {\n    if (!g || typeof g !== 'object' || typeof g.ok !== 'boolean') return { ok: false, hata: 'ok (true/false) gerekli' };\n    var d = JSON.parse(JSON.stringify(durum || {}));\n    d.sonDeneme = simdi;\n    if (g.ok) {\n      d.sonBasari = simdi; d.sonHata = null;\n      d.ad = YK._t(g.ad, 60) || null;\n      d.kb = typeof g.kb === 'number' && isFinite(g.kb) ? Math.round(g.kb) : null;\n      d.dugum = typeof g.dugum === 'number' && isFinite(g.dugum) ? Math.round(g.dugum) : null;\n    } else d.sonHata = { zaman: simdi, mesaj: YK._t(g.hata, 120) || 'bilinmeyen hata' };\n    return { ok: true, durum: d };\n  },\n  // g = {simdi, durum} → {durum, olay: {ad, duzeldi}|null, anons: metin|null}\n  karar: function (g) {\n    var simdi = g.simdi, d = JSON.parse(JSON.stringify(g.durum || {}));\n    if (!d.kurulum) d.kurulum = simdi;\n    var u = d.uyari || { aktif: false, gun: 0, anonsBekliyor: false };\n    var yas = d.sonBasari ? (simdi - d.sonBasari) / 3600000 : null, gun = yas != null ? Math.floor(yas / 24) : 0;\n    var bayat = yas != null ? yas >= YK.BAYAT_SA : (simdi - d.kurulum) / 3600000 >= YK.HIC_SA;\n    var olay = null, anons = null;\n    var ad = yas != null ? 'YEDEK ' + gun + ' GÜNDÜR ALINAMADI' : 'YEDEK BİLDİRİMİ HİÇ GELMEDİ';\n    if (bayat) {\n      if (!u.aktif) { u.aktif = true; u.gun = gun; u.anonsBekliyor = true; olay = { ad: ad, duzeldi: false }; }\n      else if (yas != null && gun > u.gun) { u.gun = gun; olay = { ad: ad, duzeldi: false }; }       // her gün bir satır daha\n    } else if (u.aktif && yas != null && yas < YK.DUZELDI_SA) {\n      u.aktif = false; u.anonsBekliyor = false; olay = { ad: 'YEDEK tekrar alınıyor', duzeldi: true };\n    }\n    var sa = YK.saat(simdi);\n    if (u.aktif && u.anonsBekliyor && sa >= YK.ANONS_BAS && sa < YK.ANONS_SON) {\n      u.anonsBekliyor = false;\n      anons = yas != null ? 'Dikkat. Günlük yedek ' + gun + ' gündür alınamadı.' : 'Dikkat. Günlük yedek bildirimi hiç gelmedi. Bilgisayardaki yedek betiği güncel olmayabilir.';\n    }\n    d.uyari = u;\n    return { durum: d, olay: olay, anons: anons };\n  },\n};\nif (typeof module !== 'undefined') module.exports = YK;\n\nconst DIR = '/data/yedekkontrol', UYARI = '/data/tema/uyari.json';\nconst oku = (f, y) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { return y; } };\nconst yaz = (f, o) => { fs.mkdirSync(f.replace(/\\/[^\\/]+$/, ''), { recursive: true }); fs.writeFileSync(f, JSON.stringify(o)); };\nconst evAgi = (m) => { const ip = String((m.req && (m.req.ip || (m.req.socket && m.req.socket.remoteAddress))) || '').replace(/^::ffff:/, '');\n  return /^(192\\.168\\.|10\\.|172\\.(1[6-9]|2\\d|3[01])\\.|127\\.|100\\.(6[4-9]|[7-9]\\d|1[01]\\d|12[0-7])\\.|::1$|fe80:|f[cd][0-9a-f]{2}:)/i.test(ip); };\nconst JB = { 'content-type': 'application/json', 'cache-control': 'no-store' };\nconst simdi = Date.now();\nconst k = YK.karar({ simdi, durum: oku(DIR + '/durum.json', {}) });\nyaz(DIR + '/durum.json', k.durum);\nif (k.olay) {\n  const g = oku(UYARI, { olaylar: [] });\n  g.olaylar = [{ zaman: simdi, ad: k.olay.ad, duzeldi: k.olay.duzeldi }].concat(g.olaylar || []).slice(0, 30);\n  yaz(UYARI, g);\n}\nif (k.anons) {\n  const s = JSON.stringify({ metin: k.anons.slice(0, 180), hedef: 'hepsi' });\n  await new Promise((ok) => { const q = http.request({ hostname: '127.0.0.1', port: 1880, path: '/anons/api/gonder', method: 'POST', timeout: 20000, headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(s) } }, (r) => { r.resume(); r.on('end', ok); }); q.on('error', ok); q.on('timeout', () => { q.destroy(); ok(); }); q.end(s); });\n}\nconst u = k.durum.uyari;\nnode.status({ fill: u && u.aktif ? 'red' : 'green', shape: 'dot', text: u && u.aktif ? 'UYARI' : (k.durum.sonBasari ? 'son yedek ' + Math.round((simdi - k.durum.sonBasari) / 360000) / 10 + ' sa önce' : 'bildirim bekleniyor') });\nreturn null;",
+   "outputs": 1,
+   "libs": [
+    {
+     "var": "fs",
+     "module": "fs"
+    },
+    {
+     "var": "http",
+     "module": "http"
+    }
+   ],
+   "x": 420,
+   "y": 200,
+   "wires": [
+    []
+   ]
+  }
+ ],
+ "configs": []
+}

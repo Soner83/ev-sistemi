@@ -17,6 +17,8 @@ yedek-*/
 **/yedek/
 **/*yedek*/
 *.yedek*
+# kaynak klasörü (yedek DEĞİL): Yedek Kontrol sekmesi
+!/yedek-kontrol/
 *-onceki-*.apk
 
 # ===== DERLEME CIKTILARI =====
