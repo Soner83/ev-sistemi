@@ -41,7 +41,7 @@
    "fieldType": "msg",
    "format": "text",
    "syntax": "plain",
-   "template": "<!doctype html>\n<html lang=\"tr\"><head><meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1,viewport-fit=cover\">\n<meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n<meta name=\"apple-mobile-web-app-title\" content=\"Misafir Wi-Fi\">\n<title>Misafir Wi-Fi</title>\n<style>\n*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}\nhtml,body{margin:0;height:100%}\nbody{font-family:\"Segoe UI\",Roboto,system-ui,sans-serif;color:#fff;background:linear-gradient(160deg,#193e59,#4f81a2);display:flex;align-items:center;justify-content:center;padding:12px;gap:14px;text-shadow:0 1px 2px rgba(40,10,60,.35)}\n.qr{flex:0 0 auto;background:#fff;border-radius:14px;padding:8px;display:flex;align-items:center;justify-content:center;width:min(62vmin,300px);aspect-ratio:1}\n.qr svg{width:100%;height:100%;display:block}\n.yan{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:6px}\n.bas{font-size:12px;letter-spacing:.1em;opacity:.85;display:flex;align-items:center;gap:6px}\n.bas svg{width:18px;height:18px;fill:#3fb0ff}\n.ad{font-size:clamp(16px,4.6vmin,30px);font-weight:700;overflow-wrap:anywhere;line-height:1.15}\n.not{font-size:clamp(11px,2.6vmin,14px);opacity:.9}\n.sif{font-size:clamp(14px,3.6vmin,22px);font-weight:600;letter-spacing:.06em;overflow-wrap:anywhere;min-height:1.3em}\nbutton{border:0;border-radius:12px;padding:8px 12px;color:#fff;background:rgba(255,255,255,.22);font:inherit;font-size:clamp(12px,2.8vmin,15px);cursor:pointer;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28);align-self:flex-start}\nbutton:active{transform:scale(.96)}\n.bos{text-align:center;width:100%}\n.bos a{color:#fff}\n/* dar/kare Cast kartı: QR üstte, yazılar altta */\nbody.dik{flex-direction:column;gap:6px}\nbody.dik .qr{width:min(78vmin,300px)}\nbody.dik .yan{flex:0 0 auto;align-items:center;text-align:center}\nbody.dik button{align-self:center}\n/* küçük kart (2×2 ≈146 px): yalnız QR + ad */\nbody.mini .bas,body.mini .not,body.mini button,body.mini .sif{display:none}\nbody.mini .qr{width:min(70vmin,110px);padding:5px}\nbody.mini .ad{font-size:11px}\n/* Cast kartı zemini */\nbody.kart{background:rgba(255,255,255,.3);border-radius:14px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)}\n[hidden]{display:none!important}\n</style></head><body>\n<div class=\"bos\" id=\"bos\" hidden>Misafir Wi-Fi henüz ayarlanmadı.<br><a href=\"/misafir/ayar\">Ayarla</a></div>\n<div class=\"qr\" id=\"qr\" hidden></div>\n<div class=\"yan\" id=\"yan\" hidden>\n <div class=\"bas\"><svg viewBox=\"0 0 24 24\"><path d=\"M12 18.5a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6zM2 8.8l1.8 1.9a11.8 11.8 0 0 1 16.4 0L22 8.8a14.4 14.4 0 0 0-20 0zm3.7 3.9 1.8 1.9a6.5 6.5 0 0 1 9 0l1.8-1.9a9.1 9.1 0 0 0-12.6 0z\"/></svg>MİSAFİR WI-FI</div>\n <div class=\"ad\" id=\"ad\"></div>\n <div class=\"not\">Telefon kamerasıyla okutun, otomatik bağlanır.</div>\n <div class=\"sif\" id=\"sif\"></div>\n <button id=\"goster\" hidden>Şifreyi göster</button>\n</div>\n<script src=\"/misafir/qr.js\"></script>\n<script>\nconst $ = (i) => document.getElementById(i);\nconst q = new URLSearchParams(location.search);\nif (q.get('kart') === '1' || window.self !== window.top) document.body.classList.add('kart');\nfunction boyut() {\n  const w = innerWidth, h = innerHeight;\n  document.body.classList.toggle('dik', w < h * 1.25);\n  document.body.classList.toggle('mini', Math.min(w, h) < 200);\n}\naddEventListener('resize', boyut); boyut();\n// WIFI:T:WPA;S:ad;P:sifre;; — \\ ; , : \" karakterleri kaçırılır\nconst kac = (s) => String(s).replace(/([\\;,:\"])/g, '\\\\$1');\nfunction wifiYazi(w) {\n  const t = w.guvenlik === 'nopass' ? 'nopass' : w.guvenlik;\n  return 'WIFI:T:' + t + ';S:' + kac(w.ssid) + ';' + (t === 'nopass' ? '' : 'P:' + kac(w.sifre) + ';') + (w.gizli ? 'H:true;' : '') + ';';\n}\nlet son = '', gizleT = 0;\nfunction cizSifre(w, goster) { $('sif').textContent = goster ? w.sifre : ''; $('goster').textContent = goster ? 'Gizle' : 'Şifreyi göster'; }\nasync function yukle() {\n  let w; try { w = await (await fetch('/misafir/api/wifi', { cache: 'no-store' })).json(); } catch (e) { return; }\n  if (!w || !w.ssid) { $('bos').hidden = false; $('qr').hidden = true; $('yan').hidden = true; return; }\n  $('bos').hidden = true; $('qr').hidden = false; $('yan').hidden = false;\n  const imza = JSON.stringify(w);\n  if (imza === son) return; son = imza;\n  qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];\n  const qr = qrcode(0, 'M'); qr.addData(wifiYazi(w), 'Byte'); qr.make();\n  $('qr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true });\n  $('ad').textContent = w.ssid;\n  const var_ = w.guvenlik !== 'nopass' && !!w.sifre;\n  $('goster').hidden = !var_;\n  $('goster').onclick = () => {\n    const aciyor = !$('sif').textContent;\n    cizSifre(w, aciyor); clearTimeout(gizleT);\n    if (aciyor) gizleT = setTimeout(() => cizSifre(w, false), 30000);\n  };\n  cizSifre(w, false);\n}\nyukle(); setInterval(yukle, 60000);\n</script></body></html>\n",
+   "template": "<!doctype html>\n<html lang=\"tr\"><head><meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1,viewport-fit=cover\">\n<meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n<meta name=\"apple-mobile-web-app-title\" content=\"Misafir Wi-Fi\">\n<title>Misafir Wi-Fi</title>\n<style>\n*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}\nhtml,body{margin:0;height:100%}\nbody{font-family:\"Segoe UI\",Roboto,system-ui,sans-serif;color:#fff;background:linear-gradient(160deg,#193e59,#4f81a2);display:flex;align-items:center;justify-content:center;padding:12px;gap:14px;text-shadow:0 1px 2px rgba(40,10,60,.35)}\n.qr{flex:0 0 auto;background:#fff;border-radius:14px;padding:8px;display:flex;align-items:center;justify-content:center;width:min(62vmin,300px);aspect-ratio:1}\n.qr svg{width:100%;height:100%;display:block}\n.yan{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:6px}\n.bas{font-size:12px;letter-spacing:.1em;opacity:.85;display:flex;align-items:center;gap:6px}\n.bas svg{width:18px;height:18px;fill:#3fb0ff}\n.ad{font-size:clamp(16px,4.6vmin,30px);font-weight:700;overflow-wrap:anywhere;line-height:1.15}\n.not{font-size:clamp(11px,2.6vmin,14px);opacity:.9}\n.sif{font-size:clamp(14px,3.6vmin,22px);font-weight:600;letter-spacing:.06em;overflow-wrap:anywhere;min-height:1.3em}\nbutton{border:0;border-radius:12px;padding:8px 12px;color:#fff;background:rgba(255,255,255,.22);font:inherit;font-size:clamp(12px,2.8vmin,15px);cursor:pointer;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28);align-self:flex-start}\nbutton:active{transform:scale(.96)}\n.bos{text-align:center;width:100%}\n.bos a{color:#fff}\n/* dar/kare Cast kartı: QR üstte, yazılar altta */\nbody.dik{flex-direction:column;gap:6px}\nbody.dik .qr{width:min(70vmin,300px)}\nbody.dik .yan{flex:0 0 auto;align-items:center;text-align:center}\nbody.dik button{align-self:center}\n.dugme{display:flex;gap:8px;flex-wrap:wrap}\nbody.dik .dugme{justify-content:center}\nbutton.uyari{background:#e0a02a}\nbody.alcak #yn{display:none}\n/* alçak kart (4×4 ≈ 292×296): üst yazı ve açıklama gizlenir, QR küçülür, hiçbir şey taşmaz */\nbody.alcak{overflow:hidden}\nbody.alcak .bas{display:none}\nbody.alcak.dik .qr{width:min(54vmin,300px)}\nbody.alcak.pw .ad,body.alcak.pw #ag{display:none}\n.sif:empty{display:none}\n/* küçük kart (2×2 ≈146 px): yalnız QR + ad */\nbody.mini .bas,body.mini button,body.mini #yn,body.mini .dugme,body.mini .sif{display:none}\nbody.mini .qr{width:min(70vmin,110px);padding:5px}\nbody.mini .ad{font-size:11px}\n/* Cast kartı zemini */\nbody.kart{background:rgba(255,255,255,.3);border-radius:14px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)}\n[hidden]{display:none!important}\n</style></head><body>\n<div class=\"bos\" id=\"bos\" hidden>Misafir Wi-Fi henüz ayarlanmadı.<br><a href=\"/misafir/ayar\">Ayarla</a></div>\n<div class=\"qr\" id=\"qr\" hidden></div>\n<div class=\"yan\" id=\"yan\" hidden>\n <div class=\"bas\"><svg viewBox=\"0 0 24 24\"><path d=\"M12 18.5a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6zM2 8.8l1.8 1.9a11.8 11.8 0 0 1 16.4 0L22 8.8a14.4 14.4 0 0 0-20 0zm3.7 3.9 1.8 1.9a6.5 6.5 0 0 1 9 0l1.8-1.9a9.1 9.1 0 0 0-12.6 0z\"/></svg></div>\n <div class=\"ad\">Misafir Wifi</div>\n <div class=\"not\" id=\"ag\"></div>\n <div class=\"not\">Kamerayla okutun, otomatik bağlanır.</div>\n <div class=\"sif\" id=\"sif\"></div>\n <div class=\"not\" id=\"yn\"></div>\n <div class=\"dugme\"><button id=\"goster\" hidden>Şifreyi göster</button><button id=\"yenile\" hidden>Şifreyi yenile</button></div>\n</div>\n<script src=\"/misafir/qr.js\"></script>\n<script>\nconst $ = (i) => document.getElementById(i);\nconst q = new URLSearchParams(location.search);\nif (q.get('kart') === '1' || window.self !== window.top) document.body.classList.add('kart');\nfunction boyut() {\n  const w = innerWidth, h = innerHeight;\n  document.body.classList.toggle('dik', w < h * 1.25);\n  document.body.classList.toggle('mini', Math.min(w, h) < 200);\n  document.body.classList.toggle('alcak', h < 340);\n}\naddEventListener('resize', boyut); boyut();\n// WIFI:T:WPA;S:ad;P:sifre;; — \\ ; , : \" karakterleri kaçırılır\nconst kac = (s) => String(s).replace(/([\\;,:\"])/g, '\\\\$1');\nfunction wifiYazi(w) {\n  const t = w.guvenlik === 'nopass' ? 'nopass' : w.guvenlik;\n  return 'WIFI:T:' + t + ';S:' + kac(w.ssid) + ';' + (t === 'nopass' ? '' : 'P:' + kac(w.sifre) + ';') + (w.gizli ? 'H:true;' : '') + ';';\n}\nlet son = '', gizleT = 0;\nfunction cizSifre(w, goster) { document.body.classList.toggle('pw', goster); $('sif').textContent = goster ? w.sifre : ''; $('goster').textContent = goster ? 'Gizle' : 'Şifreyi göster'; }\nasync function yukle() {\n  let w; try { w = await (await fetch('/misafir/api/wifi', { cache: 'no-store' })).json(); } catch (e) { return; }\n  if (!w || !w.ssid) { $('bos').hidden = false; $('qr').hidden = true; $('yan').hidden = true; return; }\n  $('bos').hidden = true; $('qr').hidden = false; $('yan').hidden = false;\n  const imza = JSON.stringify(w);\n  if (imza === son) return; son = imza;\n  qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];\n  const qr = qrcode(0, 'M'); qr.addData(wifiYazi(w), 'Byte'); qr.make();\n  $('qr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true });\n  $('ag').textContent = 'Ağ: ' + w.ssid;\n  const var_ = w.guvenlik !== 'nopass' && !!w.sifre;\n  $('goster').hidden = !var_; $('yenile').hidden = !var_;\n  $('goster').onclick = () => {\n    const aciyor = !$('sif').textContent;\n    cizSifre(w, aciyor); clearTimeout(gizleT);\n    if (aciyor) gizleT = setTimeout(() => cizSifre(w, false), 30000);\n  };\n  cizSifre(w, false);\n}\n// Şifre yenileme: iki dokunuşla onay (Cast iframe'inde confirm() çalışmaz)\nlet onayT = 0, mesgul = false;\nasync function durumYaz() {\n  try { const d = await (await fetch('/misafir/api/durum', { cache: 'no-store' })).json();\n    const y = d.yenileme, z = (t) => new Date(t).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });\n    if (!d.hazir) $('yn').textContent = 'Otomatik yenileme henüz kurulmadı.';\n    else if (d.son && !d.son.ok) $('yn').textContent = '⚠ Son yenileme olmadı (' + (d.son.hata || '?') + '), şifre değişmedi.';\n    else $('yn').textContent = y ? 'Son yenileme: ' + z(y.zaman) + (y.kaynak === 'otomatik' ? ' (otomatik)' : '') + ' · her gece 04:10' : 'Her gece 04:10\\'da yenilenir.';\n  } catch (e) {}\n}\n$('yenile').onclick = async () => {\n  if (mesgul) return; const b = $('yenile');\n  if (!onayT) { b.textContent = 'Emin misin? Bağlı misafirler kopar'; b.classList.add('uyari'); onayT = setTimeout(() => { onayT = 0; b.textContent = 'Şifreyi yenile'; b.classList.remove('uyari'); }, 5000); return; }\n  clearTimeout(onayT); onayT = 0; b.classList.remove('uyari'); mesgul = true; b.textContent = 'Yenileniyor…';\n  try { const j = await (await fetch('/misafir/api/yenile', { method: 'POST' })).json();\n    b.textContent = j.ok ? '✓ Yenilendi' : '⚠ ' + (j.hata || 'olmadı'); son = ''; await yukle(); await durumYaz(); }\n  catch (e) { b.textContent = '⚠ Bağlantı yok'; }\n  setTimeout(() => { mesgul = false; b.textContent = 'Şifreyi yenile'; }, 4000);\n};\nyukle(); durumYaz(); setInterval(yukle, 60000); setInterval(durumYaz, 120000);\n</script></body></html>\n",
    "output": "str",
    "x": 350,
    "y": 60,
@@ -297,6 +297,170 @@
    ],
    "x": 420,
    "y": 330,
+   "wires": [
+    [
+     "mwout"
+    ]
+   ]
+  },
+  {
+   "id": "mwyin",
+   "z": "misafirwifi0tab01",
+   "type": "http in",
+   "name": "POST /misafir/api/yenile",
+   "url": "/misafir/api/yenile",
+   "method": "post",
+   "upload": false,
+   "swaggerDoc": "",
+   "x": 170,
+   "y": 380,
+   "wires": [
+    [
+     "mwyon"
+    ]
+   ]
+  },
+  {
+   "id": "mwyon",
+   "z": "misafirwifi0tab01",
+   "type": "function",
+   "name": "ön kontrol (ev ağı)",
+   "func": "\nconst ip = String((msg.req && (msg.req.ip || (msg.req.socket && msg.req.socket.remoteAddress))) || '').replace(/^::ffff:/, '');\nconst ev = /^(192\\.168\\.|10\\.|172\\.(1[6-9]|2\\d|3[01])\\.|127\\.|100\\.(6[4-9]|[7-9]\\d|1[01]\\d|12[0-7])\\.|::1$|fe80:|f[cd][0-9a-f]{2}:)/i.test(ip);\nif (!ev) { msg.headers = { 'content-type': 'application/json' }; msg.statusCode = 403; msg.payload = { ok: false, hata: 'yalnız ev ağından' }; return [null, msg]; }\nmsg.kaynak = 'elle';\nreturn [msg, null];",
+   "outputs": 2,
+   "x": 400,
+   "y": 380,
+   "wires": [
+    [
+     "mwyfn"
+    ],
+    [
+     "mwout"
+    ]
+   ]
+  },
+  {
+   "id": "mwyti",
+   "z": "misafirwifi0tab01",
+   "type": "inject",
+   "name": "dakikada bir (gece 04:10 penceresi)",
+   "props": [
+    {
+     "p": "kaynak",
+     "v": "otomatik",
+     "vt": "str"
+    }
+   ],
+   "repeat": "60",
+   "crontab": "",
+   "once": false,
+   "topic": "",
+   "x": 190,
+   "y": 430,
+   "wires": [
+    [
+     "mwyfn"
+    ]
+   ]
+  },
+  {
+   "id": "mwyfn",
+   "z": "misafirwifi0tab01",
+   "type": "function",
+   "name": "şifre yenile",
+   "func": "\nconst PROFIL = '';\nfunction istek(o, govde) {\n  return new Promise((ok, red) => {\n    const r = http.request(o, (res) => { let b = ''; res.setEncoding('utf8'); res.on('data', (c) => b += c); res.on('end', () => ok({ status: res.statusCode, headers: res.headers, body: b })); });\n    r.setTimeout(15000, () => r.destroy(new Error('zaman aşımı')));\n    r.on('error', red); if (govde != null) r.write(govde); r.end();\n  });\n}\n// ---- TP-Link EX520v (cgi_gdpr: RSA-512 dolgusuz imza + AES-128-CBC) ----\nfunction modPow(b, e, m) { let r = 1n; b %= m; while (e > 0n) { if (e & 1n) r = r * b % m; b = b * b % m; e >>= 1n; } return r; }\nfunction rakam(n) { const b = crypto.randomBytes(n); let s = ''; for (const x of b) s += String(x % 10); return s; }\nclass Modem {\n  constructor() { this.cerez = ''; this.token = '0'; }\n  async http(yol, govde, tokenli) {\n    const h = { Referer: 'http://192.168.1.1/' };\n    if (this.cerez) h.Cookie = this.cerez;\n    if (tokenli) h.TokenID = this.token;\n    if (govde != null) { h['Content-Type'] = 'text/plain'; h['Content-Length'] = Buffer.byteLength(govde); }\n    const r = await istek({ hostname: '192.168.1.1', port: 80, path: yol, method: govde == null ? 'GET' : 'POST', headers: h }, govde);\n    const sc = r.headers['set-cookie']; if (sc) this.cerez = sc.map((c) => c.split(';')[0]).join('; ');\n    return r.body;\n  }\n  rsa(s) {\n    const b = Buffer.from(s, 'utf8'); let out = '';\n    for (let p = 0; p < b.length; p += 64) {\n      const blok = Buffer.alloc(64); b.copy(blok, 0, p, Math.min(p + 64, b.length));\n      out += modPow(BigInt('0x' + blok.toString('hex')), this.e, this.n).toString(16).padStart(128, '0');\n    }\n    return out;\n  }\n  aes(sifrele, veri) {\n    const c = (sifrele ? crypto.createCipheriv : crypto.createDecipheriv)('aes-128-cbc', Buffer.from(this.key, 'utf8'), Buffer.from(this.iv, 'utf8'));\n    return Buffer.concat([c.update(veri), c.final()]);\n  }\n  async gonder(json, giris) {\n    const veri = this.aes(true, Buffer.from(json, 'utf8')).toString('base64');\n    const imza = (giris ? 'key=' + this.key + '&iv=' + this.iv + '&' : '') + 'h=' + this.hash + '&s=' + (this.seq + veri.length);\n    const c = (await this.http('/cgi_gdpr?9', 'sign=' + this.rsa(imza) + '\\r\\ndata=' + veri + '\\r\\n', !giris)).trim();\n    if (!c) return '';\n    try { return this.aes(false, Buffer.from(c, 'base64')).toString('utf8'); } catch (e) { return c; }\n  }\n  async giris(k) {\n    const p = await this.http('/cgi/getGDPRParm', '', false);\n    this.n = BigInt('0x' + /nn=\"([0-9a-fA-F]+)\"/.exec(p)[1]);\n    this.e = BigInt('0x' + /ee=\"([0-9a-fA-F]+)\"/.exec(p)[1]);\n    this.seq = Number(/seq=\"(\\d+)\"/.exec(p)[1]);\n    this.key = rakam(16); this.iv = rakam(16);\n    this.hash = crypto.createHash('md5').update(k.kullanici + k.sifre, 'utf8').digest('hex');\n    const b64 = (s) => Buffer.from(s, 'utf8').toString('base64');\n    const c = await this.gonder(JSON.stringify({ data: { UserName: b64(k.kullanici), Passwd: b64(k.sifre), Action: '1', stack: '0,0,0,0,0,0', pstack: '0,0,0,0,0,0' }, operation: 'cgi', oid: '/cgi/login' }) + '\\r\\n', true);\n    if (/71233/.test(c)) { const e = new Error('Modem: kullanıcı adı veya şifre yanlış'); e.yanlis = true; throw e; }\n    if (!/\\$\\.ret\\s*=\\s*0\\s*;/.test(c) && !/\"success\"\\s*:\\s*true/.test(c)) throw new Error('Modem girişi olmadı: ' + c.slice(0, 80));\n    const ana = await this.http('/', null, false);\n    const m = /token\\s*=\\s*\"([^\"]+)\"/.exec(ana); if (!m) throw new Error('Modem anahtarı bulunamadı');\n    this.token = m[1];\n  }\n  async cikis() { try { await this.gonder(JSON.stringify({ data: { stack: '0,0,0,0,0,0', pstack: '0,0,0,0,0,0' }, operation: 'cgi', oid: '/cgi/logout' }) + '\\r\\n', false); } catch (e) {} }\n  async islem(operation, oid, data) {\n    const c = await this.gonder(JSON.stringify({ data: Object.assign({ stack: '0,0,0,0,0,0', pstack: '0,0,0,0,0,0' }, data || {}), operation, oid }) + '\\r\\n', false);\n    let j; try { j = JSON.parse(c); } catch (e) { throw new Error('Modem yanıtı okunamadı: ' + c.slice(0, 80)); }\n    if (!j.success && j.errorcode !== 0) throw new Error('Modem hata ' + j.errorcode);\n    return j.data;\n  }\n  async profil() {\n    const l = await this.islem('gl', 'DEV2_PC_PROFILE');\n    const p = (Array.isArray(l) ? l : []).find((x) => x.name === PROFIL);\n    if (!p) throw new Error('Modemde \"' + PROFIL + '\" profili yok');\n    return p;\n  }\n}\n\n// Misafir ağ şifresini yenileme — SAF mantık (modem ve dosya erişimi dışarıdan verilir; test.mjs sahte modemle sınar).\n// Güvenlik kuralları:\n//  • Modem yazılmadan kartın şifresi ASLA değişmez (kart ile modem hep aynı kalır). Yazma hata verirse eski şifre geçerli kalır.\n//  • Yalnız kayıtlı MİSAFİR ağının satırına yazılır (modem.json: oid + ağ adı alanı + şifre alanı). Ayar yoksa hiçbir şey yazılmaz.\n//  • Modem verirse yazdıktan sonra geri okunur; uyuşmazsa eski şifre modeme geri yazılır.\n//  • Yazmadan önce o satırın eski hali yedeklenir.\nvar KY = {\n  ALFABE: 'abcdefghjkmnpqrstuvwxyz23456789',   // i, l, o, 0, 1 yok: yazarken karışmasın\n  sifreUret: function (rastgeleBayt, uzunluk) {\n    uzunluk = uzunluk || 10; var A = KY.ALFABE, sinir = 256 - (256 % A.length), out = '';\n    while (out.length < uzunluk) { var b = rastgeleBayt(32); for (var i = 0; i < b.length && out.length < uzunluk; i++) if (b[i] < sinir) out += A[b[i] % A.length]; }\n    return out;\n  },\n  // d = { modemIle(fn), oku(ad, varsayilan), yaz(ad, nesne), rastgeleBayt(n), simdi, kaynak ('otomatik'|'elle'), bekle(ms) }\n  yenile: async function (d) {\n    var wifi = d.oku('wifi.json', null), cfg = d.oku('modem.json', null);\n    if (!wifi || !wifi.ssid || wifi.guvenlik === 'nopass') return { ok: false, hata: 'önce misafir ağı ayarlanmalı (şifreli ağ)' };\n    if (!cfg || !cfg.oid || !cfg.adAlani || !cfg.sifreAlani) return { ok: false, hata: 'modem alanları henüz belirlenmedi (bir kez ayarlanır)' };\n    var yeni = KY.sifreUret(d.rastgeleBayt, 10), son = null;\n    for (var deneme = 1; deneme <= 3; deneme++) {\n      try {\n        await d.modemIle(async function (m) {\n          var satirlar = await m.islem('gl', cfg.oid);\n          var satir = (Array.isArray(satirlar) ? satirlar : []).filter(function (x) { return x && x[cfg.adAlani] === wifi.ssid; });\n          if (satir.length !== 1) { var e = new Error(satir.length ? 'modemde aynı adlı birden fazla ağ var' : 'modemde \"' + wifi.ssid + '\" adlı ağ bulunamadı'); e.kesin = true; throw e; }\n          var s = satir[0];\n          d.yaz('yedek-modem-' + d.simdi + '.json', { zaman: d.simdi, oid: cfg.oid, satir: s });          // eski satır (eski şifre dahil) yalnız iHost'ta\n          await m.islem('so', cfg.oid, (function () { var o = { stack: s.stack }; o[cfg.sifreAlani] = yeni; return o; })());\n          var geri = (await m.islem('gl', cfg.oid) || []).filter(function (x) { return x && x[cfg.adAlani] === wifi.ssid; })[0];\n          if (geri && typeof geri[cfg.sifreAlani] === 'string' && geri[cfg.sifreAlani] !== yeni) {         // modem şifreyi vermiyorsa bu kontrol atlanır\n            try { var o2 = { stack: s.stack }; o2[cfg.sifreAlani] = wifi.sifre; await m.islem('so', cfg.oid, o2); } catch (x) {}\n            var e2 = new Error('modem yeni şifreyi kabul etmedi, eskisine dönüldü'); e2.kesin = true; throw e2;\n          }\n        });\n        son = null; break;\n      } catch (e) { son = e; if (e.kesin || e.yanlis || deneme === 3) break; await d.bekle(20000); }\n    }\n    if (son) return { ok: false, hata: son.message };\n    wifi.sifre = yeni; wifi.yenileme = { zaman: d.simdi, kaynak: d.kaynak || 'elle' }; d.yaz('wifi.json', wifi);\n    return { ok: true };\n  },\n};\nif (typeof module !== 'undefined') module.exports = KY;\n\nconst DIR = '/data/misafir';\nconst oku = (a, v) => { try { return JSON.parse(fs.readFileSync(DIR + '/' + a, 'utf8')); } catch (e) { return v; } };\nconst yaz = (a, o) => { fs.mkdirSync(DIR, { recursive: true }); fs.writeFileSync(DIR + '/' + a, JSON.stringify(o), { mode: 0o600 });\n  if (a.startsWith('yedek-modem-')) { const f = fs.readdirSync(DIR).filter(x => x.startsWith('yedek-modem-')).sort(); f.slice(0, -5).forEach(x => { try { fs.unlinkSync(DIR + '/' + x); } catch (e) {} }); } };\nconst bitir = (m, o) => { if (m.req) { m.headers = { 'content-type': 'application/json', 'cache-control': 'no-store' }; m.statusCode = o.ok ? 200 : 500; m.payload = o; return m; } return null; };\nconst saat = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date());\nconst gun = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul' }).format(new Date());\nconst simdi = Date.now();\nlet kayit = oku('yenileme.json', { gun, hata: 0 });\nif (kayit.gun !== gun) kayit = { gun, hata: 0, otoGun: kayit.otoGun };\nif (msg.kaynak === 'otomatik') {                                   // her gece 04:10–05:00 arası günde bir kez; en çok 3 başarısız deneme\n  if (saat < '04:10' || saat > '05:00' || kayit.otoGun === gun || kayit.hata >= 3) return null;\n  if (!oku('modem.json', null) || !oku('wifi.json', null)) return null;\n  if (kayit.zaman && simdi - kayit.zaman < 10 * 60000) return null;\n}\nif (context.get('kilit') && simdi - context.get('kilit') < 5 * 60000) return bitir(msg, { ok: false, hata: 'başka bir yenileme sürüyor' });\ncontext.set('kilit', simdi);\ntry {\n  const modemIle = async (fn) => {\n    const k = oku('../tablet-internet/kimlik.json', null);\n    if (!k) throw Object.assign(new Error('Modem kullanıcı adı/şifresi girilmedi (/tablet/ayar)'), { kesin: true });\n    const m = new Modem();\n    try { await m.giris(k); return await fn(m); } finally { await m.cikis(); }\n  };\n  const r = await KY.yenile({ modemIle, oku, yaz, rastgeleBayt: (n) => crypto.randomBytes(n), simdi, kaynak: msg.kaynak, bekle: (ms) => new Promise(ok => setTimeout(ok, ms)) });\n  kayit = Object.assign(kayit, { zaman: simdi, kaynak: msg.kaynak, ok: r.ok, hata: r.hata || null });\n  if (r.ok) { kayit.hata = 0; if (msg.kaynak === 'otomatik') kayit.otoGun = gun; } else kayit.hata = (kayit.hata || 0) + 1;\n  yaz('yenileme.json', kayit);\n  node.status({ fill: r.ok ? 'green' : 'red', shape: 'dot', text: (r.ok ? 'yenilendi ' : 'OLMADI ') + (msg.kaynak || '') + (r.hata ? ': ' + r.hata.slice(0, 40) : '') });\n  return bitir(msg, r);\n} catch (e) { return bitir(msg, { ok: false, hata: e.message }); }\nfinally { context.set('kilit', null); }",
+   "outputs": 1,
+   "libs": [
+    {
+     "var": "fs",
+     "module": "fs"
+    },
+    {
+     "var": "http",
+     "module": "http"
+    },
+    {
+     "var": "crypto",
+     "module": "crypto"
+    }
+   ],
+   "x": 640,
+   "y": 400,
+   "wires": [
+    [
+     "mwout"
+    ]
+   ]
+  },
+  {
+   "id": "mwdui",
+   "z": "misafirwifi0tab01",
+   "type": "http in",
+   "name": "GET /misafir/api/durum",
+   "url": "/misafir/api/durum",
+   "method": "get",
+   "upload": false,
+   "swaggerDoc": "",
+   "x": 170,
+   "y": 480,
+   "wires": [
+    [
+     "mwdfn"
+    ]
+   ]
+  },
+  {
+   "id": "mwdfn",
+   "z": "misafirwifi0tab01",
+   "type": "function",
+   "name": "yenileme durumu",
+   "func": "\nmsg.headers = { 'content-type': 'application/json', 'cache-control': 'no-store' };\nconst oku = (f, y) => { try { return JSON.parse(fs.readFileSync('/data/misafir/' + f, 'utf8')); } catch (e) { return y; } };\nconst w = oku('wifi.json', {}), son = oku('yenileme.json', null);\nmsg.payload = { hazir: !!oku('modem.json', null), yenileme: w.yenileme || null, son: son && { zaman: son.zaman, ok: son.ok, hata: son.hata, kaynak: son.kaynak } };\nreturn msg;",
+   "outputs": 1,
+   "libs": [
+    {
+     "var": "fs",
+     "module": "fs"
+    }
+   ],
+   "x": 400,
+   "y": 480,
+   "wires": [
+    [
+     "mwout"
+    ]
+   ]
+  },
+  {
+   "id": "mwmai",
+   "z": "misafirwifi0tab01",
+   "type": "http in",
+   "name": "POST /misafir/api/modem-ayar",
+   "url": "/misafir/api/modem-ayar",
+   "method": "post",
+   "upload": false,
+   "swaggerDoc": "",
+   "x": 190,
+   "y": 530,
+   "wires": [
+    [
+     "mwmafn"
+    ]
+   ]
+  },
+  {
+   "id": "mwmafn",
+   "z": "misafirwifi0tab01",
+   "type": "function",
+   "name": "modem alanlarını kaydet",
+   "func": "\nmsg.headers = { 'content-type': 'application/json', 'cache-control': 'no-store' };\nconst ip = String((msg.req && (msg.req.ip || (msg.req.socket && msg.req.socket.remoteAddress))) || '').replace(/^::ffff:/, '');\nconst ev = /^(192\\.168\\.|10\\.|172\\.(1[6-9]|2\\d|3[01])\\.|127\\.|100\\.(6[4-9]|[7-9]\\d|1[01]\\d|12[0-7])\\.|::1$|fe80:|f[cd][0-9a-f]{2}:)/i.test(ip);\nif (!ev) { msg.statusCode = 403; msg.payload = { ok: false, hata: 'yalnız ev ağından' }; return msg; }\nconst g = msg.payload || {}, ok = (x) => typeof x === 'string' && /^[A-Za-z0-9_]{1,64}$/.test(x);\nif (!ok(g.oid) || !ok(g.adAlani) || !ok(g.sifreAlani)) { msg.statusCode = 400; msg.payload = { ok: false, hata: 'oid, adAlani, sifreAlani gerekli (harf/rakam/_)' }; return msg; }\nfs.mkdirSync('/data/misafir', { recursive: true });\nfs.writeFileSync('/data/misafir/modem.json', JSON.stringify({ oid: g.oid, adAlani: g.adAlani, sifreAlani: g.sifreAlani }), { mode: 0o600 });\nmsg.statusCode = 200; msg.payload = { ok: true };\nreturn msg;",
+   "outputs": 1,
+   "libs": [
+    {
+     "var": "fs",
+     "module": "fs"
+    }
+   ],
+   "x": 420,
+   "y": 530,
    "wires": [
     [
      "mwout"
