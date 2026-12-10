@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Misafir Wi-Fi ayarı</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:"Segoe UI",Roboto,system-ui,sans-serif;background:linear-gradient(160deg,#193e59,#4f81a2);color:#fff;margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px}
+form{width:min(420px,100%);background:rgba(255,255,255,.18);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:12px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)}
+h1{font-size:18px;margin:0}
+label{font-size:13px;opacity:.9;display:flex;flex-direction:column;gap:4px}
+input,select{font:inherit;padding:10px;border-radius:10px;border:0;background:rgba(255,255,255,.92);color:#111}
+.sat{display:flex;gap:8px;align-items:center;font-size:14px}
+.sat input{width:auto}
+button{font:inherit;border:0;border-radius:12px;padding:12px;background:#2fb87a;color:#fff;font-weight:600;cursor:pointer}
+.mesaj{min-height:18px;font-size:13px}
+a{color:#fff;font-size:13px}
+.kucuk{font-size:12px;opacity:.85}
+</style></head><body>
+<form id="f" autocomplete="off">
+ <h1>Misafir Wi-Fi ayarı</h1>
+ <label>Ağ adı (SSID)<input id="ssid" required maxlength="32"></label>
+ <label>Güvenlik<select id="guv"><option value="WPA">WPA / WPA2 / WPA3 (şifreli)</option><option value="nopass">Şifresiz</option></select></label>
+ <label id="sl">Şifre<input id="sifre" type="password" maxlength="63" autocomplete="new-password"></label>
+ <div class="sat"><input id="gizli" type="checkbox"><span>Gizli ağ</span></div>
+ <div class="kucuk" id="kayit"></div>
+ <button>Kaydet</button>
+ <div class="mesaj" id="m"></div>
+ <a href="/misafir">Kartı gör</a>
+</form>
+<script>
+const $ = (i) => document.getElementById(i);
+$('guv').onchange = () => { $('sl').style.display = $('guv').value === 'nopass' ? 'none' : ''; };
+fetch('/misafir/api/ayar', { cache: 'no-store' }).then(r => r.json()).then(a => {
+  if (!a.ssid) return;
+  $('ssid').value = a.ssid; $('guv').value = a.guvenlik; $('gizli').checked = !!a.gizli; $('guv').onchange();
+  $('kayit').textContent = a.sifreVar ? 'Kayıtlı şifre var. Boş bırakırsan değişmez.' : '';
+}).catch(() => {});
+$('f').onsubmit = async (e) => {
+  e.preventDefault(); $('m').textContent = 'Kaydediliyor…';
+  try {
+    const r = await fetch('/misafir/api/ayar', { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ ssid: $('ssid').value, guvenlik: $('guv').value, sifre: $('sifre').value, gizli: $('gizli').checked }) });
+    const j = await r.json();
+    $('m').textContent = j.ok ? '✓ Kaydedildi' : '⚠ ' + (j.hata || 'olmadı'); if (j.ok) $('sifre').value = '';
+  } catch (x) { $('m').textContent = '⚠ Bağlantı yok'; }
+};
+</script></body></html>

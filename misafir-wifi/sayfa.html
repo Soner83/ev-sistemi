@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Misafir Wi-Fi">
+<title>Misafir Wi-Fi</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{font-family:"Segoe UI",Roboto,system-ui,sans-serif;color:#fff;background:linear-gradient(160deg,#193e59,#4f81a2);display:flex;align-items:center;justify-content:center;padding:12px;gap:14px;text-shadow:0 1px 2px rgba(40,10,60,.35)}
+.qr{flex:0 0 auto;background:#fff;border-radius:14px;padding:8px;display:flex;align-items:center;justify-content:center;width:min(62vmin,300px);aspect-ratio:1}
+.qr svg{width:100%;height:100%;display:block}
+.yan{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:6px}
+.bas{font-size:12px;letter-spacing:.1em;opacity:.85;display:flex;align-items:center;gap:6px}
+.bas svg{width:18px;height:18px;fill:#3fb0ff}
+.ad{font-size:clamp(16px,4.6vmin,30px);font-weight:700;overflow-wrap:anywhere;line-height:1.15}
+.not{font-size:clamp(11px,2.6vmin,14px);opacity:.9}
+.sif{font-size:clamp(14px,3.6vmin,22px);font-weight:600;letter-spacing:.06em;overflow-wrap:anywhere;min-height:1.3em}
+button{border:0;border-radius:12px;padding:8px 12px;color:#fff;background:rgba(255,255,255,.22);font:inherit;font-size:clamp(12px,2.8vmin,15px);cursor:pointer;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28);align-self:flex-start}
+button:active{transform:scale(.96)}
+.bos{text-align:center;width:100%}
+.bos a{color:#fff}
+/* dar/kare Cast kartı: QR üstte, yazılar altta */
+body.dik{flex-direction:column;gap:6px}
+body.dik .qr{width:min(70vmin,300px)}
+body.dik .yan{flex:0 0 auto;align-items:center;text-align:center}
+body.dik button{align-self:center}
+/* alçak kart (4×4 ≈ 292×296): üst yazı ve açıklama gizlenir, QR küçülür, hiçbir şey taşmaz */
+body.alcak{overflow:hidden}
+body.alcak .bas,body.alcak .not{display:none}
+body.alcak.dik .qr{width:min(54vmin,300px)}
+body.alcak.pw .ad{display:none}
+.sif:empty{display:none}
+/* küçük kart (2×2 ≈146 px): yalnız QR + ad */
+body.mini .bas,body.mini .not,body.mini button,body.mini .sif{display:none}
+body.mini .qr{width:min(70vmin,110px);padding:5px}
+body.mini .ad{font-size:11px}
+/* Cast kartı zemini */
+body.kart{background:rgba(255,255,255,.3);border-radius:14px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)}
+[hidden]{display:none!important}
+</style></head><body>
+<div class="bos" id="bos" hidden>Misafir Wi-Fi henüz ayarlanmadı.<br><a href="/misafir/ayar">Ayarla</a></div>
+<div class="qr" id="qr" hidden></div>
+<div class="yan" id="yan" hidden>
+ <div class="bas"><svg viewBox="0 0 24 24"><path d="M12 18.5a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6zM2 8.8l1.8 1.9a11.8 11.8 0 0 1 16.4 0L22 8.8a14.4 14.4 0 0 0-20 0zm3.7 3.9 1.8 1.9a6.5 6.5 0 0 1 9 0l1.8-1.9a9.1 9.1 0 0 0-12.6 0z"/></svg>MİSAFİR WI-FI</div>
+ <div class="ad" id="ad"></div>
+ <div class="not">Telefon kamerasıyla okutun, otomatik bağlanır.</div>
+ <div class="sif" id="sif"></div>
+ <button id="goster" hidden>Şifreyi göster</button>
+</div>
+<script src="/misafir/qr.js"></script>
+<script>
+const $ = (i) => document.getElementById(i);
+const q = new URLSearchParams(location.search);
+if (q.get('kart') === '1' || window.self !== window.top) document.body.classList.add('kart');
+function boyut() {
+  const w = innerWidth, h = innerHeight;
+  document.body.classList.toggle('dik', w < h * 1.25);
+  document.body.classList.toggle('mini', Math.min(w, h) < 200);
+  document.body.classList.toggle('alcak', h < 340);
+}
+addEventListener('resize', boyut); boyut();
+// WIFI:T:WPA;S:ad;P:sifre;; — \ ; , : " karakterleri kaçırılır
+const kac = (s) => String(s).replace(/([\;,:"])/g, '\\$1');
+function wifiYazi(w) {
+  const t = w.guvenlik === 'nopass' ? 'nopass' : w.guvenlik;
+  return 'WIFI:T:' + t + ';S:' + kac(w.ssid) + ';' + (t === 'nopass' ? '' : 'P:' + kac(w.sifre) + ';') + (w.gizli ? 'H:true;' : '') + ';';
+}
+let son = '', gizleT = 0;
+function cizSifre(w, goster) { document.body.classList.toggle('pw', goster); $('sif').textContent = goster ? w.sifre : ''; $('goster').textContent = goster ? 'Gizle' : 'Şifreyi göster'; }
+async function yukle() {
+  let w; try { w = await (await fetch('/misafir/api/wifi', { cache: 'no-store' })).json(); } catch (e) { return; }
+  if (!w || !w.ssid) { $('bos').hidden = false; $('qr').hidden = true; $('yan').hidden = true; return; }
+  $('bos').hidden = true; $('qr').hidden = false; $('yan').hidden = false;
+  const imza = JSON.stringify(w);
+  if (imza === son) return; son = imza;
+  qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
+  const qr = qrcode(0, 'M'); qr.addData(wifiYazi(w), 'Byte'); qr.make();
+  $('qr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+  $('ad').textContent = w.ssid;
+  const var_ = w.guvenlik !== 'nopass' && !!w.sifre;
+  $('goster').hidden = !var_;
+  $('goster').onclick = () => {
+    const aciyor = !$('sif').textContent;
+    cizSifre(w, aciyor); clearTimeout(gizleT);
+    if (aciyor) gizleT = setTimeout(() => cizSifre(w, false), 30000);
+  };
+  cizSifre(w, false);
+}
+yukle(); setInterval(yukle, 60000);
+</script></body></html>
