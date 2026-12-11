@@ -84,10 +84,19 @@ function rgb2hsv(r, g, b) { r /= 255; g /= 255; b /= 255; const mx = Math.max(r,
   if (d) { if (mx === r) h = 60 * (((g - b) / d) % 6); else if (mx === g) h = 60 * ((b - r) / d + 2); else h = 60 * ((r - g) / d + 4); } if (h < 0) h += 360;
   return { h: Math.round(h), s: Math.round((mx ? d / mx : 0) * 1000), v: Math.round(mx * 1000) }; }
 const sv = (status, code) => { const x = (status || []).find((s) => s.code === code); return x ? x.value : undefined; };
+const num = (v) => (v != null && !(typeof v === 'string' && !v.trim()) && Number.isFinite(Number(v)) ? Number(v) : null);
+function getHsv(status) {
+  const raw = sv(status, 'colour_data_v2');
+  if (raw && typeof raw === 'object') return raw;
+  try { const p = JSON.parse(raw); if (p && typeof p === 'object') return p; } catch (e) {}
+  return null;
+}
+const tuyaDurum = (S, ids) => tuya(S, 'GET', '/v1.0/m/life/ha/devices/detail', { devIds: Array.isArray(ids) ? ids.join(',') : ids });
+const hueFark = (a, b) => Math.abs((((a - b) % 360) + 540) % 360 - 180);
 // Tuya durumu → iHost durumu
 function toState(d, status) {
   if (d.kind === 'plug') return { power: { powerState: sv(status, 'switch_1') ? 'on' : 'off' } };
-  let hsv = { h: 0, s: 0, v: 1000 }; try { hsv = JSON.parse(sv(status, 'colour_data_v2')); } catch (e) {}
+  const hsv = getHsv(status) || { h: 0, s: 0, v: 1000 };
   const colour = sv(status, 'work_mode') === 'colour';
   const bri = colour ? hsv.v : sv(status, 'bright_value_v2');
   return { power: { powerState: sv(status, 'switch_led') ? 'on' : 'off' },
@@ -123,7 +132,7 @@ try {
   const S = readJson(SESSION_FILE, null);
   if (!S || !S.access_token) { node.status({ fill: 'yellow', shape: 'ring', text: 'Tuya oturumu yok' }); info.hata = 'oturum yok'; return null; }
   if (info.authHata && Date.now() - (info.authZaman || 0) < 10 * 60000) { node.status({ fill: 'red', shape: 'ring', text: 'Smart Life girişi gerekli' }); return null; }
-  const list = await tuya(S, 'GET', '/v1.0/m/life/ha/devices/detail', { devIds: DEVICES.map((d) => d.id).join(',') });
+  const list = await tuyaDurum(S, DEVICES.map((d) => d.id));
   for (const d of DEVICES) {
     const x = (list || []).find((i) => i.id === d.id);
     if (!x) continue;
@@ -175,26 +184,68 @@ if (!d) return reply('ErrorResponse', { type: 'ENDPOINT_UNREACHABLE', descriptio
 const s = (dr.payload && dr.payload.state) || {};
 const cmds = [];
 const cur = flow.get('status:' + d.id) || [];
+let targetH = null;
 if (d.kind === 'plug') {
   if (s.power) cmds.push({ code: 'switch_1', value: s.power.powerState === 'on' });
 } else {
+  const briVal = s.brightness ? num(s.brightness.brightness) : null;
+  const bri = briVal !== null ? clamp(Math.round(briVal * 10), 10, 1000) : null;
   if (s.power) cmds.push({ code: 'switch_led', value: s.power.powerState === 'on' });
-  if (s['color-rgb']) { const c = s['color-rgb']; const x = rgb2hsv(c.red, c.green, c.blue); cmds.push({ code: 'work_mode', value: 'colour' }, { code: 'colour_data_v2', value: JSON.stringify({ h: x.h, s: x.s, v: Math.max(10, x.v) }) }); }
+  if (s['color-rgb']) {
+    const c = s['color-rgb'];
+    const r0 = Math.max(0, num(c.red) || 0), g0 = Math.max(0, num(c.green) || 0), b0 = Math.max(0, num(c.blue) || 0);
+    const mx = Math.max(r0, g0, b0), k = mx > 0 ? 255 / mx : 0;
+    const x = rgb2hsv(r0 * k, g0 * k, b0 * k);
+    const curHsv = getHsv(cur);
+    const curV = curHsv ? num(curHsv.v) : null;
+    const v = bri !== null ? bri : (curV !== null ? clamp(Math.round(curV), 10, 1000) : 1000);
+    targetH = x.h;
+    cmds.push({ code: 'work_mode', value: 'colour' }, { code: 'colour_data_v2', value: JSON.stringify({ h: x.h, s: x.s, v }) });
+  }
   if (s['color-temperature']) { cmds.push({ code: 'work_mode', value: 'white' }, { code: 'temp_value_v2', value: clamp(Math.round(s['color-temperature'].colorTemperature * 10), 0, 1000) }); }
-  if (s.brightness) {
-    const b = clamp(Math.round(s.brightness.brightness * 10), 10, 1000);
+  if (bri !== null) {
     const colour = (cmds.find((c) => c.code === 'work_mode') || { value: sv(cur, 'work_mode') }).value === 'colour';
-    if (colour && !s['color-rgb']) { let hsv = { h: 0, s: 0, v: 1000 }; try { hsv = JSON.parse(sv(cur, 'colour_data_v2')); } catch (e) {} cmds.push({ code: 'colour_data_v2', value: JSON.stringify({ h: hsv.h, s: hsv.s, v: b }) }); }
-    else if (!colour) cmds.push({ code: 'bright_value_v2', value: b });
+    if (colour && !s['color-rgb']) { const hsv = getHsv(cur) || { h: 0, s: 0, v: 1000 }; cmds.push({ code: 'colour_data_v2', value: JSON.stringify({ h: hsv.h, s: hsv.s, v: bri }) }); }
+    else if (!colour) cmds.push({ code: 'bright_value_v2', value: bri });
   }
 }
 if (!cmds.length) return reply('UpdateDeviceStatesResponse', {});
 try {
   const S = readJson(SESSION_FILE, null);
   if (!S) throw new Error('oturum yok');
+  const seq = (context.get('seq:' + d.id) || 0) + 1;
+  context.set('seq:' + d.id, seq);
   const r = await tuya(S, 'POST', '/v1.1/m/thing/' + d.id + '/commands', null, { commands: cmds });
-  info.sonKomut = { cihaz: d.name, komut: JSON.stringify(cmds).slice(0, 200), sonuc: JSON.stringify(r).slice(0, 60), zaman: new Date().toISOString() }; flow.set('info', info);
-  return reply('UpdateDeviceStatesResponse', {});
+  const sonKomut = { cihaz: d.name, komut: JSON.stringify(cmds).slice(0, 200), sonuc: JSON.stringify(r).slice(0, 60), zaman: new Date().toISOString() };
+  info.sonKomut = sonKomut;
+  flow.set('info', info);
+  node.send([reply('UpdateDeviceStatesResponse', {}), { payload: 'hizli' }]);
+  if (targetH !== null && !s['color-temperature'] && context.get('seq:' + d.id) === seq) {
+    try {
+      await new Promise((res) => setTimeout(res, 1500));
+      if (context.get('seq:' + d.id) === seq) {
+        const list = await tuyaDurum(S, d.id);
+        const x = (list || []).find((i) => i.id === d.id);
+        const stCur = x && x.status;
+        const mode = sv(stCur, 'work_mode');
+        const hsv = getHsv(stCur);
+        const actualH = hsv ? num(hsv.h) : null;
+        const sapma = actualH !== null ? hueFark(actualH, targetH) : Infinity;
+        if ((mode !== 'colour' || sapma > 12) && context.get('seq:' + d.id) === seq) {
+          const r2 = await tuya(S, 'POST', '/v1.1/m/thing/' + d.id + '/commands', null, { commands: cmds });
+          sonKomut.tekrar = true;
+          sonKomut.sonuc = JSON.stringify(r2).slice(0, 60);
+          if (context.get('seq:' + d.id) === seq) {
+            info.sonKomut = sonKomut;
+            flow.set('info', info);
+          }
+        } else if (stCur && context.get('seq:' + d.id) === seq) {
+          flow.set('status:' + d.id, stCur);
+        }
+      }
+    } catch (e) {}
+  }
+  return null;
 } catch (e) {
   info.sonKomut = { cihaz: d.name, hata: String(e.message || e).slice(0, 120), zaman: new Date().toISOString() }; flow.set('info', info);
   return reply('ErrorResponse', { type: 'ENDPOINT_UNREACHABLE', description: String(e.message || e).slice(0, 100) });

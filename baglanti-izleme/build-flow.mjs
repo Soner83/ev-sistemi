@@ -46,15 +46,15 @@ if (Array.isArray(liste)) {
     const rssi = d.state && d.state.rssi ? d.state.rssi.rssi : null;
     const once = k.son[sn];
     if (once && once.on !== on) olay({ ad, sn, durum: on ? 'geldi' : 'koptu', rssi: rssi != null ? rssi : once.rssi, sure: on && once.t ? Math.round((simdi - once.t) / 1000) : undefined });
-    if (!once || once.on !== on) k.son[sn] = Object.assign({}, once ? { uy: once.uy, ign: once.ign, pilUy: once.pilUy } : {}, { on, t: simdi, ad, rssi });
+    if (!once || once.on !== on) k.son[sn] = Object.assign({}, once ? { uy: once.uy, ign: once.ign, pilUy: once.pilUy, sonUyari: once.sonUyari } : {}, { on, t: simdi, ad, rssi });
     else { if (rssi != null) k.son[sn].rssi = rssi; k.son[sn].ad = ad; }
   }
 }
 // ---- UYARILAR (hoparlör anonsu + Cast Sahne Günlüğü; telefona/dışarıya bir şey gitmez) ----
-// Kural: cihaz 10 dk çevrimdışı kalırsa, pili ≤%20 olursa, internet 3 dk kesilirse uyarı. Düzelince günlüğe "düzeldi" yazılır (anons yok).
+// Kural: pilli sensör (state.battery veya PENCERE/HAREKET) 90 dk, diğer cihazlar 10 dk sürekli çevrimdışı kalırsa (tekrar aralığı 6 sa / 2 sa), pili ≤%20 olursa, internet 3 dk kesilirse uyarı. Düzelince günlüğe "düzeldi" yazılır (anons yok).
 // İlk görüldüğünde zaten çevrimdışı olan cihaz (ör. SONOFF KAMERASI) "beklenen" sayılır, çevrimiçi olana kadar uyarılmaz.
 // Node-RED açıldıktan sonraki ilk 5 dk uyarı yok (iHost açılışında cihazlar kısa süre kopuk görünür).
-// Anons: yalnız 08:00–23:00 (İstanbul), en çok 15 dk'da bir; gece olanlar sabah tek anonsta söylenir.
+// Anons: yalnız 08:00–23:00 (İstanbul), en çok 30 dk'da bir; gece olanlar sabah tek anonsta söylenir.
 {
   const UYARI = '/data/tema/uyari.json';
   if (!context.get('ilk')) context.set('ilk', simdi);
@@ -69,7 +69,10 @@ if (Array.isArray(liste)) {
     const ad = temiz(d.name || d.serial_number), kisa = ad.toLocaleLowerCase('tr-TR');
     if (s.on && s.ign) s.ign = false;
     if (!s.on && s.ign === undefined && !hazir) s.ign = true; // açılışta zaten çevrimdışı olan = beklenen (çevrimiçi olunca uyarı yeniden devreye girer)
-    if (!s.on && !s.ign && !s.uy && hazir && simdi - s.t >= 10 * 60000) { s.uy = true; uy(ad, 'koptu', kisa + ' on dakikadır bağlantıda değil'); }
+    const pilli = Boolean((d.state && d.state.battery != null) || /pencere|hareket/i.test(ad));
+    const esik = (pilli ? 90 : 10) * 60000;
+    const tekrar = (pilli ? 6 : 2) * 3600000;
+    if (!s.on && !s.ign && !s.uy && hazir && simdi - s.t >= esik && (!s.sonUyari || simdi - s.sonUyari >= tekrar)) { s.uy = true; s.sonUyari = simdi; uy(ad, 'koptu', kisa + (pilli ? ' doksan' : ' on') + ' dakikadır bağlantıda değil'); }
     if (s.on && s.uy) { s.uy = false; duz(ad, 'geri geldi'); }
     const pil = d.state && d.state.battery ? d.state.battery.battery : null;
     if (pil != null && s.on) {
@@ -84,7 +87,7 @@ if (Array.isArray(liste)) {
   // anons
   const saat = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Istanbul', hour: '2-digit', hourCycle: 'h23' }).format(new Date()));
   bu.bekle = (bu.bekle || []).concat(yeni).slice(-6);
-  if (bu.bekle.length && saat >= 8 && saat < 23 && simdi - (bu.sonAnons || 0) >= 15 * 60000) {
+  if (bu.bekle.length && saat >= 8 && saat < 23 && simdi - (bu.sonAnons || 0) >= 30 * 60000) {
     const metin = 'Dikkat. ' + bu.bekle.slice(0, 3).join('. ') + (bu.bekle.length > 3 ? '. Ve ' + (bu.bekle.length - 3) + ' uyarı daha.' : '.');
     bu.bekle = []; bu.sonAnons = simdi;
     try { const g = JSON.stringify({ metin: metin.slice(0, 180), hedef: 'hepsi' });

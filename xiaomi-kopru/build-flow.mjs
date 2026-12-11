@@ -242,8 +242,8 @@ try {
       st.val[h.key] = v; writeJson(STATE_FILE, st);
     }
   }
-  // Süpürgeler (~6 sn'de bir; komuttan hemen sonra da). Salt okunur prop/get, sonuç karta önbellek olarak verilir.
-  if (tick % 2 === 0 || flow.get('vacHemen')) {
+  // Süpürgeler (~6 sn'de bir, çalışırken 3 sn'de bir; komuttan hemen sonra da). Salt okunur prop/get, sonuç karta önbellek olarak verilir.
+  if (tick % 2 === 0 || flow.get('vacHemen') || Object.values(flow.get('vac') || {}).some((o) => o && (o.calisiyor || o.duraklatildi || o.donuyor))) {
     flow.set('vacHemen', false);
     const params = [];
     for (const v of VACS) for (const k of Object.keys(v.p)) params.push({ did: v.did, siid: v.p[k][0], piid: v.p[k][1] });
@@ -510,7 +510,7 @@ const goster = (p) => {
   return Object.assign({}, p, { yol, temiz: { aktif: !!calis, bas: tm.bas || null, bitis: tm.bitis || null, sureDk: tm.sureDk != null ? tm.sureDk : (k[v.kisa] && k[v.kisa].sureDk), sil: tm.bitis ? tm.bitis + UC_SAAT : null } },
     sarjda && p.sarj ? { robot: p.sarj } : {});
 };
-if (onb && yas < (calis ? 15000 : 300000)) { msg.payload = goster(onb); return msg; }
+if (onb && yas < (calis ? 4000 : 300000)) { msg.payload = goster(onb); return msg; }
 if (context.get('busy' + v.kisa)) { msg.payload = goster(onb) || { ok: false, hata: 'hazırlanıyor' }; return msg; }
 context.set('busy' + v.kisa, true);
 const indir = (url) => {

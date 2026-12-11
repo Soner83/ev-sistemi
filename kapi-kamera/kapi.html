@@ -27,12 +27,12 @@ function webrtcBaglan() {
   if (baglaniyor) return; baglaniyor = true;
   var p = new RTCPeerConnection({ iceServers: [] }); yeniPc = p;
   p.addTransceiver('video', { direction: 'recvonly' });
-  var bitti = false, zaman = setTimeout(function () { if (!bitti) hata('zaman aşımı'); }, 8000);
+  var bitti = false, zaman = setTimeout(function () { if (!bitti) hata('zaman aşımı'); }, 16000);
   function hata(neden) {
     if (bitti) return; bitti = true; clearTimeout(zaman); baglaniyor = false;
     try { p.close(); } catch (e) {}
     if (yeniPc === p) yeniPc = null;
-    d.textContent = 'Kapı · yeniden bağlanıyor';
+    if (!pc) d.textContent = 'Kapı · yeniden bağlanıyor';
     if (++webrtcHata >= 3 && !pc) hlsBasla(); else setTimeout(webrtcBaglan, 2000);
   }
   p.ontrack = function (e) {
@@ -50,8 +50,16 @@ function webrtcBaglan() {
     if ('requestVideoFrameCallback' in gecici) { gecici.requestVideoFrameCallback(goster); oynat(gecici); }
     else { gecici.onloadeddata = goster; oynat(gecici); }
   };
+  var kopmaT = null;
   p.onconnectionstatechange = function () {
+    if (p.connectionState !== 'disconnected' && kopmaT) { clearTimeout(kopmaT); kopmaT = null; }
     if ((p.connectionState === 'failed' || p.connectionState === 'closed') && pc === p) { pc = null; webrtcBaglan(); }
+    else if (p.connectionState === 'disconnected' && pc === p && !kopmaT) {
+      kopmaT = setTimeout(function () {
+        kopmaT = null;
+        if (pc === p && p.connectionState === 'disconnected') webrtcBaglan();
+      }, 3000);
+    }
   };
   p.createOffer().then(function (o) { return p.setLocalDescription(o); }).then(function () {
     // ICE adaylarının toplanmasını bekle (en çok 1,5 sn)
@@ -90,12 +98,12 @@ function hlsYeniden() {
   oynat(v); sonZaman = -1; takili = 0;
 }
 
-// Bekçi: 2 sn'de bir bak; görüntü 6 sn ilerlemezse arkada yeniden bağlan (ekrandaki görüntü kalır)
+// Bekçi: 2 sn'de bir bak; görüntü 4 sn ilerlemezse arkada yeniden bağlan (ekrandaki görüntü kalır)
 setInterval(function () {
   if (document.hidden) return;
   if (v.paused) oynat(v);
   if (v.currentTime === sonZaman) {
-    if (++takili >= 3) { takili = 0; if (mod === 'webrtc') webrtcBaglan(); else hlsYeniden(); }
+    if (++takili >= 2) { takili = 0; if (mod === 'webrtc') webrtcBaglan(); else hlsYeniden(); }
   } else { takili = 0; sonZaman = v.currentTime; }
   if (mod === 'hls' && v.buffered.length) { var son = v.buffered.end(v.buffered.length - 1); if (son - v.currentTime > 4) v.currentTime = son - 0.5; }
 }, 2000);

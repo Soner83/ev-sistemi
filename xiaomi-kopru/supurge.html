@@ -422,7 +422,11 @@ async function haritaCiz() {
 if (HARITA) {
   $('w').hidden = true; $('harita').hidden = false;
   $('had').textContent = (D === 'alt' ? 'ALT KAT HARİTA' : 'ÜST KAT HARİTA');
-  haritaCiz(); setInterval(haritaCiz, 15000);
+  const haritaDongu = async () => {
+    try { await haritaCiz(); } catch (e) {}
+    setTimeout(haritaDongu, sonHarita && sonHarita.temiz && sonHarita.temiz.aktif ? 4000 : 10000);
+  };
+  haritaDongu();
   // 2026-12-09: her açılışta kat planı resmi; dokununca süpürge haritası, tekrar dokununca ya da 1 dk sonra plan
   // (localStorage kullanılmaz: Üst ve Alt kart aynı hafızayı paylaşıyor, birbirini etkiliyordu)
   let PLAN = true, donus = 0;
