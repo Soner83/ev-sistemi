@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SONER SMART HOME</title>
+<style>
+:root{
+  --bg:#080c24; --bg2:#0d1333; --kart:#131a45; --kart2:#1a2255; --cizgi:#2a3470;
+  --mor:#7c5cff; --mor2:#a18bff; --sari:#f5c542; --yazi:#eef0ff; --soluk:#9aa3d6;
+  --iyi:#46d39a; --uyari:#ff6b6b; --r:18px;
+}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:radial-gradient(1200px 700px at 80% -10%,#2a1b6e55,transparent),radial-gradient(900px 600px at -10% 110%,#1b3a8a44,transparent),var(--bg);
+  color:var(--yazi);font:16px/1.45 "Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+.kap{max-width:1280px;margin:0 auto;padding:20px 20px 60px}
+header{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.logo{display:flex;align-items:center;gap:12px}
+.logo i{width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,var(--mor),#3b2fd1);display:grid;place-items:center;font-style:normal;font-size:22px;box-shadow:0 6px 24px #7c5cff55}
+.logo b{font-size:20px;letter-spacing:.06em}
+.logo small{display:block;color:var(--soluk);font-size:12px;letter-spacing:.08em}
+.bosluk{flex:1}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:var(--kart);border:1px solid var(--cizgi);font-size:14px;color:var(--soluk)}
+.chip .nokta{width:9px;height:9px;border-radius:50%;background:var(--iyi);box-shadow:0 0 10px var(--iyi)}
+.chip.uyari .nokta{background:var(--uyari);box-shadow:0 0 10px var(--uyari)}
+.chip.kopuk .nokta{background:var(--sari);box-shadow:0 0 10px var(--sari)}
+.sekmeler{display:flex;gap:6px;background:var(--bg2);padding:5px;border-radius:14px;border:1px solid var(--cizgi)}
+.sekmeler button{padding:9px 18px;border-radius:10px;color:var(--soluk);font-weight:600}
+.sekmeler button.on{background:linear-gradient(135deg,var(--mor),#4a35e0);color:#fff;box-shadow:0 4px 16px #7c5cff55}
+.salt{color:var(--soluk);font-size:12px}
+.uyari-bant{display:none;margin-bottom:16px;padding:14px 18px;border-radius:var(--r);background:#3a1424;border:1px solid #ff6b6b66;color:#ffc4c4}
+.uyari-bant.goster{display:flex;gap:12px;align-items:center}
+.uyari-bant b{color:#fff}
+.ozet{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:22px}
+.kutu{background:linear-gradient(160deg,var(--kart2),var(--kart));border:1px solid var(--cizgi);border-radius:var(--r);padding:16px 18px}
+.kutu .e{color:var(--soluk);font-size:13px;letter-spacing:.05em;text-transform:uppercase}
+.kutu .d{font-size:34px;font-weight:700;margin-top:4px}
+.kutu .d small{font-size:15px;color:var(--soluk);font-weight:500}
+.kutu.vurgu .d{color:var(--sari)}
+.kutu.kotu .d{color:var(--uyari)}
+.izgara{display:grid;grid-template-columns:minmax(0,2fr) minmax(300px,1fr);gap:22px;align-items:start}
+@media (max-width:980px){.izgara{grid-template-columns:1fr}}
+h2{font-size:15px;letter-spacing:.1em;text-transform:uppercase;color:var(--soluk);margin:0 0 12px;font-weight:600;display:flex;align-items:center;gap:10px}
+h2 .say{background:var(--kart2);border-radius:999px;padding:1px 10px;font-size:12px;color:var(--mor2)}
+.kat{margin-bottom:26px}
+.odalar{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}
+.oda{text-align:left;background:linear-gradient(160deg,var(--kart2),var(--kart));border:1px solid var(--cizgi);border-radius:var(--r);padding:16px;transition:.18s;position:relative;overflow:hidden}
+.oda:hover,.oda:focus-visible{transform:translateY(-3px);border-color:var(--mor);box-shadow:0 10px 30px #7c5cff33;outline:0}
+.oda.aktif::after{content:"";position:absolute;right:-30px;top:-30px;width:90px;height:90px;border-radius:50%;background:radial-gradient(circle,#f5c54255,transparent 70%)}
+.oda h3{font-size:17px;font-weight:600;margin-bottom:10px}
+.oda .sat{display:flex;gap:8px;flex-wrap:wrap;color:var(--soluk);font-size:14px}
+.oda .sic{font-size:28px;font-weight:700;color:var(--yazi);margin-bottom:6px}
+.oda .sic small{font-size:13px;color:var(--soluk);font-weight:500;margin-left:6px}
+.rozet{padding:2px 10px;border-radius:999px;background:#0d1333;border:1px solid var(--cizgi);font-size:12px}
+.rozet.sari{color:var(--sari);border-color:#f5c54266}
+.rozet.kirmizi{color:var(--uyari);border-color:#ff6b6b66}
+.panel{background:linear-gradient(160deg,var(--kart2),var(--kart));border:1px solid var(--cizgi);border-radius:var(--r);padding:18px;margin-bottom:18px}
+.liste{list-style:none;padding:0;display:grid;gap:8px}
+.liste li{display:flex;justify-content:space-between;gap:10px;padding:9px 12px;background:#0d1333aa;border-radius:12px;font-size:15px}
+.liste li span{color:var(--soluk);font-size:13px;text-align:right}
+.bos{color:var(--soluk);font-size:14px}
+.sor{display:flex;gap:8px;margin-top:10px}
+.sor input{flex:1;min-width:0;background:var(--bg2);border:1px solid var(--cizgi);border-radius:12px;padding:11px 14px;color:var(--yazi);font:inherit}
+.sor input:focus{outline:2px solid var(--mor);border-color:transparent}
+.sor button{background:linear-gradient(135deg,var(--sari),#e3a91b);color:#1a1300;font-weight:700;border-radius:12px;padding:0 18px}
+.ornekler{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.ornekler button{font-size:12.5px;padding:5px 11px;border-radius:999px;background:var(--bg2);border:1px solid var(--cizgi);color:var(--soluk)}
+.ornekler button:hover{border-color:var(--mor);color:var(--yazi)}
+.sohbet{display:grid;gap:8px;max-height:280px;overflow:auto;margin-top:6px}
+.bal{padding:10px 13px;border-radius:14px;font-size:14.5px;max-width:95%;word-break:break-word}
+.bal.k{background:#2b2670;justify-self:end}
+.bal.a{background:#0d1333;border:1px solid var(--cizgi)}
+.bal.a small{display:block;color:var(--soluk);margin-top:4px;font-size:11px}
+/* çekmece */
+.perde{position:fixed;inset:0;background:#02041099;display:none;z-index:20}
+.perde.goster{display:block}
+.cekmece{position:fixed;top:0;right:0;bottom:0;width:min(440px,100%);background:var(--bg2);border-left:1px solid var(--cizgi);z-index:21;transform:translateX(100%);transition:.25s;overflow:auto;padding:22px}
+.cekmece.goster{transform:none}
+.cekmece .ust{display:flex;justify-content:space-between;align-items:start;margin-bottom:14px}
+.cekmece h3{font-size:22px}
+.cekmece .kapat{font-size:22px;color:var(--soluk);padding:2px 10px;border-radius:10px}
+.cekmece .kapat:hover{background:var(--kart)}
+.cihaz{display:flex;justify-content:space-between;gap:12px;padding:11px 13px;margin-bottom:8px;background:var(--kart);border:1px solid var(--cizgi);border-radius:13px}
+.cihaz b{font-weight:600;font-size:15px}
+.cihaz small{display:block;color:var(--soluk);font-size:12.5px}
+.durum{font-size:12px;padding:3px 10px;border-radius:999px;align-self:center;white-space:nowrap;background:#0d1333;border:1px solid var(--cizgi);color:var(--soluk)}
+.durum.aktif{color:var(--sari);border-color:#f5c54266}
+.durum.cevrimdisi{color:var(--uyari);border-color:#ff6b6b66}
+.durum.manuel{color:var(--mor2);border-color:#7c5cff88}
+/* 3D */
+#ekran3d{display:none}
+.kontrol{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 12px;color:var(--soluk);font-size:14px}
+.kontrol .grup{display:flex;gap:4px;background:var(--bg2);padding:4px;border-radius:12px;border:1px solid var(--cizgi)}
+.kontrol button{padding:7px 13px;border-radius:9px;color:var(--soluk);font-size:14px;font-weight:600}
+.kontrol button:hover{color:var(--yazi)}
+.kontrol button.on{background:linear-gradient(135deg,var(--mor),#4a35e0);color:#fff}
+.ev3d{position:relative;height:min(68vh,640px);min-height:420px;border-radius:var(--r);border:1px solid var(--cizgi);overflow:hidden;background:#090d24}
+.ev3d canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}
+.ev3d-katman{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.ev3d-katman>*{position:absolute;left:0;top:0;will-change:transform}
+.ev3d-oda{pointer-events:auto;background:#0d1333cc;border:1px solid #7c5cff88;color:#eef0ff;border-radius:999px;padding:3px 10px;font-size:12px;white-space:nowrap}
+.ev3d-oda.kopuk{border-color:#ff6b6b;color:#ffc4c4;background:#3a1424cc}
+.ev3d-oda.kopuk::after{content:" ⚠"}
+.ev3d-oda.sade{pointer-events:none;border-color:#2a3470;color:#9aa3d6}
+.ev3d-oda:hover{background:#7c5cff}
+.ev3d-kat{color:var(--sari);font-weight:700;letter-spacing:.14em;font-size:13px;text-shadow:0 2px 8px #000}
+.ev3d-katman.uzak .ev3d-oda{font-size:11px;padding:2px 7px}
+.ev3d-ikon{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:13px;background:#1a2255;border:1px solid #2a3470;filter:grayscale(.6);opacity:.8}
+.ev3d-ikon.acik{background:#f5c542;border-color:#fff3b5;filter:none;opacity:1;box-shadow:0 0 14px #f5c542cc;color:#1a1300}
+.ev3d-ikon.uyari{background:#ff9f43;border-color:#ffd9a8;filter:none;opacity:1;box-shadow:0 0 12px #ff9f43cc}
+.ev3d-ikon.kopuk{background:#5b1d2b;border:2px solid #ff6b6b;filter:none;opacity:1;box-shadow:0 0 12px #ff6b6b99}
+.ev3d-not{position:absolute;left:12px;bottom:10px;font-size:12px;color:var(--soluk);background:#0d1333cc;padding:5px 10px;border-radius:10px;pointer-events:none}
+.ev3d-hata{padding:40px;text-align:center;color:var(--soluk)}
+.eksik{margin-top:12px;display:grid;gap:10px}
+.eksik-grup{background:var(--kart);border:1px solid var(--cizgi);border-radius:14px;padding:10px 14px;font-size:13.5px;color:var(--soluk)}
+.eksik-grup b{color:var(--yazi);font-size:13px}
+.eksik-grup ul{margin:6px 0 0;padding-left:18px}
+.ev3d-grup{display:flex;gap:3px;margin-top:26px;pointer-events:auto}
+.ev3d-ikon.kucuk{width:20px;height:20px;font-size:11px}
+.lejant{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;color:var(--soluk);font-size:13px}
+.lejant i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+footer{margin-top:30px;color:var(--soluk);font-size:12.5px;text-align:center}
+</style>
+</head>
+<body>
+<div class="kap">
+  <header>
+    <div class="logo"><i>⌂</i><div><b>SONER SMART HOME</b><small>AKILLI EV KONTROL MERKEZİ</small></div></div>
+    <div class="bosluk"></div>
+    <div class="sekmeler" role="tablist">
+      <button class="on" data-sekme="ana" role="tab">Ana Ekran</button>
+      <button data-sekme="3d" role="tab">3D Ev</button>
+    </div>
+    <span class="chip" id="genelChip"><span class="nokta"></span><span id="genelYazi">Bağlanıyor…</span></span>
+  </header>
+
+  <div class="uyari-bant" id="uyariBant" role="alert"><span>⚠️</span><div id="uyariYazi"></div></div>
+
+  <section class="ozet" id="ozet"></section>
+
+  <main id="anaEkran" class="izgara">
+    <div id="katlar"></div>
+    <aside>
+      <div class="panel">
+        <h2>Açık ışıklar <span class="say" id="isikSay">0</span></h2>
+        <ul class="liste" id="isiklar"></ul>
+      </div>
+      <div class="panel">
+        <h2>Çevrimdışı cihazlar <span class="say" id="offSay">0</span></h2>
+        <ul class="liste" id="offline"></ul>
+      </div>
+      <div class="panel">
+        <h2>SONER AI</h2>
+        <div class="sohbet" id="sohbet"></div>
+        <form class="sor" id="sorForm">
+          <input id="soruGirdi" placeholder="Evle ilgili bir soru sor…" autocomplete="off" aria-label="Soru">
+          <button type="submit">Sor</button>
+        </form>
+        <div class="ornekler" id="ornekler"></div>
+        <p class="salt" style="margin-top:10px">Salt okunur: yalnızca durum anlatır, cihaz kontrol etmez.</p>
+      </div>
+    </aside>
+  </main>
+
+  <section id="ekran3d">
+    <h2>3D Ev <span class="say">iki kat</span></h2>
+    <div class="kontrol">
+      <div class="grup" id="katSec"><button data-k="ikisi" class="on">İki kat</button><button data-k="ust">Üst kat</button><button data-k="alt">Alt kat</button></div>
+      <div class="grup"><button data-g="genel">Genel</button><button data-g="ustten">Üstten</button></div>
+      <div class="grup"><button data-g="don-">⟲</button><button data-g="don+">⟳</button><button data-g="egim-">Eğim −</button><button data-g="egim+">Eğim +</button><button data-g="yak+">＋</button><button data-g="yak-">－</button></div>
+    </div>
+    <div class="ev3d" id="ev"><div class="ev3d-not">Sürükle: döndür/eğ · Tekerlek: yakınlaş · Sağ tuş/Shift: kaydır · Odaya tıkla: ayrıntı</div></div>
+    <div class="lejant"><span><i style="background:#f5c542"></i>Açık/aktif cihaz</span><span><i style="background:#ff9f43"></i>Kapı/pencere açık, hareket var</span><span><i style="background:#5b1d2b;border:2px solid #ff6b6b"></i>Çevrimdışı cihaz</span><span><i style="background:#1a2255;border:1px solid #2a3470"></i>Kapalı / durumu bilinmiyor</span></div>
+    <div id="eksik" class="eksik"></div>
+    <p class="salt" style="margin-top:8px">Sarı zemin: odada ışık açık. Kırmızımsı zemin: odada çevrimdışı cihaz var. Salt okunur görünüm; cihaz kontrol edilmez.</p>
+  </section>
+
+  <footer>SONER SMART HOME · salt okunur sürüm · veriler iHost'tan yalnızca okunur</footer>
+</div>
+
+<div class="perde" id="perde"></div>
+<aside class="cekmece" id="cekmece" aria-label="Oda ayrıntısı"></aside>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
+let VERI = null;
+
+const ORNEK = ['Evde kaç cihaz var?', 'Hangi ışıklar açık?', 'Oturma odasının sıcaklığı kaç derece?', 'Hangi cihazlar çevrimdışı?', 'Üst katta hangi cihazlar açık veya aktif?'];
+
+function sayiYaz(n) { return n.toLocaleString('tr-TR'); }
+
+function ozetCiz(v) {
+  const k = $('#ozet'); k.textContent = '';
+  const kutu = (e, d, ek, sinif) => { const b = el('div', 'kutu ' + (sinif || '')); b.append(el('div', 'e', e)); const dd = el('div', 'd', d); if (ek) dd.append(' ', el('small', '', ek)); b.append(dd); k.append(b); };
+  kutu('Toplam cihaz', sayiYaz(v.toplamCihaz));
+  kutu('Açık / aktif', sayiYaz(v.aktifCihaz), 'cihaz', 'vurgu');
+  kutu('Açık ışık', sayiYaz(v.acikIsiklar.length));
+  kutu('Çevrimdışı', sayiYaz(v.cevrimdisi.length), '', v.cevrimdisi.length ? 'kotu' : '');
+  kutu('Ortalama sıcaklık', v.ortalamaSicaklik == null ? '—' : v.ortalamaSicaklik.toLocaleString('tr-TR') + '°', v.ortalamaSicaklik == null ? '' : 'C');
+}
+
+function odaKarti(o) {
+  const b = el('button', 'oda' + (o.aktifSayisi ? ' aktif' : ''));
+  b.type = 'button';
+  b.append(el('h3', '', o.ad));
+  if (o.sicaklik != null) { const s = el('div', 'sic', o.sicaklik.toLocaleString('tr-TR') + '°'); if (o.nem != null) s.append(el('small', '', 'nem %' + o.nem)); b.append(s); }
+  const sat = el('div', 'sat');
+  sat.append(el('span', 'rozet', o.cihazSayisi + ' cihaz'));
+  if (o.aktifSayisi) sat.append(el('span', 'rozet sari', o.aktifSayisi + ' açık/aktif'));
+  if (o.cevrimdisiSayisi) sat.append(el('span', 'rozet kirmizi', o.cevrimdisiSayisi + ' çevrimdışı'));
+  b.append(sat);
+  b.addEventListener('click', () => cekmeceAc(o.ad));
+  return b;
+}
+
+function katlarCiz(v) {
+  const kap = $('#katlar'); kap.textContent = '';
+  const gruplar = [...v.katlar.map(k => [k, v.odalar.filter(o => o.kat === k)]), ['Diğer / Belirsiz', v.odalar.filter(o => !o.kat)]];
+  for (const [ad, odalar] of gruplar) {
+    if (!odalar.length) continue;
+    const s = el('section', 'kat');
+    const h = el('h2', '', ad); h.append(el('span', 'say', odalar.reduce((a, o) => a + o.cihazSayisi, 0) + ' cihaz'));
+    s.append(h);
+    const g = el('div', 'odalar'); odalar.forEach(o => g.append(odaKarti(o))); s.append(g);
+    kap.append(s);
+  }
+}
+
+function listeCiz(id, sayId, dizi, bosYazi) {
+  const ul = $(id); ul.textContent = ''; $(sayId).textContent = dizi.length;
+  if (!dizi.length) { ul.append(el('li', 'bos', bosYazi)); return; }
+  dizi.forEach(x => { const li = el('li', '', x.ad); li.append(el('span', '', x.oda)); ul.append(li); });
+}
+
+function cekmeceAc(odaAd) {
+  const o = VERI.odalar.find(x => x.ad === odaAd); if (!o) return;
+  const c = $('#cekmece'); c.textContent = '';
+  const ust = el('div', 'ust');
+  const sol = el('div'); sol.append(el('h3', '', o.ad));
+  sol.append(el('div', 'salt', (o.kat || 'Kat belirsiz') + ' · ' + o.cihazSayisi + ' cihaz' + (o.sicaklik != null ? ' · ' + o.sicaklik.toLocaleString('tr-TR') + '°' + (o.nem != null ? ' · nem %' + o.nem : '') : '')));
+  const kp = el('button', 'kapat', '✕'); kp.setAttribute('aria-label', 'Kapat'); kp.addEventListener('click', cekmeceKapat);
+  ust.append(sol, kp); c.append(ust);
+  if (!o.cihazlar.length) c.append(el('p', 'bos', 'Bu odada cihaz yok.'));
+  o.cihazlar.forEach(d => {
+    const r = el('div', 'cihaz'); const m = el('div'); m.append(el('b', '', d.ad));
+    if (d.detay) m.append(el('small', '', d.detay));
+    r.append(m, el('span', 'durum ' + d.durum, d.durumYazi)); c.append(r);
+  });
+  c.classList.add('goster'); $('#perde').classList.add('goster');
+}
+function cekmeceKapat() { $('#cekmece').classList.remove('goster'); $('#perde').classList.remove('goster'); }
+$('#perde').addEventListener('click', cekmeceKapat);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') cekmeceKapat(); });
+
+function evCiz(v) { if (window.ev3dGuncelle) window.ev3dGuncelle(v); }
+
+function genelDurum(v, kopuk) {
+  const chip = $('#genelChip'), y = $('#genelYazi'); chip.className = 'chip';
+  if (kopuk) { chip.classList.add('kopuk'); y.textContent = 'iHost\'a ulaşılamıyor'; return; }
+  if (v.bayat) { chip.classList.add('kopuk'); y.textContent = 'Son bilinen veri'; return; }
+  if (v.cevrimdisi.length) { chip.classList.add('uyari'); y.textContent = v.cevrimdisi.length + ' cihaz çevrimdışı'; return; }
+  y.textContent = 'Her şey yolunda · ' + new Date(v.sonOkuma).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+}
+
+function uyariCiz(v) {
+  const b = $('#uyariBant'), y = $('#uyariYazi'); y.textContent = '';
+  if (!v.cevrimdisi.length) { b.classList.remove('goster'); return; }
+  y.append(el('b', '', 'Çevrimdışı cihaz uyarısı: '), v.cevrimdisi.map(c => c.ad + ' (' + c.oda + ')').join(', '));
+  b.classList.add('goster');
+}
+
+async function yukle() {
+  try {
+    const v = await (await import('/sh/js/istemci.js')).ozet();
+    if (v.baglanti === 'kopuk') { genelDurum(null, true); return; }
+    VERI = window.VERI = v; ozetCiz(v); katlarCiz(v);
+    listeCiz('#isiklar', '#isikSay', v.acikIsiklar, 'Şu an açık ışık yok.');
+    listeCiz('#offline', '#offSay', v.cevrimdisi, 'Çevrimdışı cihaz yok.');
+    uyariCiz(v); genelDurum(v, false); evCiz(v);
+  } catch { genelDurum(null, true); }
+}
+
+document.querySelectorAll('.sekmeler button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.sekmeler button').forEach(x => x.classList.toggle('on', x === b));
+  const uc = b.dataset.sekme === '3d';
+  $('#anaEkran').style.display = uc ? 'none' : ''; $('#ekran3d').style.display = uc ? 'block' : 'none';
+}));
+
+function balonEkle(sinif, yazi, alt) { const b = el('div', 'bal ' + sinif, yazi); if (alt) b.append(el('small', '', alt)); $('#sohbet').append(b); b.scrollIntoView({ block: 'nearest' }); }
+async function sor(q) {
+  q = q.trim(); if (!q) return; balonEkle('k', q);
+  try { const j = await (await import('/sh/js/istemci.js')).soru(q); balonEkle('a', j.cevap, 'SONER AI · kural tabanlı'); }
+  catch { balonEkle('a', 'Şu an cevap veremiyorum, bağlantı yok.'); }
+}
+$('#sorForm').addEventListener('submit', e => { e.preventDefault(); const g = $('#soruGirdi'); sor(g.value); g.value = ''; });
+ORNEK.forEach(t => { const b = el('button', '', t); b.type = 'button'; b.addEventListener('click', () => sor(t)); $('#ornekler').append(b); });
+balonEkle('a', 'Merhaba, ben SONER AI. Evin durumunu okuyabilirim; cihaz kontrol etmem.');
+
+yukle(); setInterval(yukle, 15000);
+</script>
+<script type="module">
+// 3D Ev: gerçek ev modeli (ev3d.js kopyası) — iki kat, canlı salt okunur durum. Cihaz kontrolü yoktur.
+const ODA_ESLE = { oturma: 'Oturma Odası', yemek: 'Yemek Odası', mutfak: 'Mutfak', hol: 'Üst Kat Hol', yatak: 'Yatak Odası', cocuk: 'Çocuk Odası', koridor: 'Alt Kat Koridor', banyo: 'Banyo' };
+let eksik = { odaSeviye: [], odaBilinmiyor: [] };
+function eksikCiz() {
+  const k = document.getElementById('eksik'); if (!k) return; k.textContent = '';
+  const grup = (bas, dizi, yaz) => { if (!dizi.length) return; const d = document.createElement('div'); d.className = 'eksik-grup'; const b = document.createElement('b'); b.textContent = bas + ' (' + dizi.length + ')'; d.append(b); const ul = document.createElement('ul'); for (const x of dizi) { const li = document.createElement('li'); li.textContent = yaz(x); ul.append(li); } d.append(ul); k.append(d); };
+  grup('Odası belli, modelde tam konumu yok — oda etiketinin altında gösterilir', eksik.odaSeviye, x => x.ad + ' → ' + x.odaAd + (x.cevrimici ? '' : ' (çevrimdışı)'));
+  grup('Oda bilgisi belirsiz — modelde gösterilmez', eksik.odaBilinmiyor, x => x.ad + ' (' + x.odaAd + ')');
+}
+let ev = null, plan = null, basliyor = false, ekOda = { isikli: [], kopuk: [] };
+
+function cihazListesi(v) {
+  if (!plan) return [];
+  const yer = new Map(plan.cihazlar.map(p => [p.kanal ? p.seri + '.k' + p.kanal : p.seri, p]));
+  const liste = []; const odaSeviye = []; const odaBilinmiyor = [];
+  for (const o of v.odalar) for (const d of o.cihazlar) {
+    // Plandaki koordinat yalnız planın odası, kullanıcının onayladığı oda (kart odası) ile aynıysa kullanılır; çelişirse tahmin yapılmaz.
+    const p0 = yer.get(d.id), p = p0 && ODA_ESLE[p0.oda] === o.ad ? p0 : null;
+    if (!p) {
+      const pid = Object.keys(ODA_ESLE).find(k => ODA_ESLE[k] === o.ad);
+      if (pid) odaSeviye.push({ id: d.id, ad: d.ad, oda: pid, odaAd: o.ad, tur: d.tur, durum: d.durum, cevrimici: d.cevrimici });
+      else odaBilinmiyor.push({ ad: d.ad, odaAd: o.ad === 'Belirsiz' ? 'oda bilgisi yok' : o.ad });
+      continue;
+    }
+    liste.push({ id: d.id, oda: p.oda, x: p.x, z: p.z, h: p.h, tur: d.tur, durum: d.durum, cevrimici: d.cevrimici, ad: d.ad });
+  }
+  ekOda = { isikli: [], kopuk: [] };
+  for (const o of v.odalar) { const pid = Object.keys(ODA_ESLE).find(k => ODA_ESLE[k] === o.ad); if (!pid) continue; if (o.cihazlar.some(d => d.tur === 'isik' && d.durum === 'aktif')) ekOda.isikli.push(pid); if (o.cevrimdisiSayisi) ekOda.kopuk.push(pid); }
+  eksik = { odaSeviye, odaBilinmiyor };
+  eksikCiz();
+  return liste;
+}
+
+async function baslat() {
+  if (ev || basliyor) return; basliyor = true;
+  const kap = document.getElementById('ev');
+  try {
+    plan = await (await fetch('/sh/plan.json', { cache: 'no-store' })).json();
+    const { EvCift } = await import('/sh/js/ev3d-cift.js');
+    ev = new EvCift(kap, plan, {
+      etiket: o => ODA_ESLE[o.id] || o.ad,
+      odayaDokun: id => { if (ODA_ESLE[id] && window.cekmeceAc) window.cekmeceAc(ODA_ESLE[id]); },
+    });
+    if (window.VERI) { const l = cihazListesi(window.VERI); ev.cihazlariAyarla(l, ekOda); ev.odaCihazlari(eksik.odaSeviye); };
+    window.ev3d = ev;
+  } catch (e) {
+    kap.append(Object.assign(document.createElement('div'), { className: 'ev3d-hata', textContent: '3D model açılamadı: ' + e.message }));
+  }
+  basliyor = false;
+}
+window.ev3dGuncelle = v => { if (ev) { const l = cihazListesi(v); ev.cihazlariAyarla(l, ekOda); ev.odaCihazlari(eksik.odaSeviye); } };
+document.querySelector('[data-sekme="3d"]').addEventListener('click', () => { baslat(); setTimeout(() => ev && ev._boyut(), 60); });
+
+document.getElementById('katSec').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || !ev) return;
+  document.querySelectorAll('#katSec button').forEach(x => x.classList.toggle('on', x === b));
+  ev.katGoster(b.dataset.k); if (window.VERI) { const l = cihazListesi(window.VERI); ev.cihazlariAyarla(l, ekOda); ev.odaCihazlari(eksik.odaSeviye); };
+});
+document.querySelectorAll('.kontrol [data-g]').forEach(b => b.addEventListener('click', () => {
+  if (!ev) return; const g = b.dataset.g;
+  if (g === 'genel') ev.genel(); else if (g === 'ustten') ev.ustten();
+  else if (g === 'don-') ev.don(-0.35); else if (g === 'don+') ev.don(0.35);
+  else if (g === 'egim-') ev.egim(-0.15); else if (g === 'egim+') ev.egim(0.15);
+  else if (g === 'yak+') ev.yakinlastir(0.8); else if (g === 'yak-') ev.yakinlastir(1.25);
+}));
+</script>
+</body>
+</html>
