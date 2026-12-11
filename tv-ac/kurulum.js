@@ -34,11 +34,11 @@ function eureka(ip, ms) {
     r.on('timeout', () => r.destroy()); r.on('error', () => ok(null));
   });
 }
-// Ağ taraması: tüm TV'ler için ortak, en çok 2 dk'da bir
+// Ağ taraması: tüm TV'ler için ortak, en çok 5 dk'da bir (kapalı TV'ler yüzünden sürekli tarama ağı ve iHost'u yoruyordu)
 const TARA = { son: 0, is: null, bulunan: {} };
 function tara() {
   if (TARA.is) return TARA.is;
-  if (Date.now() - TARA.son < 120000) return Promise.resolve(TARA.bulunan);
+  if (Date.now() - TARA.son < 300000) return Promise.resolve(TARA.bulunan);
   TARA.son = Date.now();
   TARA.is = (async () => {
     const ipler = []; for (let i = 2; i < 255; i++) ipler.push('192.168.1.' + i);
@@ -76,7 +76,7 @@ function yeniTV(cfg) {
     M.sock = s;
     s.on('data', (d) => parcala(durum, d, (m) => {
       if (m[1]) M.yolla(by(1, Buffer.concat([vi(1, 622), by(2, Buffer.concat([by(1, 'iHost'), by(2, 'Sonoff'), vi(3, 1), by(4, '1'), by(5, 'atvremote'), by(6, '1.0.0')]))])));
-      if (m[2]) { M.yolla(by(2, vi(1, 622))); M.bagli = true; }
+      if (m[2]) { M.yolla(by(2, vi(1, 622))); M.bagli = true; M.bos = 0; }
       if (m[8]) M.yolla(by(9, vi(1, (coz(m[8][0])[1] || [0])[0])));
       if (m[40]) { M.acik = (coz(m[40][0])[1] || [0])[0] === 1; M.bagli = true; M.sonDegisim = Date.now(); const b = M.bekleyen; M.bekleyen = []; b.forEach((f) => f()); }
       // Ses seviyesi (RemoteSetVolumeLevel): 6 = en yüksek, 7 = seviye, 8 = sessiz
@@ -88,7 +88,9 @@ function yeniTV(cfg) {
     s.on('close', () => {
       if (M.sock === s) M.sock = null; M.bagli = false; durumYaz();
       if (M.kapali) return;
-      M.zamanlayici = setTimeout(async () => { await M.ipBul(); M.baglan(); }, 10000);
+      // TV kapalıyken (Mi Stick/Box Wi-Fi'dan düşer) 10 sn'de bir değil, giderek seyrekleşen aralıkla dene (10 sn → en çok 2 dk)
+      M.bos = Math.min((M.bos || 0) + 1, 5);
+      M.zamanlayici = setTimeout(async () => { await M.ipBul(); M.baglan(); }, Math.min(10000 * 2 ** (M.bos - 1), 120000));
     });
   };
   M.durumBekle = (ms) => new Promise((ok) => { const t = setTimeout(ok, ms); M.bekleyen.push(() => { clearTimeout(t); ok(); }); });
