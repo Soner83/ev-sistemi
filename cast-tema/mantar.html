@@ -3,7 +3,7 @@
 <title>Mantar kart</title>
 <style>
 :root{--bg:rgba(255,255,255,.3);--fg:#fff;--soluk:rgba(255,255,255,.88);--satir:rgba(255,255,255,.14);--satirOn:rgba(255,255,255,.24);--ic:rgba(255,255,255,.2);
---sari:#ffb020;--turuncu:#ff8a1f;--pembe:#ff5fa8;--yesil:#2fd98c;--kirmizi:#ff4d4d;--mavi:#7c6cff;--mor:#b98cff;--led:#3fb0ff;--font:"Segoe UI",Roboto,system-ui,sans-serif}
+--sari:#ffb020;--turuncu:#ff8a1f;--pembe:#ff5fa8;--yesil:#2fd98c;--kirmizi:#ff9e9e;--mavi:#7c6cff;--mor:#b98cff;--led:#3fb0ff;--font:"Segoe UI",Roboto,system-ui,sans-serif}
 *{box-sizing:border-box}
 html{background:transparent}
 body{margin:0;height:100vh;overflow:hidden;background:var(--bg);border-radius:14px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28);color:var(--fg);font-family:var(--font);
@@ -59,14 +59,14 @@ body.tek .m b{white-space:pre-line;font-size:14px;line-height:1.15}
 .liste{flex:1;display:flex;flex-direction:column;gap:6px;min-height:0;overflow:hidden}
 .kayit{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:12px;background:var(--satir);min-height:0}
 .kayit i{width:26px;height:26px;border-radius:50%;flex:none;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:14px;color:#08301d;background:var(--yesil)}
-.kayit i.x{background:var(--kirmizi);color:#3a0000}
+.kayit i.x{background:#ff9e9e;color:#3a0000}
 .kayit b{flex:1;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:none}
-.kayit i.renkli{color:rgba(25,12,0,.85)}.kayit.net i.x{background:var(--kirmizi);color:#3a0000}
+.kayit i.renkli{color:rgba(25,12,0,.85)}.kayit.net i.x{background:#ff9e9e;color:#3a0000}
 .kayit.sarj i{background:var(--led);color:#fff}.kayit.sarj i.bitti{background:rgba(255,255,255,.55);color:#1d2a33}
 .kayit.sis i{background:var(--turuncu,#ff8a1f);color:#3a1a00}
 .kayit.net i{background:var(--led);color:#fff}.kayit.net i.kes{background:rgba(255,255,255,.55);color:#1d2a33}
 .kayit span{font-size:13px;color:var(--soluk);flex:none}
-.kayit.kir b,.kayit.kir span{color:var(--kirmizi)}
+.kayit.kir b,.kayit.kir span{color:#ff9e9e}
 /* Ölçümler */
 .olc{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;min-height:0}
 .pan{border-radius:14px;background:var(--satir);padding:9px 10px 6px;display:flex;flex-direction:column;min-width:0;min-height:0}
