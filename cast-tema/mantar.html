@@ -66,6 +66,7 @@ body.tek .m b{white-space:pre-line;font-size:14px;line-height:1.15}
 .kayit.sis i{background:var(--turuncu,#ff8a1f);color:#3a1a00}
 .kayit.net i{background:var(--led);color:#fff}.kayit.net i.kes{background:rgba(255,255,255,.55);color:#1d2a33}
 .kayit span{font-size:13px;color:var(--soluk);flex:none}
+.kayit.kir b{color:var(--kirmizi)}
 /* Ölçümler */
 .olc{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;min-height:0}
 .pan{border-radius:14px;background:var(--satir);padding:9px 10px 6px;display:flex;flex-direction:column;min-width:0;min-height:0}
@@ -160,12 +161,12 @@ const GRUP = {
     T('Üst Kat Kamera', 'e14e86ee-9a88-496a-bc18-8bf4afb65fe2', 'kamera', 'var(--kirmizi)', { onay: true }),
     T('Yatak Odası Kamera', '0228eab4-fd97-481b-a6e2-d8fdc0ed0946', 'kamera', 'var(--kirmizi)', { onay: true }),
     T('Çocuk Odası Kamera', '9c02188d-f044-4ae3-bdfa-308a549a3828', 'kamera', 'var(--kirmizi)', { onay: true }),
-    T('Oturma Odası Pencere', '8f35277b-cd3f-48b6-8747-021475d7761f', 'pencere', 'var(--kirmizi)', { sensor: 'contact' }),
-    T('Yemek Odası Pencere', '4b4af3ca-e5ce-440a-82b4-28a787f53d7c', 'pencere', 'var(--kirmizi)', { sensor: 'contact' }),
-    T('Mutfak Pencere', '5f24da26-9d60-473d-87b5-057bf94929d4', 'pencere', 'var(--kirmizi)', { sensor: 'contact' }),
-    T('Oturma Odası Pencere 2', 'dcd5df9c-c7b5-4b84-ba36-38779a40a92e', 'pencere', 'var(--kirmizi)', { sensor: 'contact' }),
     T('Merdiven Hareket', '71ab3393-5567-4e9f-b451-24a61e9f1bc4', 'hareket', 'var(--kirmizi)', { sensor: 'motion' }),
     T('Üst Kat Hareket', '96fa57ce-e937-4f50-be53-4743b8302002', 'hareket', 'var(--kirmizi)', { sensor: 'motion' }),
+    T('Oturma Odası Pencere', '8f35277b-cd3f-48b6-8747-021475d7761f', 'pencere', 'var(--kirmizi)', { sensor: 'contact' }),
+    T('Yemek Odası Pencere', '4b4af3ca-e5ce-440a-82b4-28a787f53d7c', 'pencere', 'var(--kirmizi)', { sensor: 'contact' }),
+    T('Oturma Odası Pencere 2', 'dcd5df9c-c7b5-4b84-ba36-38779a40a92e', 'pencere', 'var(--kirmizi)', { sensor: 'contact' }),
+    T('Mutfak Pencere', '5f24da26-9d60-473d-87b5-057bf94929d4', 'pencere', 'var(--kirmizi)', { sensor: 'contact' }),
   ]},
   // Senaryolar (iHost manuel sahneleri; Node-RED /tema/api/sahne/<sid> üzerinden Cast anahtarıyla çalışır)
   sahne: { tek: true, sut: 5, ogeler: [
@@ -431,6 +432,8 @@ async function logOku() {
       if (l.tip === 'sarj') return `<div class="kayit sarj"><i class="${l.basladi ? '' : 'bitti'}">${PIL}</i><b>${ad}</b><span>${zaman(l.zaman)}</span></div>`;
       const k = l.ok ? konu(ad) : null; return `<div class="kayit"><i class="${l.ok ? (k ? 'renkli' : '') : 'x'}"${k ? ` style="background:${k[1]}"` : ''}>${l.ok ? (k ? k[0] : TIK) : CARPI}</i><b>${ad}</b><span>${zaman(l.zaman)}</span></div>`; }).join('');
     $('iz').className = 'liste'; $('iz').innerHTML = h || '<div class="durum">kayıt yok</div>';
+    // simgesi kırmızı olanların yazısı da kırmızı
+    $('iz').querySelectorAll('.kayit').forEach(k => { const i = k.querySelector('i'); if (i && (i.classList.contains('x') || /var\(--kirmizi\)/.test(i.getAttribute('style') || ''))) k.classList.add('kir'); });
   } catch (e) {}
 }
 $('iz').addEventListener('click', async (e) => {

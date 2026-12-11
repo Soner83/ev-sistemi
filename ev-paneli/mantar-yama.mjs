@@ -1,0 +1,10 @@
+import fs from 'node:fs';
+const kok='C:/Users/soner/Desktop/CLAUDECODE/';
+const H={'x-otomasyon-token':fs.readFileSync(kok+'xiaomi-kopru/gizli/nodered-otomasyon-token.txt','utf8').trim(),'content-type':'application/json','Node-RED-API-Version':'v1'};
+const X='c99d7ff5f7c5a8d3',B='http://192.168.1.112:1880';
+const f=await (await fetch(B+'/flow/'+X,{headers:H})).json();
+fs.writeFileSync(kok+'ev-paneli/yedek/flow-casttema-guvenlik-gunluk-oncesi-20261211.json',JSON.stringify(f,null,1));
+const n=f.nodes.find(x=>x.id==='ctmtp');
+n.format = n.format||'handlebars';
+n.template=fs.readFileSync(kok+'cast-tema/mantar.html','utf8');
+const r=await fetch(B+'/flow/'+X,{method:'PUT',headers:H,body:JSON.stringify(f)});console.log(r.status);
