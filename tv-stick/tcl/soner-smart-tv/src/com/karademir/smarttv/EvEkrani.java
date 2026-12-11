@@ -198,7 +198,7 @@ class EvEkrani extends AltEkran {
                         // Satirlari yalniz "Odasi belirsiz" satiri gerekiyorsa yeniden kur (odak kaymasin)
                         boolean digerVar = false;
                         for (Cihaz c : cihazlar) if ("diger".equals(c.oda)) digerVar = true;
-                        if (digerVar != odaSayac.containsKey("diger")) odalariCiz(); else izgaraCiz();
+                        odalariCiz();
                     }
                     guncelle();
                 } catch (Exception e) { durumYazi.setText("● Veri okunamadı"); durumYazi.setTextColor(Ana.VURGU); }
@@ -371,6 +371,9 @@ class EvEkrani extends AltEkran {
         for (Map.Entry<String, String> e : odaAdi.entrySet()) {
             String k = odaKat.get(e.getKey());
             if (k != null && !k.equals(kat)) { kat = k; katBasligi(k); }
+            boolean bos = ilkVeri;
+            for (Cihaz c : cihazlar) if (e.getKey().equals(c.oda)) { bos = false; break; }
+            if (bos) continue; // cihazi olmayan oda gosterilmez
             odaSatiri(e.getKey(), e.getValue());
         }
         katBasligi("Diğer");
@@ -446,7 +449,10 @@ class EvEkrani extends AltEkran {
         for (Cihaz c : cihazlar) {
             boolean al;
             if (oda.equals("acik")) al = !c.sensor && !c.salt && c.acik && c.cevrimici;
-            else if (oda.equals("iklim")) al = c.sensor;
+            else if (oda.equals("iklim")) {
+                String ak = c.ad.toLowerCase(TR);
+                al = c.sensor && !ak.contains("alarm") && !ak.contains("hub"); // alarm ve hub Hol'de
+            }
             else if (oda.equals("diger")) al = !planVar || "diger".equals(c.oda);
             else al = oda.equals(c.oda);
             if (al) l.add(c);
