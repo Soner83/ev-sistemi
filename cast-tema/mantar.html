@@ -296,8 +296,11 @@ function ciz() {
 }
 async function oku() {
   try {
-    const r = await fetch('/panel/api/devices', { cache: 'no-store' }); const j = await r.json();
-    const l = (j.data && (j.data.device_list || j.data)) || j.device_list || [];
+    const ac = new AbortController(), zt = setTimeout(() => ac.abort(), 8000);
+    const r = await fetch('/panel/api/devices', { cache: 'no-store', signal: ac.signal }); clearTimeout(zt);
+    if (!r.ok) throw new Error('http ' + r.status);
+    const j = await r.json();
+    const l = (j.data && (j.data.device_list || j.data)) || j.device_list; if (!Array.isArray(l)) throw new Error('veri yok');
     const yeni = {}; for (const d of l) yeni[d.serial_number] = d; cihaz = yeni;
     const simdi = Date.now(); for (const k in bekle) if (simdi - bekle[k].t > (G.ogeler[k].bekleMs || 8000) || acikMi(G.ogeler[k], cihaz[G.ogeler[k].sn]) === bekle[k].ac) delete bekle[k];
     ciz();
@@ -438,8 +441,17 @@ $('iz').addEventListener('click', async (e) => {
   try { await fetch('/tema/api/guvenlik/' + modlar[i].sid, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ acik: !modlar[i].acik }) }); } catch (e) {}
   setTimeout(modOku, 800);
 });
-if (G.ozel === 'mod') { modOku(); setInterval(modOku, 5000); }
-else if (G.ozel === 'gunluk') { document.querySelector('.bas').classList.add('orta'); logOku(); setInterval(logOku, 30000); }
-else { if (g === 'guvenlik') { xpilOku().then(ciz); setInterval(xpilOku, 300000); } oku(); setInterval(oku, 3000); if (G.ozel === 'olcum') { gecmisOku(); setInterval(gecmisOku, 300000); } }
+// Yoklama: önceki istek bitmeden yenisi başlamaz, sayfa gizliyken atlanır, görünür olunca hemen yenilenir
+const DONGULER = [];
+function dongu(fn, ms) {
+  let sureyor = false;
+  const calis = async () => { if (sureyor || document.hidden) return; sureyor = true; try { await fn(); } finally { sureyor = false; } };
+  DONGULER.push(calis); calis(); setInterval(calis, ms);
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) DONGULER.forEach(f => f()); });
+if (G.ozel === 'mod') dongu(modOku, 5000);
+else if (G.ozel === 'gunluk') { document.querySelector('.bas').classList.add('orta'); dongu(logOku, 30000); }
+else if (g === 'sahne') ciz();
+else { if (g === 'guvenlik') { xpilOku().then(ciz); dongu(xpilOku, 300000); } dongu(oku, 3000); if (G.ozel === 'olcum') dongu(gecmisOku, 300000); }
 </script>
 </body></html>
