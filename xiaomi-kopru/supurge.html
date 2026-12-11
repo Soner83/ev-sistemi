@@ -408,7 +408,7 @@ function planCiz(j) {
     if (halka) { g.strokeStyle = '#2a9d8f'; g.lineWidth = 2.5 * s; g.beginPath(); g.arc(X, Y, r + 4.5 * s, 0, 7); g.stroke(); } };
   const yuvada = j.sarj && j.robot && j.sarj[0] === j.robot[0] && j.sarj[1] === j.robot[1];
   if (j.sarj && !yuvada) disk(es(j.sarj), '#2a9d8f', 5 * s);
-  if (j.robot) { const p = es(j.robot); if (D === 'alt' && yuvada && p) p.y += 0.085; /* komodin görünsün */ disk(p, '#1d4ed8', 6.5 * s, yuvada);
+  if (j.robot) { const p = es(j.robot); if (D === 'alt' && yuvada && p) p.y += 0.048; /* komodin görünsün */ disk(p, '#1d4ed8', 6.5 * s, yuvada);
     if (p) { g.fillStyle = '#9fc3da'; g.beginPath(); g.arc(p.x * R.width, p.y * R.height, 2.4 * s, 0, 7); g.fill(); } }
 }
 
