@@ -34,7 +34,13 @@ const SERVICE_ADDR = 'http://192.168.1.112:1880/xiaomi/service';
 const COUNTRY = 'sg';
 const SENSORS = ${JSON.stringify(SENSORS)};
 function readJson(f, d) { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { return d; } }
-function writeJson(f, o) { fs.mkdirSync(DIR, { recursive: true }); fs.writeFileSync(f, JSON.stringify(o, null, 1)); }
+function writeJson(f, o) {
+  // Aynı içerik tekrar yazılmaz (eMMC aşınması); yazma geçici dosya + yeniden adlandırmayla atomik
+  const s = JSON.stringify(o, null, 1);
+  try { if (fs.readFileSync(f, 'utf8') === s) return; } catch (e) {}
+  fs.mkdirSync(DIR, { recursive: true });
+  const tmp = f + '.tmp'; fs.writeFileSync(tmp, s); fs.renameSync(tmp, f);
+}
 function req(opts, body) {
   return new Promise((res, rej) => {
     const lib = opts.protocol === 'http:' ? http : https;
@@ -408,7 +414,7 @@ try {
 {
   const res = add({ type: 'http response', name: 'json', statusCode: '', headers: { 'content-type': 'application/json' }, x: 640, wires: [] });
   const fn = add({ type: 'function', name: 'oturumu kaydet', outputs: 1, libs: LIBS, x: 420, wires: [[res]],
-    func: COMMON + `const b = msg.payload || {};\nif (typeof b !== 'object' || !/^\\d+$/.test(String(b.userId||'')) || typeof b.ssecurity !== 'string' || typeof b.serviceToken !== 'string' || b.ssecurity.length > 200 || b.serviceToken.length > 2000) { msg.statusCode = 400; msg.payload = { ok: false }; return msg; }\nwriteJson(SESSION_FILE, { userId: String(b.userId), ssecurity: b.ssecurity, serviceToken: b.serviceToken });\nconst info = flow.get('info') || {}; info.authHata = false; info.hata = null; flow.set('info', info);\nmsg.statusCode = 200; msg.payload = { ok: true };\nreturn msg;` });
+    func: COMMON + `const ip = String((msg.req && (msg.req.ip || (msg.req.socket && msg.req.socket.remoteAddress))) || '');\nif (!/^(::ffff:)?(127\\.0\\.0\\.1|192\\.168\\.1\\.\\d{1,3})$|^::1$/.test(ip)) { msg.statusCode = 403; msg.payload = { ok: false }; return msg; }\nconst b = msg.payload || {};\nif (typeof b !== 'object' || !/^\\d+$/.test(String(b.userId||'')) || typeof b.ssecurity !== 'string' || typeof b.serviceToken !== 'string' || b.ssecurity.length > 200 || b.serviceToken.length > 2000) { msg.statusCode = 400; msg.payload = { ok: false }; return msg; }\nwriteJson(SESSION_FILE, { userId: String(b.userId), ssecurity: b.ssecurity, serviceToken: b.serviceToken });\nconst info = flow.get('info') || {}; info.authHata = false; info.hata = null; flow.set('info', info);\nmsg.statusCode = 200; msg.payload = { ok: true };\nreturn msg;` });
   add({ type: 'http in', name: 'POST /xiaomi/api/oturum', url: '/xiaomi/api/oturum', method: 'post', upload: false, swaggerDoc: '', x: 170, wires: [[fn]] });
   row();
 }
@@ -745,8 +751,8 @@ const call = async (method, body) => {
 };
 const st = readJson(STATE_FILE, { reg: {}, last: {}, val: {} });
 st.kart = st.kart || {};
-const liste = await call('GET');
-const mevcut = JSON.stringify(liste.json);
+let mevcut = '';
+try { const liste = await call('GET'); mevcut = JSON.stringify(liste.json); } catch (e) { node.warn('kart listesi okunamadı: ' + (e.message || e)); return null; }
 const info = flow.get('info') || {}; info.kart = {};
 const KARTLAR = [];
 for (const v of VACS) {
@@ -756,8 +762,9 @@ for (const v of VACS) {
 for (const c of KARTLAR) {
   const src = 'http://192.168.1.112:1880' + c.yol;
   if (st.kart[c.key] || mevcut.includes(c.yol)) { info.kart[c.ad] = 'zaten var'; continue; }
-  const r = await call('POST', { label: c.label, web_settings: { default: '2×1', dimensions: [{ size: '2×1', src }, { size: '1×1', src }], drawer_component: { src } },
-    cast_settings: { default: '2×2', dimensions: [{ size: '2×2', src }] } });
+  let r;
+  try { r = await call('POST', { label: c.label, web_settings: { default: '2×1', dimensions: [{ size: '2×1', src }, { size: '1×1', src }], drawer_component: { src } },
+    cast_settings: { default: '2×2', dimensions: [{ size: '2×2', src }] } }); } catch (e) { info.kart[c.ad] = 'hata ' + String(e.message || e).slice(0, 100); continue; }
   info.kart[c.ad] = r.status + ' ' + JSON.stringify(r.json).slice(0, 200);
   const id = r.json && r.json.data && (r.json.data.id || r.json.data.card_id);
   if (r.status === 200 && r.json && r.json.error === 0) { st.kart[c.key] = id || true; writeJson(STATE_FILE, st); }
