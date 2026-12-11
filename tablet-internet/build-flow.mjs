@@ -244,6 +244,39 @@ context.set('yapilan', yapilan); context.set('hatali', hatali);
 return null;` });
   add({ type: 'inject', name: '1 dk', props: [], repeat: '60', crontab: '', once: true, onceDelay: '30', topic: '', x: 150, y: 740, wires: [[fn]] });
 }
+// 4c) Tablet bekçisi (2026-12-11): tabletler rastgele ("özel") MAC'e geçince engel tanımıyor.
+//   5 dakikada bir modemin cihaz listesine bakar; adı Galaxy-Tab / S19-Max-Pro / Tablet olan ama "huuuu" profilinde olmayan
+//   MAC'i profile ekler. iHost tableti (62:A6:D1:3D:CF:0D, adı yalnız "Tablet") ve "Tablet Şarjı" prizi hariç. Turda en çok 3 ekleme.
+{
+  const fn = add({ type: 'function', name: 'tablet bekçisi', libs: LIBS, outputs: 0, x: 400, y: 820, wires: [], func: COMMON + String.raw`
+if (!fs.existsSync(KIMLIK)) return null;
+const HARIC_MAC = ['62:A6:D1:3D:CF:0D'];
+const tabletMi = (ad) => { const s = String(ad || '').replace(/[^\p{L}\p{N}\s-]/gu, '').trim(); return /galaxy[- ]?tab|s19[- ]?max|tablet/i.test(s) && !/şarj|sarj/i.test(s) && !/^tablet$/i.test(s); };
+try {
+  const eklenen = await modemIle(async (m) => {
+    const p = await m.profil();
+    const bilinen = new Set((await m.islem('gl', 'DEV2_PC_PROFILE_DEVICE')).map((d) => String(d.deviceMac).toUpperCase()));
+    const hosts = await m.islem('gl', 'DEV2_HOST_ENTRY');
+    const yeni = [];
+    for (const h of (Array.isArray(hosts) ? hosts : [])) {
+      const mac = String(h.physAddress || '').toUpperCase(), ad = String(h.hostName || '').trim();
+      if (!/^([0-9A-F]{2}:){5}[0-9A-F]{2}$/.test(mac) || bilinen.has(mac) || HARIC_MAC.includes(mac) || !tabletMi(ad)) continue;
+      yeni.push({ mac, ad });
+    }
+    const ok = [];
+    for (const y of yeni.slice(0, 3)) { await m.islem('ao', 'DEV2_PC_PROFILE_DEVICE', { pstack: p.stack, deviceMac: y.mac, entryName: y.ad, clientType: '' }); ok.push(y); }
+    return { ok, bekleyen: Math.max(0, yeni.length - 3) };
+  });
+  if (eklenen.ok.length) {
+    const F = '/data/tablet-bekci.json', j = readJson(F, { olaylar: [] });
+    j.olaylar = (j.olaylar || []).concat(eklenen.ok.map((y) => ({ zaman: Date.now(), mac: y.mac, ad: y.ad }))).slice(-50); writeJson(F, j);
+    node.warn('Profile eklendi: ' + eklenen.ok.map((y) => y.mac + ' ' + y.ad).join(', '));
+  }
+  node.status({ fill: 'green', shape: 'dot', text: 'tamam ' + new Date().toLocaleTimeString('tr-TR', { timeZone: 'Europe/Istanbul' }) + (eklenen.ok.length ? ' · +' + eklenen.ok.length : '') });
+} catch (e) { node.status({ fill: 'red', shape: 'ring', text: String(e.message || e).slice(0, 40) }); }
+return null;` });
+  add({ type: 'inject', name: '5 dk', props: [], repeat: '300', crontab: '', once: true, onceDelay: '60', topic: '', x: 150, y: 820, wires: [[fn]] });
+}
 // 5) Kimlik kaydet (yerel ağ): modemde dener, doğruysa kaydeder ve iHost'a cihazı ekler
 {
   const res = jsonRes(380);

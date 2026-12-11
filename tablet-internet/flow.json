@@ -272,6 +272,50 @@
    "z": "26ae3d8a70ec85bd"
   },
   {
+   "type": "function",
+   "name": "tablet bekçisi",
+   "libs": [
+    {
+     "var": "crypto",
+     "module": "crypto"
+    },
+    {
+     "var": "fs",
+     "module": "fs"
+    },
+    {
+     "var": "http",
+     "module": "http"
+    }
+   ],
+   "outputs": 0,
+   "x": 400,
+   "y": 820,
+   "wires": [],
+   "func": "\nconst DIR = '/data/tablet-internet';\nconst KIMLIK = DIR + '/kimlik.json';\nconst DURUM = DIR + '/durum.json';\nconst PROFIL = \"huuuu\";\nconst AD = \"TABLET İNTERNETİ\";\nconst T3 = \"tablet-internet-huuuu\";\nconst SERVICE_ADDR = 'http://192.168.1.112:1880/tablet/service';\nfunction readJson(f, d) { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { return d; } }\nfunction writeJson(f, o) { fs.mkdirSync(DIR, { recursive: true }); fs.writeFileSync(f, JSON.stringify(o, null, 1), { mode: 0o600 }); }\nfunction istek(o, govde) {\n  return new Promise((ok, red) => {\n    const r = http.request(o, (res) => { let b = ''; res.setEncoding('utf8'); res.on('data', (c) => b += c); res.on('end', () => ok({ status: res.statusCode, headers: res.headers, body: b })); });\n    r.setTimeout(15000, () => r.destroy(new Error('zaman aşımı')));\n    r.on('error', red); if (govde != null) r.write(govde); r.end();\n  });\n}\n// ---- TP-Link EX520v (cgi_gdpr: RSA-512 dolgusuz imza + AES-128-CBC) ----\nfunction modPow(b, e, m) { let r = 1n; b %= m; while (e > 0n) { if (e & 1n) r = r * b % m; b = b * b % m; e >>= 1n; } return r; }\nfunction rakam(n) { const b = crypto.randomBytes(n); let s = ''; for (const x of b) s += String(x % 10); return s; }\nclass Modem {\n  constructor() { this.cerez = ''; this.token = '0'; }\n  async http(yol, govde, tokenli) {\n    const h = { Referer: 'http://192.168.1.1/' };\n    if (this.cerez) h.Cookie = this.cerez;\n    if (tokenli) h.TokenID = this.token;\n    if (govde != null) { h['Content-Type'] = 'text/plain'; h['Content-Length'] = Buffer.byteLength(govde); }\n    const r = await istek({ hostname: '192.168.1.1', port: 80, path: yol, method: govde == null ? 'GET' : 'POST', headers: h }, govde);\n    const sc = r.headers['set-cookie']; if (sc) this.cerez = sc.map((c) => c.split(';')[0]).join('; ');\n    return r.body;\n  }\n  rsa(s) {\n    const b = Buffer.from(s, 'utf8'); let out = '';\n    for (let p = 0; p < b.length; p += 64) {\n      const blok = Buffer.alloc(64); b.copy(blok, 0, p, Math.min(p + 64, b.length));\n      out += modPow(BigInt('0x' + blok.toString('hex')), this.e, this.n).toString(16).padStart(128, '0');\n    }\n    return out;\n  }\n  aes(sifrele, veri) {\n    const c = (sifrele ? crypto.createCipheriv : crypto.createDecipheriv)('aes-128-cbc', Buffer.from(this.key, 'utf8'), Buffer.from(this.iv, 'utf8'));\n    return Buffer.concat([c.update(veri), c.final()]);\n  }\n  async gonder(json, giris) {\n    const veri = this.aes(true, Buffer.from(json, 'utf8')).toString('base64');\n    const imza = (giris ? 'key=' + this.key + '&iv=' + this.iv + '&' : '') + 'h=' + this.hash + '&s=' + (this.seq + veri.length);\n    const c = (await this.http('/cgi_gdpr?9', 'sign=' + this.rsa(imza) + '\\r\\ndata=' + veri + '\\r\\n', !giris)).trim();\n    if (!c) return '';\n    try { return this.aes(false, Buffer.from(c, 'base64')).toString('utf8'); } catch (e) { return c; }\n  }\n  async giris(k) {\n    const p = await this.http('/cgi/getGDPRParm', '', false);\n    this.n = BigInt('0x' + /nn=\"([0-9a-fA-F]+)\"/.exec(p)[1]);\n    this.e = BigInt('0x' + /ee=\"([0-9a-fA-F]+)\"/.exec(p)[1]);\n    this.seq = Number(/seq=\"(\\d+)\"/.exec(p)[1]);\n    this.key = rakam(16); this.iv = rakam(16);\n    this.hash = crypto.createHash('md5').update(k.kullanici + k.sifre, 'utf8').digest('hex');\n    const b64 = (s) => Buffer.from(s, 'utf8').toString('base64');\n    const c = await this.gonder(JSON.stringify({ data: { UserName: b64(k.kullanici), Passwd: b64(k.sifre), Action: '1', stack: '0,0,0,0,0,0', pstack: '0,0,0,0,0,0' }, operation: 'cgi', oid: '/cgi/login' }) + '\\r\\n', true);\n    if (/71233/.test(c)) { const e = new Error('Modem: kullanıcı adı veya şifre yanlış'); e.yanlis = true; throw e; }\n    if (!/\\$\\.ret\\s*=\\s*0\\s*;/.test(c) && !/\"success\"\\s*:\\s*true/.test(c)) throw new Error('Modem girişi olmadı: ' + c.slice(0, 80));\n    const ana = await this.http('/', null, false);\n    const m = /token\\s*=\\s*\"([^\"]+)\"/.exec(ana); if (!m) throw new Error('Modem anahtarı bulunamadı');\n    this.token = m[1];\n  }\n  async cikis() { try { await this.gonder(JSON.stringify({ data: { stack: '0,0,0,0,0,0', pstack: '0,0,0,0,0,0' }, operation: 'cgi', oid: '/cgi/logout' }) + '\\r\\n', false); } catch (e) {} }\n  async islem(operation, oid, data) {\n    const c = await this.gonder(JSON.stringify({ data: Object.assign({ stack: '0,0,0,0,0,0', pstack: '0,0,0,0,0,0' }, data || {}), operation, oid }) + '\\r\\n', false);\n    let j; try { j = JSON.parse(c); } catch (e) { throw new Error('Modem yanıtı okunamadı: ' + c.slice(0, 80)); }\n    if (!j.success && j.errorcode !== 0) throw new Error('Modem hata ' + j.errorcode);\n    return j.data;\n  }\n  async profil() {\n    const l = await this.islem('gl', 'DEV2_PC_PROFILE');\n    const p = (Array.isArray(l) ? l : []).find((x) => x.name === PROFIL);\n    if (!p) throw new Error('Modemde \"' + PROFIL + '\" profili yok');\n    return p;\n  }\n}\n// Tek seferde bir modem işlemi (aynı anda iki giriş modemi şaşırtır)\nasync function modemIle(fn) {\n  const k = readJson(KIMLIK, null);\n  if (!k) throw new Error('Modem kullanıcı adı/şifresi girilmedi (/tablet/ayar)');\n  while (flow.get('mesgul') && Date.now() - flow.get('mesgul') < 60000) await new Promise((r) => setTimeout(r, 300));\n  flow.set('mesgul', Date.now());\n  const m = new Modem();\n  try { await m.giris(k); return await fn(m); }\n  finally { await m.cikis(); flow.set('mesgul', 0); }\n}\nasync function durumOku() { return modemIle(async (m) => (await m.profil()).status === '1'); }\nasync function durumYaz(acik) {\n  return modemIle(async (m) => {\n    const p = await m.profil();\n    await m.islem('so', 'DEV2_PC_PROFILE', { status: acik ? '1' : '0', stack: p.stack });\n    return (await m.profil()).status === '1';\n  });\n}\n// ---- iHost ----\nasync function ihost(event) {\n  const tok = fs.readFileSync('/data/ev-paneli-token.txt', 'utf8').trim();\n  const body = JSON.stringify({ event });\n  const r = await istek({ hostname: '192.168.1.112', port: 80, path: '/open-api/v2/rest/thirdparty/event', method: 'POST',\n    headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) } }, body);\n  let j; try { j = JSON.parse(r.body); } catch (e) { j = { ham: r.body.slice(0, 200) }; }\n  return { status: r.status, json: j };\n}\nconst durumState = (acik) => ({ power: { powerState: acik ? 'on' : 'off' } });\nasync function kaydet(acik) {\n  const ep = { third_serial_number: T3, name: AD, display_category: 'switch', capabilities: [{ capability: 'power', permission: '1100' }],\n    state: durumState(acik), manufacturer: 'TP-Link', model: 'EX520v ebeveyn kontrolü', firmware_version: '1.0.0', service_address: SERVICE_ADDR, tags: { kaynak: 'tablet-internet' } };\n  const r = await ihost({ header: { name: 'DiscoveryRequest', message_id: crypto.randomUUID(), version: '2' }, payload: { endpoints: [ep] } });\n  const sn = r.json && r.json.payload && r.json.payload.endpoints && r.json.payload.endpoints[0] && r.json.payload.endpoints[0].serial_number;\n  if (!sn) throw new Error('iHost kayıt başarısız: ' + JSON.stringify(r.json).slice(0, 200));\n  return { serial_number: sn, third_serial_number: T3 };\n}\nasync function bildir(acik) {\n  const d = readJson(DURUM, {});\n  if (!d.kayit) { d.kayit = await kaydet(acik); }\n  else {\n    const r = await ihost({ header: { name: 'DeviceStatesChangeReport', message_id: crypto.randomUUID(), version: '2' }, endpoint: d.kayit, payload: { state: durumState(acik) } });\n    if (r.status !== 200 || (r.json && r.json.header && r.json.header.name === 'ErrorResponse')) {\n      // cihaz iHost'tan silinmiş olabilir → yeniden kaydet\n      d.kayit = await kaydet(acik);\n    }\n  }\n  d.acik = acik; d.zaman = new Date().toISOString(); d.hata = null; writeJson(DURUM, d);\n}\nconst yerelMi = (msg, sadeceIhost) => {\n  const ip = String((msg.req && (msg.req.ip || (msg.req.socket && msg.req.socket.remoteAddress))) || '').replace(/^::ffff:/, '');\n  return sadeceIhost ? /^(127\\.0\\.0\\.1|192\\.168\\.1\\.112|::1)$/.test(ip) : /^(127\\.0\\.0\\.1|::1|192\\.168\\.1\\.\\d+)$/.test(ip);\n};\nconst hataYaz = (e) => { const d = readJson(DURUM, {}); d.hata = String(e.message || e).slice(0, 150); d.hataZaman = new Date().toISOString(); writeJson(DURUM, d); };\n\nif (!fs.existsSync(KIMLIK)) return null;\nconst HARIC_MAC = ['62:A6:D1:3D:CF:0D'];\nconst tabletMi = (ad) => { const s = String(ad || '').replace(/[^\\p{L}\\p{N}\\s-]/gu, '').trim(); return /galaxy[- ]?tab|s19[- ]?max|tablet/i.test(s) && !/şarj|sarj/i.test(s) && !/^tablet$/i.test(s); };\ntry {\n  const eklenen = await modemIle(async (m) => {\n    const p = await m.profil();\n    const bilinen = new Set((await m.islem('gl', 'DEV2_PC_PROFILE_DEVICE')).map((d) => String(d.deviceMac).toUpperCase()));\n    const hosts = await m.islem('gl', 'DEV2_HOST_ENTRY');\n    const yeni = [];\n    for (const h of (Array.isArray(hosts) ? hosts : [])) {\n      const mac = String(h.physAddress || '').toUpperCase(), ad = String(h.hostName || '').trim();\n      if (!/^([0-9A-F]{2}:){5}[0-9A-F]{2}$/.test(mac) || bilinen.has(mac) || HARIC_MAC.includes(mac) || !tabletMi(ad)) continue;\n      yeni.push({ mac, ad });\n    }\n    const ok = [];\n    for (const y of yeni.slice(0, 3)) { await m.islem('ao', 'DEV2_PC_PROFILE_DEVICE', { pstack: p.stack, deviceMac: y.mac, entryName: y.ad, clientType: '' }); ok.push(y); }\n    return { ok, bekleyen: Math.max(0, yeni.length - 3) };\n  });\n  if (eklenen.ok.length) {\n    const F = '/data/tablet-bekci.json', j = readJson(F, { olaylar: [] });\n    j.olaylar = (j.olaylar || []).concat(eklenen.ok.map((y) => ({ zaman: Date.now(), mac: y.mac, ad: y.ad }))).slice(-50); writeJson(F, j);\n    node.warn('Profile eklendi: ' + eklenen.ok.map((y) => y.mac + ' ' + y.ad).join(', '));\n  }\n  node.status({ fill: 'green', shape: 'dot', text: 'tamam ' + new Date().toLocaleTimeString('tr-TR', { timeZone: 'Europe/Istanbul' }) + (eklenen.ok.length ? ' · +' + eklenen.ok.length : '') });\n} catch (e) { node.status({ fill: 'red', shape: 'ring', text: String(e.message || e).slice(0, 40) }); }\nreturn null;",
+   "id": "ti26ae0000000014",
+   "z": "26ae3d8a70ec85bd"
+  },
+  {
+   "type": "inject",
+   "name": "5 dk",
+   "props": [],
+   "repeat": "300",
+   "crontab": "",
+   "once": true,
+   "onceDelay": "60",
+   "topic": "",
+   "x": 150,
+   "y": 820,
+   "wires": [
+    [
+     "ti26ae0000000014"
+    ]
+   ],
+   "id": "ti26ae0000000015",
+   "z": "26ae3d8a70ec85bd"
+  },
+  {
    "type": "http response",
    "name": "json",
    "statusCode": "",
@@ -282,7 +326,7 @@
    "x": 680,
    "y": 380,
    "wires": [],
-   "id": "ti26ae0000000014",
+   "id": "ti26ae0000000016",
    "z": "26ae3d8a70ec85bd"
   },
   {
@@ -307,11 +351,11 @@
    "y": 380,
    "wires": [
     [
-     "ti26ae0000000014"
+     "ti26ae0000000016"
     ]
    ],
    "func": "\nconst DIR = '/data/tablet-internet';\nconst KIMLIK = DIR + '/kimlik.json';\nconst DURUM = DIR + '/durum.json';\nconst PROFIL = \"huuuu\";\nconst AD = \"TABLET İNTERNETİ\";\nconst T3 = \"tablet-internet-huuuu\";\nconst SERVICE_ADDR = 'http://192.168.1.112:1880/tablet/service';\nfunction readJson(f, d) { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { return d; } }\nfunction writeJson(f, o) { fs.mkdirSync(DIR, { recursive: true }); fs.writeFileSync(f, JSON.stringify(o, null, 1), { mode: 0o600 }); }\nfunction istek(o, govde) {\n  return new Promise((ok, red) => {\n    const r = http.request(o, (res) => { let b = ''; res.setEncoding('utf8'); res.on('data', (c) => b += c); res.on('end', () => ok({ status: res.statusCode, headers: res.headers, body: b })); });\n    r.setTimeout(15000, () => r.destroy(new Error('zaman aşımı')));\n    r.on('error', red); if (govde != null) r.write(govde); r.end();\n  });\n}\n// ---- TP-Link EX520v (cgi_gdpr: RSA-512 dolgusuz imza + AES-128-CBC) ----\nfunction modPow(b, e, m) { let r = 1n; b %= m; while (e > 0n) { if (e & 1n) r = r * b % m; b = b * b % m; e >>= 1n; } return r; }\nfunction rakam(n) { const b = crypto.randomBytes(n); let s = ''; for (const x of b) s += String(x % 10); return s; }\nclass Modem {\n  constructor() { this.cerez = ''; this.token = '0'; }\n  async http(yol, govde, tokenli) {\n    const h = { Referer: 'http://192.168.1.1/' };\n    if (this.cerez) h.Cookie = this.cerez;\n    if (tokenli) h.TokenID = this.token;\n    if (govde != null) { h['Content-Type'] = 'text/plain'; h['Content-Length'] = Buffer.byteLength(govde); }\n    const r = await istek({ hostname: '192.168.1.1', port: 80, path: yol, method: govde == null ? 'GET' : 'POST', headers: h }, govde);\n    const sc = r.headers['set-cookie']; if (sc) this.cerez = sc.map((c) => c.split(';')[0]).join('; ');\n    return r.body;\n  }\n  rsa(s) {\n    const b = Buffer.from(s, 'utf8'); let out = '';\n    for (let p = 0; p < b.length; p += 64) {\n      const blok = Buffer.alloc(64); b.copy(blok, 0, p, Math.min(p + 64, b.length));\n      out += modPow(BigInt('0x' + blok.toString('hex')), this.e, this.n).toString(16).padStart(128, '0');\n    }\n    return out;\n  }\n  aes(sifrele, veri) {\n    const c = (sifrele ? crypto.createCipheriv : crypto.createDecipheriv)('aes-128-cbc', Buffer.from(this.key, 'utf8'), Buffer.from(this.iv, 'utf8'));\n    return Buffer.concat([c.update(veri), c.final()]);\n  }\n  async gonder(json, giris) {\n    const veri = this.aes(true, Buffer.from(json, 'utf8')).toString('base64');\n    const imza = (giris ? 'key=' + this.key + '&iv=' + this.iv + '&' : '') + 'h=' + this.hash + '&s=' + (this.seq + veri.length);\n    const c = (await this.http('/cgi_gdpr?9', 'sign=' + this.rsa(imza) + '\\r\\ndata=' + veri + '\\r\\n', !giris)).trim();\n    if (!c) return '';\n    try { return this.aes(false, Buffer.from(c, 'base64')).toString('utf8'); } catch (e) { return c; }\n  }\n  async giris(k) {\n    const p = await this.http('/cgi/getGDPRParm', '', false);\n    this.n = BigInt('0x' + /nn=\"([0-9a-fA-F]+)\"/.exec(p)[1]);\n    this.e = BigInt('0x' + /ee=\"([0-9a-fA-F]+)\"/.exec(p)[1]);\n    this.seq = Number(/seq=\"(\\d+)\"/.exec(p)[1]);\n    this.key = rakam(16); this.iv = rakam(16);\n    this.hash = crypto.createHash('md5').update(k.kullanici + k.sifre, 'utf8').digest('hex');\n    const b64 = (s) => Buffer.from(s, 'utf8').toString('base64');\n    const c = await this.gonder(JSON.stringify({ data: { UserName: b64(k.kullanici), Passwd: b64(k.sifre), Action: '1', stack: '0,0,0,0,0,0', pstack: '0,0,0,0,0,0' }, operation: 'cgi', oid: '/cgi/login' }) + '\\r\\n', true);\n    if (/71233/.test(c)) { const e = new Error('Modem: kullanıcı adı veya şifre yanlış'); e.yanlis = true; throw e; }\n    if (!/\\$\\.ret\\s*=\\s*0\\s*;/.test(c) && !/\"success\"\\s*:\\s*true/.test(c)) throw new Error('Modem girişi olmadı: ' + c.slice(0, 80));\n    const ana = await this.http('/', null, false);\n    const m = /token\\s*=\\s*\"([^\"]+)\"/.exec(ana); if (!m) throw new Error('Modem anahtarı bulunamadı');\n    this.token = m[1];\n  }\n  async cikis() { try { await this.gonder(JSON.stringify({ data: { stack: '0,0,0,0,0,0', pstack: '0,0,0,0,0,0' }, operation: 'cgi', oid: '/cgi/logout' }) + '\\r\\n', false); } catch (e) {} }\n  async islem(operation, oid, data) {\n    const c = await this.gonder(JSON.stringify({ data: Object.assign({ stack: '0,0,0,0,0,0', pstack: '0,0,0,0,0,0' }, data || {}), operation, oid }) + '\\r\\n', false);\n    let j; try { j = JSON.parse(c); } catch (e) { throw new Error('Modem yanıtı okunamadı: ' + c.slice(0, 80)); }\n    if (!j.success && j.errorcode !== 0) throw new Error('Modem hata ' + j.errorcode);\n    return j.data;\n  }\n  async profil() {\n    const l = await this.islem('gl', 'DEV2_PC_PROFILE');\n    const p = (Array.isArray(l) ? l : []).find((x) => x.name === PROFIL);\n    if (!p) throw new Error('Modemde \"' + PROFIL + '\" profili yok');\n    return p;\n  }\n}\n// Tek seferde bir modem işlemi (aynı anda iki giriş modemi şaşırtır)\nasync function modemIle(fn) {\n  const k = readJson(KIMLIK, null);\n  if (!k) throw new Error('Modem kullanıcı adı/şifresi girilmedi (/tablet/ayar)');\n  while (flow.get('mesgul') && Date.now() - flow.get('mesgul') < 60000) await new Promise((r) => setTimeout(r, 300));\n  flow.set('mesgul', Date.now());\n  const m = new Modem();\n  try { await m.giris(k); return await fn(m); }\n  finally { await m.cikis(); flow.set('mesgul', 0); }\n}\nasync function durumOku() { return modemIle(async (m) => (await m.profil()).status === '1'); }\nasync function durumYaz(acik) {\n  return modemIle(async (m) => {\n    const p = await m.profil();\n    await m.islem('so', 'DEV2_PC_PROFILE', { status: acik ? '1' : '0', stack: p.stack });\n    return (await m.profil()).status === '1';\n  });\n}\n// ---- iHost ----\nasync function ihost(event) {\n  const tok = fs.readFileSync('/data/ev-paneli-token.txt', 'utf8').trim();\n  const body = JSON.stringify({ event });\n  const r = await istek({ hostname: '192.168.1.112', port: 80, path: '/open-api/v2/rest/thirdparty/event', method: 'POST',\n    headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) } }, body);\n  let j; try { j = JSON.parse(r.body); } catch (e) { j = { ham: r.body.slice(0, 200) }; }\n  return { status: r.status, json: j };\n}\nconst durumState = (acik) => ({ power: { powerState: acik ? 'on' : 'off' } });\nasync function kaydet(acik) {\n  const ep = { third_serial_number: T3, name: AD, display_category: 'switch', capabilities: [{ capability: 'power', permission: '1100' }],\n    state: durumState(acik), manufacturer: 'TP-Link', model: 'EX520v ebeveyn kontrolü', firmware_version: '1.0.0', service_address: SERVICE_ADDR, tags: { kaynak: 'tablet-internet' } };\n  const r = await ihost({ header: { name: 'DiscoveryRequest', message_id: crypto.randomUUID(), version: '2' }, payload: { endpoints: [ep] } });\n  const sn = r.json && r.json.payload && r.json.payload.endpoints && r.json.payload.endpoints[0] && r.json.payload.endpoints[0].serial_number;\n  if (!sn) throw new Error('iHost kayıt başarısız: ' + JSON.stringify(r.json).slice(0, 200));\n  return { serial_number: sn, third_serial_number: T3 };\n}\nasync function bildir(acik) {\n  const d = readJson(DURUM, {});\n  if (!d.kayit) { d.kayit = await kaydet(acik); }\n  else {\n    const r = await ihost({ header: { name: 'DeviceStatesChangeReport', message_id: crypto.randomUUID(), version: '2' }, endpoint: d.kayit, payload: { state: durumState(acik) } });\n    if (r.status !== 200 || (r.json && r.json.header && r.json.header.name === 'ErrorResponse')) {\n      // cihaz iHost'tan silinmiş olabilir → yeniden kaydet\n      d.kayit = await kaydet(acik);\n    }\n  }\n  d.acik = acik; d.zaman = new Date().toISOString(); d.hata = null; writeJson(DURUM, d);\n}\nconst yerelMi = (msg, sadeceIhost) => {\n  const ip = String((msg.req && (msg.req.ip || (msg.req.socket && msg.req.socket.remoteAddress))) || '').replace(/^::ffff:/, '');\n  return sadeceIhost ? /^(127\\.0\\.0\\.1|192\\.168\\.1\\.112|::1)$/.test(ip) : /^(127\\.0\\.0\\.1|::1|192\\.168\\.1\\.\\d+)$/.test(ip);\n};\nconst hataYaz = (e) => { const d = readJson(DURUM, {}); d.hata = String(e.message || e).slice(0, 150); d.hataZaman = new Date().toISOString(); writeJson(DURUM, d); };\n\nif (!yerelMi(msg)) { msg.statusCode = 403; msg.payload = { ok: false }; return msg; }\nconst b = msg.payload || {};\nconst k = { kullanici: String(b.kullanici || '').trim(), sifre: String(b.sifre || '') };\nif (!k.kullanici || !k.sifre || k.kullanici.length > 64 || k.sifre.length > 128) { msg.statusCode = 400; msg.payload = { ok: false, hata: 'kullanıcı adı ve şifre gerekli' }; return msg; }\nwhile (flow.get('mesgul') && Date.now() - flow.get('mesgul') < 60000) await new Promise((r) => setTimeout(r, 300));\nflow.set('mesgul', Date.now());\nconst m = new Modem(); let acik;\ntry { await m.giris(k); acik = (await m.profil()).status === '1'; }\ncatch (e) { msg.statusCode = e.yanlis ? 401 : 502; msg.payload = { ok: false, hata: e.message }; return msg; }\nfinally { await m.cikis(); flow.set('mesgul', 0); }\nwriteJson(KIMLIK, k);\ntry { await bildir(acik); msg.payload = { ok: true, acik }; }\ncatch (e) { hataYaz(e); msg.payload = { ok: true, acik, ihostHata: e.message }; }\nreturn msg;",
-   "id": "ti26ae0000000015",
+   "id": "ti26ae0000000017",
    "z": "26ae3d8a70ec85bd"
   },
   {
@@ -325,10 +369,10 @@
    "y": 380,
    "wires": [
     [
-     "ti26ae0000000015"
+     "ti26ae0000000017"
     ]
    ],
-   "id": "ti26ae0000000016",
+   "id": "ti26ae0000000018",
    "z": "26ae3d8a70ec85bd"
   },
   {
@@ -342,7 +386,7 @@
    "x": 680,
    "y": 460,
    "wires": [],
-   "id": "ti26ae0000000017",
+   "id": "ti26ae0000000019",
    "z": "26ae3d8a70ec85bd"
   },
   {
@@ -353,11 +397,11 @@
    "y": 460,
    "wires": [
     [
-     "ti26ae0000000017"
+     "ti26ae0000000019"
     ]
    ],
    "func": "msg.payload = \"<!doctype html>\\n<html lang=\\\"tr\\\"><head><meta charset=\\\"utf-8\\\"><meta name=\\\"viewport\\\" content=\\\"width=device-width,initial-scale=1\\\">\\n<title>Tablet İnternet · Ayar</title>\\n<style>\\nbody{margin:0;font-family:system-ui,Segoe UI,sans-serif;background:#19202b;color:#eee;display:flex;justify-content:center;padding:30px 14px}\\n.k{max-width:380px;width:100%;background:#252e3c;border-radius:14px;padding:22px}\\nh1{font-size:20px;margin:0 0 6px}p{color:#aab;font-size:14px;margin:0 0 16px}\\nlabel{display:block;font-size:14px;margin:12px 0 4px}input{width:100%;box-sizing:border-box;padding:10px;border-radius:8px;border:1px solid #556;background:#111821;color:#fff;font-size:16px}\\nbutton{margin-top:18px;width:100%;padding:12px;border:0;border-radius:8px;background:#2fa86a;color:#fff;font-size:16px;font-weight:600;cursor:pointer}\\nbutton:disabled{opacity:.5}#s{margin-top:14px;font-size:14px;min-height:20px}.ok{color:#5fe39b}.no{color:#ff7b7b}\\n</style></head><body><div class=\\\"k\\\">\\n<h1>📵 Tablet İnternet</h1>\\n<p id=\\\"d\\\">Modem (192.168.1.1) kullanıcı adı ve şifresi. Sadece iHost içinde saklanır.</p>\\n<label>Kullanıcı adı</label><input id=\\\"u\\\" autocomplete=\\\"username\\\">\\n<label>Şifre</label><input id=\\\"p\\\" type=\\\"password\\\" autocomplete=\\\"current-password\\\">\\n<button id=\\\"b\\\">Kaydet ve dene</button>\\n<div id=\\\"s\\\"></div>\\n</div>\\n<script>\\nconst s = document.getElementById('s');\\nfetch('/tablet/api/durum').then(r => r.json()).then(j => {\\n  if (j.sifreVar) document.getElementById('d').textContent = 'Şifre kayıtlı. Durum: ' + (j.acik === true ? 'internet AÇIK' : j.acik === false ? 'internet KESİK' : 'bilinmiyor') + (j.hata ? ' · son hata: ' + j.hata : '') + '. Değiştirmek için yeniden girin.';\\n}).catch(() => {});\\ndocument.getElementById('b').onclick = async () => {\\n  const b = document.getElementById('b'); b.disabled = true; s.className = ''; s.textContent = 'Modemde deneniyor…';\\n  try {\\n    const r = await fetch('/tablet/api/kimlik', { method: 'POST', headers: { 'content-type': 'application/json' },\\n      body: JSON.stringify({ kullanici: document.getElementById('u').value, sifre: document.getElementById('p').value }) });\\n    const j = await r.json();\\n    if (j.ok) { s.className = 'ok'; s.textContent = 'Kaydedildi. Tabletlerde internet şu an ' + (j.acik ? 'AÇIK' : 'KESİK') + '.' + (j.ihostHata ? ' (iHost: ' + j.ihostHata + ')' : ' iHost\\\\'ta \\\"TABLET İNTERNETİ\\\" anahtarı hazır.'); document.getElementById('p').value = ''; }\\n    else { s.className = 'no'; s.textContent = j.hata || 'Olmadı'; }\\n  } catch (e) { s.className = 'no'; s.textContent = 'Bağlantı hatası'; }\\n  b.disabled = false;\\n};\\n</script></body></html>\\n\";\nreturn msg;",
-   "id": "ti26ae0000000018",
+   "id": "ti26ae0000000020",
    "z": "26ae3d8a70ec85bd"
   },
   {
@@ -371,10 +415,10 @@
    "y": 460,
    "wires": [
     [
-     "ti26ae0000000018"
+     "ti26ae0000000020"
     ]
    ],
-   "id": "ti26ae0000000019",
+   "id": "ti26ae0000000021",
    "z": "26ae3d8a70ec85bd"
   },
   {
@@ -388,7 +432,7 @@
    "x": 680,
    "y": 540,
    "wires": [],
-   "id": "ti26ae0000000020",
+   "id": "ti26ae0000000022",
    "z": "26ae3d8a70ec85bd"
   },
   {
@@ -399,11 +443,11 @@
    "y": 540,
    "wires": [
     [
-     "ti26ae0000000020"
+     "ti26ae0000000022"
     ]
    ],
    "func": "msg.payload = \"<!doctype html>\\n<html lang=\\\"tr\\\"><head><meta charset=\\\"utf-8\\\">\\n<meta name=\\\"viewport\\\" content=\\\"width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no\\\">\\n<meta name=\\\"apple-mobile-web-app-capable\\\" content=\\\"yes\\\">\\n<meta name=\\\"mobile-web-app-capable\\\" content=\\\"yes\\\">\\n<meta name=\\\"apple-mobile-web-app-status-bar-style\\\" content=\\\"black-translucent\\\">\\n<meta name=\\\"apple-mobile-web-app-title\\\" content=\\\"Tablet İnterneti\\\">\\n<meta name=\\\"theme-color\\\" content=\\\"#193e59\\\">\\n<link rel=\\\"apple-touch-icon\\\" href=\\\"/tablet/ikon.png\\\">\\n<link rel=\\\"icon\\\" href=\\\"/tablet/ikon.svg\\\">\\n<title>Tablet İnterneti</title>\\n<style>\\n*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}\\nhtml,body{margin:0;height:100%}\\nbody{font-family:-apple-system,system-ui,Segoe UI,Roboto,sans-serif;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:env(safe-area-inset-top) 20px env(safe-area-inset-bottom);\\n background:linear-gradient(160deg,#3a2a5a 0%,#193e59 55%,#0f2a40 100%);user-select:none;-webkit-user-select:none}\\nh1{margin:0;font-size:26px;font-weight:600;letter-spacing:.3px}\\n#tus{width:min(64vw,260px);aspect-ratio:1;border-radius:50%;border:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#fff;font:600 24px/1 inherit;\\n background:rgba(255,255,255,.12);box-shadow:0 0 0 2px rgba(255,255,255,.25) inset;transition:background .25s,box-shadow .25s,transform .1s}\\n#tus:active{transform:scale(.96)}\\n#tus svg{width:42%;height:42%}\\n#tus.acik{background:#22b573;box-shadow:0 0 40px rgba(34,181,115,.55),0 0 0 2px rgba(255,255,255,.35) inset}\\n#tus.kesik{background:#d8434a;box-shadow:0 0 40px rgba(216,67,74,.5),0 0 0 2px rgba(255,255,255,.35) inset}\\n#tus.bekle{opacity:.75}\\n#tus.bekle svg{animation:don 1.2s linear infinite}\\n@keyframes don{to{transform:rotate(360deg)}}\\n#durum{font-size:19px;min-height:24px;text-align:center}\\n#alt{font-size:14px;opacity:.7;text-align:center;min-height:18px}\\n</style></head><body>\\n<h1>Tablet İnterneti</h1>\\n<button id=\\\"tus\\\" class=\\\"bekle\\\" aria-label=\\\"Aç / Kapat\\\">\\n <svg viewBox=\\\"0 0 24 24\\\" fill=\\\"none\\\" stroke=\\\"currentColor\\\" stroke-width=\\\"2.2\\\" stroke-linecap=\\\"round\\\"><path d=\\\"M2 8.5a15 15 0 0 1 20 0\\\"/><path d=\\\"M5.5 12a10 10 0 0 1 13 0\\\"/><path d=\\\"M9 15.5a5 5 0 0 1 6 0\\\"/><circle cx=\\\"12\\\" cy=\\\"19\\\" r=\\\"1.3\\\" fill=\\\"currentColor\\\"/></svg>\\n <span id=\\\"yazi\\\">…</span>\\n</button>\\n<div id=\\\"durum\\\">Okunuyor…</div>\\n<div id=\\\"alt\\\"></div>\\n<script>\\nconst tus = document.getElementById('tus'), yazi = document.getElementById('yazi'), durum = document.getElementById('durum'), alt = document.getElementById('alt');\\nlet acik = null, mesgul = false;\\nfunction goster(a, z) {\\n  acik = a; tus.className = a === true ? 'acik' : a === false ? 'kesik' : '';\\n  yazi.textContent = a === true ? 'AÇIK' : a === false ? 'KAPALI' : '?';\\n  durum.textContent = a === true ? 'Tabletlerde internet var' : a === false ? 'Tabletlerde internet kesik' : 'Durum bilinmiyor';\\n  alt.textContent = z ? 'Son kontrol: ' + new Date(z).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }) + ' · değiştirmek için dokun' : '';\\n}\\nasync function oku() {\\n  if (mesgul) return;\\n  try { const d = await (await fetch('/tablet/api/durum', { cache: 'no-store' })).json(); goster(d.acik, d.zaman); if (d.hata) alt.textContent = 'Uyarı: ' + d.hata; }\\n  catch (e) { durum.textContent = 'Bağlantı yok (ev ağında mısın?)'; tus.className = ''; }\\n}\\ntus.onclick = async () => {\\n  if (mesgul || acik === null) return;\\n  const yeni = !acik; mesgul = true; tus.className = 'bekle'; yazi.textContent = yeni ? 'AÇILIYOR' : 'KAPANIYOR';\\n  durum.textContent = 'Modem ayarlanıyor… (10–25 sn)'; alt.textContent = '';\\n  try {\\n    const r = await fetch('/tablet/api/ayarla', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ acik: yeni }) });\\n    const d = await r.json();\\n    mesgul = false;\\n    if (r.ok && d.ok) { goster(d.acik, Date.now()); if (navigator.vibrate) navigator.vibrate(60); }\\n    else { await oku(); alt.textContent = 'Olmadı: ' + (d.hata || ('hata ' + r.status)); }\\n  } catch (e) { mesgul = false; await oku(); alt.textContent = 'Olmadı: bağlantı koptu'; }\\n};\\noku(); setInterval(oku, 15000);\\ndocument.addEventListener('visibilitychange', () => { if (!document.hidden) oku(); });\\n</script>\\n</body></html>\\n\";\nreturn msg;",
-   "id": "ti26ae0000000021",
+   "id": "ti26ae0000000023",
    "z": "26ae3d8a70ec85bd"
   },
   {
@@ -417,10 +461,10 @@
    "y": 540,
    "wires": [
     [
-     "ti26ae0000000021"
+     "ti26ae0000000023"
     ]
    ],
-   "id": "ti26ae0000000022",
+   "id": "ti26ae0000000024",
    "z": "26ae3d8a70ec85bd"
   },
   {
@@ -434,7 +478,7 @@
    "x": 680,
    "y": 660,
    "wires": [],
-   "id": "ti26ae0000000023",
+   "id": "ti26ae0000000025",
    "z": "26ae3d8a70ec85bd"
   },
   {
@@ -445,11 +489,11 @@
    "y": 660,
    "wires": [
     [
-     "ti26ae0000000023"
+     "ti26ae0000000025"
     ]
    ],
    "func": "msg.payload = Buffer.from(\"iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAYAAAA9zQYyAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAABNySURBVHhe7d35d1Rlmgdw/ggFBVRQQ0BZ7O5hWtGZlvbMtMzMGZ3xNLaoND0D0raIYAhhSSAYQkgAIQEMAQkiISFkgUoI2clOKgnZSViyQAibQUCwRXuZ80w9b929KqSWe6vqvfU853yPP3iOpiofLu+97/M+d9SMc1tenXFhSzTLOTnThktX/MjpHC5xctrVed5ZWpWJdUzzCGkSE+OQKQ0jpF7MhuFT5zyhUtZHh9a4kCoxUcOnQpu1jilXJ8RZSlePnOLhEsHyTOEIKXCWcHvyXYhFnYmWMMccc55RdsxbYcZ5zBaW6ZhzTtKdoE5XAkyTEm/PWU06xWyW06HO1PY4x7QpswmmtmrSIiaWxQZYnTNiNtrTJOe5RjEx9jRoYhXzGcsUTL0mpzc4pm4DTJYSDZNrnaRmvTrVYtZJCa1SJgpCK7WJhNAKTU6JWcsyCVOuSdkax5SugRApqyGkRJNiMatYni3SpFBMhD0n5dggC1lpzwlN8sWEy8lT52nLCsccVyYMnj4mxw6aMBNmE2C2g7YtIwizEMLMNWYVaMIshjDzivnpXAE0YRZDmHnG/HTupzAKn1wQZgxh5h3z8KAJM2HmEPNEp6AJM2HmFPPEHC1owkyYOcasBk2YCTPnmGXQhJkwmwCzHXRXvBo0YSbMnGJ2BE2YCTPHmCdmL1eAJsyEmXPMMmjCTJhNgFkCTZgJsxkwa0DbwBJmwswx5olZEmgbWMJMmDnHPEEFmjATZs4xy6AJM2E2AeYJWctsoPHwKmEmzCbA7AiaMBNmjjFPOKoETZgJM+eYZdCEmTCbALMGtACZMBNmTjErQAuQCTNh5hjzhEwGGkdzEWbCrAinmNWgCTNh5hzzhMxPBNCEmTCbALMddLsaNGHGEGYeMT+lBU2YMYSZV8xPHVGAJswYwswzZgk0YcYQZt4xM9A4KZ8wE2YzYHYOmjATZk4xP5WxVAOaMBNmjjGrQRNmwsw5Zhk0YSbMJsBsB92qBK1ATJgJM2eYNaAViAkzYeYQ81PpEmgFYsLsFua5TXvgTx1psLO/XJWUS5XQcKefxSqlT0r6oBWS+sogqVfOsvYMeLdxLzxfEkmYPcD8pB10bDRhfjjmuWdSYGHbQdh5qRwyrjZAw91+uPWX78HI+un//gbW232Qf70NknpKYVlbOrxrTSHMD8HsHDSDHNyY5zanwLa+Eqi+fZHBCrRqvTsAyb0V8IfG/fBc4RrCLOVjDeggxTy3ZS9s6w9cwCOVBLzBBrzABjxIMT95WAk6yDB/dDYdcm+0wL2//SiwME+V3DgLK9sy4WdF64IKsww6SDC/355qWsTDVf7VVvik+TA8d2K16THbQTeLoM2JGRFnXG80/CYu0AuXUtlXmmBxw1emxawAbT7Mq84fg+7vbwi/TiplDf5wB2I6LTAlb5WpMD+ZpgBtBswzaj+DTX2FcPXHu8Kvjuphde+vDyD5Yjn8sjDaFJgl0LxjfsWaALsGKuB+EK2N9ayf/m5bjgw0wj8Xx3KN+cm0JU5Ac4T5FesWtj7m8VFboFbJ9U74j/JtXGJ2BM0R5m2XSumKbGDt76mCGXlrucL8xCElaE4wz28/AH0/3BK+dioja+jH+xB+JoMbzDJoDjC/0rAFCoY6ha86cIr1XNzpgxM32lWNRlsvFrFGI1UaxKRA1Nlc1qMh5vCAFazf9sHQT/eF/3LgVMvty/DvZVsDHrMddJMIOnAxB8LyAuGWDnVBUl85RHRlwXtN++AXpzYY1gI6r34P/PHMQUi8WMqeHwcCdLYMsawJWMwK0IGJ+d/O7IS+B/5ZXuBuIgLe2lsMcxuTA6Kf+V8rtkBURw4Djs+S/VG4DPmgLjUgMT/xNQMdYwcdYJije/J9/vQCe5djL5yANxp2ctGc/6uyTRDecoRtb/v6u0rrq4PQ3BUBhVkGHUCYZ9bH+XSt3P39dVh/3gKzquPUp0wCHDNG2ZMxJX8VLD2Txh67+aq67l6F1wo3BQzmJ77+SA3a35jfbtvnk12+vh+G2FJidt1WUx6beqEgil25rbd6hU9sXOGmzIrG9IDArALtb8x442f0X5ult7rZkalgOgOIu3+pvdUMnpGVdakBpueu8ivmJw4KoP2JGZcY1Xd6hK9F/8I/JLk3mmH2aeFqHESYlXkhPxISzxWzmzqjqvf+TZhTnOA3zAz0lAYRtA2sjzG/1rTdsKcY+JQi5XIVvFxrWxvT6WypN2OyZSVEtmTD4A+3hW9K38KGp/lVe/yCWQHaBtbHmN9sSTZsvYyQZ1bH0KgBDWZtbwbCRoB6109//yssOX3Q55jHf6UE7UPM8zsOGLJR0nC3H+ZYEx1GDRBmR8xicKMEH8EZURtacn2KWQbtQ8yfns/S/eYPT6N8ejbThjiSMLuBWbmV/d+ndrAtbr1r//kKn2Ee/9WfnIA2EDNuluhZ+AcjZaAKpldGE2YvMLMIW9krmtJ1v3HM6rNCSGaY4ZgdQRuIGRvw9ay2e1dgTgMuLxAyYdYDs7idjTuA+BhOz6q43m1D/amhmMcfUII2EPPqi8eEj6VPsatylXhVJsx6Ylb2ZuCGiZ43jUdtV2ojMcugDcSMDUZ6rZnxUdzC9oP2EV2E2VDMYl47uYltcetVYfVphmG2g64XQeuPGXcA9VpqNNzth5frNhNmH2IWt7NDs1fA/guVwm/Cu6q/edEwzArQxmDGNHx3SfgontfOS6ekwYmBinmeNYXNmsP+ZTFVQ+dZ076cXinJPacg8UIJCw6CeacuGV44GRVwmJW9GYtqvvR6CYLPqEMybGtpAzCPT2WgNzDQRmDGeLN5gkuVVedyAgrzS6c2wrLWdEjHEya3+wzZmMCmImwJjWzLgX8pSwgIzOLO35yiBBj68Z7wk3pWs46tMwSzBNoozJi2+4PCx3CvELO0XvYj5p+XRcOytgxIv2KFvj8PCT+dbwsfo+UPIvDsgBg18HJeNAz+2fOt85CM5YZgHp/6oQDaIMx4Ojv3ZqvwMVwvvPl7s2m33zDjwHEcPl5ys0v4iQKrur67BpGt2fDLk+t9jlnc9ZuWEwFdd9y/WcQ/CEZhdg5aR8yYN5u/ED6Ka4VLlF/Xb/UL5g9bvmYDxvXeyTSy6od6WU/G5OMrfYZZzKSjYVB5vVv4SVyr6KYcwzA7gtYZszhn7uDV08LHeXjh6RHpSYaPME8tjYSormNw9YF/zujpVbiW39FdDP94Yp1PMLOkL2U7gPh82ZU6e2fQUMzj9ytBG4QZg1NAU65UCx/LeZ34pgNm1mz0GeZZlbFs3EAgjg3wprCRP+tyI/zTyRjDMSt7M3Z3lbAnGMNVxbUueD4z3FDMMmiDMYtZ2Pk1gyuOtsV/4tT891v3y5ANxjy1NAr29FdwtazwtIqv2S4S+esMxyzu/M3O3wiWy83SDSMCR8irG44YfmWWQdc5AW0AZm/fNqUH5g9bD5nuijxS4RU7vjMfQnM0J7R1xizFwE2TkTA7B21CzL+p/Ryqbl0QfsXBWb33v4HfV+8xNeZxX/5RA9qEmHGdHAzLC1crb6AFpueuNiVmNWiTYZ5VuYnt5FE5Fq5x/6tsu+kwy6BNhhnnzgXbWtndwhs2dkTKRJgl0GbCjK8b9kfhc2BsOsK5c4nnSyChu4A1HEmpVeYLiOk4zsYK4MwM7N0w6hT2SFV8tQOm5awyBWYGOlQC7QQyR5inlkVB1be+u/HrvncNDl+uZ51yLxZ/pksL6BTLSlhQtxeSL5SzHUBfFS5BsD+Dd8zj9kmgnUDmCDOOte2+f1349RhTeGOZf62NAWYvtPRRP/OC2r2Q1l9nSFefsu795QHMKYrnGrMAen00z5hfrUkwdNsae5pXth0VXjlsg+vH5vzFp1PZLqBRY71wXT2/IplbzHbQNU5Ac4L5P+uTDHkrLF6Nsweb4FflcTa8gXfSZPrxNbCjq8iwsV5h1sNcYh63b7ET0Jxgxiuz3pjxr3V8CfyLpTFcHJvC09lrm4+yNbDetahqH3eYx+3VguYEM94Atn53Rfjq9Sm8IkuQOTsDiNva8R35ui5FcE096/h6rjCrQXOCGfNh2yHha/e+Wu8OwFu1u2TInGGWkrkMZlqiIG+gWfhk3teX5yq4wiyD5ggz5sDlWuEr967wIKsKMseYlb0Zi2q9P8yK1XLrEleYnYMOcMzYNedtoxHuIs6z7jElZnE7++X8DdDyrXcn7vGpB0+YHUFzgBmTc+2M8JW7XzhO4MUyxVrZhJjFTMpawYYlelp4s8kT5nEpHyhAc4IZj01hB50nldpfY7ohMMNhZhF2/ZbUfcWutu4WNufzhFkGzRFmzEsVsW63hG7szgtKzGLeLk9iTy7cqYWVe7nCbAddJYLmA7M4asDVqzTC/6T1cFBjZklfCq8Xxrv8zNrh6swB5rEyaL4wY3B2Bg5/eVhJN3+EWdrOnmVZP+I8jeZbl+Dn2Wu4wzx2DwMdJYHmBTOLMJ5rWVs663xTFl6VccfvZyXrCbMCs3I7e01jpsNIL7x67z5bwuWVGTGrQPOIWTk48fmitfCuNQVeLNtoQ2zOKaB6YZaS9jEbnDi3NBF+kaO4InOKeeyeRXbQvGNWTgH1N+a3KhNhcX0qG/qCKb7WyXqb7elhST5fZvt3RRDelA6/q9wNobnhfsHM26bJSJidgCbM7mKekhcBSxsPQfZAo8fdb9iDgTM0sNFoZl4UYfYQswY0YXYHc3jzEai6eU4gqW/hxPz49nxTn842AvPYZAk0YXYV82LrAZ+d/8N+DIQ9KXsFYXYBswyaMI+IGSHjGFt/FD6NwBPauJVNmIfHbAddoQWtQEyY2YBxI15I6UkhbNzxI8zOMY9NXqgFrUBMmOGtqiTDjjl5WtiTsaYpkzA7wTz2CxVoBWLCzF7/YNRhVD0qracWJklvZyXMiPlxGbQCMWFmw194qPpvemBqdgRhFjALoNdGE2YxYXC437W3DQRKYV9GyBHNK4eDFLNz0EGMGZcZPBYOGSfMmP/VgA5izPhozujpREbW6yc3Bz3mx3crQQc55ndq3HtbV6DV9o6TQY9ZBh3kmDEJXQUCDX2q8sY5Nt0I52X8rmKXlLVnjsKOs4Vs3ICefyNUXOsOesx20OUi6ODFjMHeDG8LG4w+th5kE41UHXMPaTR6+9ROSOut9ejMn7Lw1WrBjlkBOrgxYxac3ifQcL+wJRTbQL1pAcVxtln9rr3vz1k5NOYHIebHdylABzNmzBRLhNu7grhk+KAu1YZYv+b8XxfEQu+9m8L/wfV6/cTmoMcsgQ52zGJzPk7Vd7XwuNJrRXG6YhYzLTsCKtx45XDRlXbCzPI/MCoEQRNmlsmWlZA32CIwGb5wiYEjbY0+NvWlC0Ni8HXDLx1bR5htmJ2DDlLMyjOAMe3HnfZxYB80Hpvy5RnAuWVJUH/zovATqOtorxWeTV9OmAXMjzmAJsyqLKhJYWf/Iluy4J2q3X490Pp6wWZYUnOAPW/Gf6rem02YGebHdipBE2Z1Aux0Nm2aKDIMZhk0YSbMJsBsB1262hE0YSbMHGJ2DpowE2ZOMT+W9AcNaMJMmDnGrAZNmAkz55hl0ISZMJsAswSaMBNmM2DWgFYgJsyEmUPMjyVKoBWICTNh5hTzGAk0YSbMJsBsB12sAU2YdcU8yxLNGozEzM7fSJgNwjwmcYEGNGHWDfP8iuRh32WCDfxhp9MIs86Yx+xQgibMumDG5nw83+dK4ZumVC/nIcxeYZZBE2ZdMP9DbqTLr00TC98d+KolhjDrgFkDmjB7gxmXGTjByJPC16gRZg1kDzArQBNmbzHj64e9qbgWC2H2EvOY7Qx0BANNmMW4jxmfZri71NAWLj0IsxAPMUugCbMYzzDPPhErsPSuXj3+GWH2AvOY7b+HUc8UakATZrcwYxZVez6kRlkfVaUSZi8wO4ImzG5jxh1AfM2wHvV5WwFh9gLzmM+VoAmzR5hx129J7QGBpHe1uj6DMHuBWQZNmD3GjHmjeJtA0rv6TV4cYfYCswY0YfYEsxh8SuFN4fTRZw59Qpi9wKwATZi9wYxNRjgAxps62lNPmL3EPGabEjRh9hgzJiRjOXTdGRR4uldDD+7Bc+lhhNlLzDJowuwVZrFrDkfaejK4/L3SXYRZB8yjt823gS6QQRNmzzGL3XJvFG51eb4zXpkJs36YVaAJs/eYxTx7eDns7iwR2DovXDPTMkNfzKO3CqAJs36YtV1zc4t3QHRjNts0iWu2wG+LdtDTDIMwa0DbwBJmXTGLfRm0ne0bzArQNrCEmTBzjnn0FgY63A6aMBNmzjHLoAkzYTYB5tFb3reBzteAJsyEmVPMjqAJM2HmGPPoBCVowkyYOccsgybMhNkEmDWgBciEmTBzilkBWoBMmAkzx5hHx2tBE2bCzDFmNWjCTJg5xzw6/j0BNGEmzCbAbAdtUYMmzEIIM3eYH9WCJsxCCDOXmB/drABNmIUQZm4xS6AJsxDCzDVmBnqiJcwRNGEmzBxidg6aMBNmTjE/GveuBjRhJswcY1aDJsyEmXPMMmjCTJhNgNkO+pgStAYxYSbMHGHWgNYgJsyEmTPMj26SQGsQE2bCzCHmRyTQhJkwmwDz8KAJM2HmEPMjm+Y5AU2YCTOnmB+JnQf/DyzdYlhbXrLjAAAAAElFTkSuQmCC\", 'base64');\nreturn msg;",
-   "id": "ti26ae0000000024",
+   "id": "ti26ae0000000026",
    "z": "26ae3d8a70ec85bd"
   },
   {
@@ -463,10 +507,10 @@
    "y": 660,
    "wires": [
     [
-     "ti26ae0000000024"
+     "ti26ae0000000026"
     ]
    ],
-   "id": "ti26ae0000000025",
+   "id": "ti26ae0000000027",
    "z": "26ae3d8a70ec85bd"
   },
   {
@@ -480,7 +524,7 @@
    "x": 680,
    "y": 600,
    "wires": [],
-   "id": "ti26ae0000000026",
+   "id": "ti26ae0000000028",
    "z": "26ae3d8a70ec85bd"
   },
   {
@@ -491,11 +535,11 @@
    "y": 600,
    "wires": [
     [
-     "ti26ae0000000026"
+     "ti26ae0000000028"
     ]
    ],
    "func": "msg.payload = \"<svg xmlns=\\\"http://www.w3.org/2000/svg\\\" viewBox=\\\"0 0 180 180\\\"><defs><linearGradient id=\\\"g\\\" x1=\\\"0\\\" y1=\\\"0\\\" x2=\\\"1\\\" y2=\\\"1\\\"><stop offset=\\\"0\\\" stop-color=\\\"#2fd98c\\\"/><stop offset=\\\"1\\\" stop-color=\\\"#14855a\\\"/></linearGradient></defs><rect width=\\\"180\\\" height=\\\"180\\\" rx=\\\"40\\\" fill=\\\"url(#g)\\\"/><g fill=\\\"none\\\" stroke=\\\"#fff\\\" stroke-width=\\\"13\\\" stroke-linecap=\\\"round\\\"><path d=\\\"M30 72a85 85 0 0 1 120 0\\\"/><path d=\\\"M51 96a55 55 0 0 1 78 0\\\"/><path d=\\\"M72 120a25 25 0 0 1 36 0\\\"/></g><circle cx=\\\"90\\\" cy=\\\"142\\\" r=\\\"9\\\" fill=\\\"#fff\\\"/></svg>\";\nreturn msg;",
-   "id": "ti26ae0000000027",
+   "id": "ti26ae0000000029",
    "z": "26ae3d8a70ec85bd"
   },
   {
@@ -509,10 +553,10 @@
    "y": 600,
    "wires": [
     [
-     "ti26ae0000000027"
+     "ti26ae0000000029"
     ]
    ],
-   "id": "ti26ae0000000028",
+   "id": "ti26ae0000000030",
    "z": "26ae3d8a70ec85bd"
   }
  ]
