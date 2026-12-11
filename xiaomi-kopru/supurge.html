@@ -319,7 +319,8 @@ function haritaCiz3(j) {
     const pay = Math.ceil(rr + (MOD3D ? 5 : 2.5)), uygun = (c, r) => { for (let dr = -pay; dr <= pay; dr++) for (let dc = -pay; dc <= pay; dc++) { const cc = c + dc, rw = r + dr; if (cc < 0 || rw < 0 || cc >= W || rw >= H || G[rw * W + cc] !== oda) return false; } return true; };
     let en = null, ed = 1e9; for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) { const d = (c - c0) ** 2 + (r - r0) ** 2; if (d < ed && G[r * W + c] === oda && uygun(c, r)) { ed = d; en = [c, r]; } }
     return en ? [en[0] + 0.5, en[1] + 0.5] : [c0 + 0.5, r0 + 0.5]; };
-  const disk = (p, renk, rr, hz) => { const [u, v] = ice(p, yuvada ? 3.8 : rr); // yuvadayken ikisi aynı yerde
+  const dk = 177 / Math.max(xmax + 2 * m, ymax - ymin + 2 * m); // iki katta aynı görünür boyut
+  const disk = (p, renk, rr0, hz) => { const rr = rr0 * dk; const [u, v] = ice(p, yuvada ? 3.8 : rr); // yuvadayken ikisi aynı yerde
     ciz.push({ v: 1e9, u, f: () => { // en son çizilir: duvar altında kalmasın
       const elips = (z, c) => { const [X, Y] = P(u, v, z); g.beginPath(); g.ellipse(X, Y, rr * K, rr * K * B.cy, 0, 0, 7); g.fillStyle = c; g.fill(); return [X, Y]; };
       if (MOD3D) { elips(0, 'rgba(0,0,0,.25)'); const [Xa, Ya] = P(u - rr, v, 0), [Xb] = P(u + rr, v, 0), [, Yc] = P(u, v, hz); g.fillStyle = '#0d2a6b'; g.fillRect(Xa, Yc, Xb - Xa, Ya - Yc); }
@@ -394,7 +395,7 @@ function planCiz(j) {
   cv.width = Math.round(R.width * dpr); cv.height = Math.round(R.height * dpr);
   const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, R.width, R.height);
   if (!j) return; const es = planEsle(j); if (!es) return;
-  const s = R.width / 300; // boyut ölçeği
+  const s = R.height * 0.002453; // boyut ölçeği: yüksekliğe göre (Üst ve Alt Kat aynı boyda nokta)
   // temizlenen yerler (sunucu yalnız süpürürken ve bitişten sonra 3 saat verir)
   const yol = (j.yol || []).map(es);
   if (yol.length) { g.lineCap = g.lineJoin = 'round';
