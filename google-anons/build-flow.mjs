@@ -11,11 +11,11 @@ const TAB = existsSync(new URL('tab-id.txt', here)) ? readFileSync(new URL('tab-
 const LIBS = [{ var: 'tls', module: 'tls' }, { var: 'http', module: 'http' }, { var: 'https', module: 'https' }, { var: 'crypto', module: 'crypto' }, { var: 'fs', module: 'fs' }];
 
 const COMMON = String.raw`
-const BILINEN = { alt: '192.168.1.119', ust: '192.168.1.149' };
+const BILINEN = { alt: '192.168.1.102', ust: '192.168.1.103' };
 function eureka(ip, ms) {
   return new Promise((ok) => {
     const r = http.get({ hostname: ip, port: 8008, path: '/setup/eureka_info?params=name', timeout: ms || 2500 }, (res) => {
-      let b = ''; res.setEncoding('utf8'); res.on('data', (c) => b += c);
+      let b = ''; res.setEncoding('utf8'); res.on('error', () => ok(null)); res.on('data', (c) => b += c);
       res.on('end', () => { try { ok(JSON.parse(b)); } catch (e) { ok(null); } });
     });
     r.on('timeout', () => r.destroy()); r.on('error', () => ok(null));
