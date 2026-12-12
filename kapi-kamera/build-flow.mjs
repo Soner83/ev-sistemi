@@ -34,6 +34,19 @@ msg.headers = { 'content-type': 'application/json' };
 msg.payload = JSON.stringify({ type: 'offer', sdp: b.sdp });
 return [msg, null];`;
 
+
+// Anlık kare (2026-12-12): ekran koruyucu açılınca WebRTC ilk kareyi ~2,5 sn bekliyor (kamera ana kare gönderene kadar).
+// Her 10 sn'de go2rtc'den son kare alınır, bellekte tutulur; /kapi/snap anında verir, sayfa bunu poster olarak gösterir.
+const snapAlFn = `
+if (msg.statusCode !== 200 || !Buffer.isBuffer(msg.payload) || msg.payload.length < 2000 || msg.payload[0] !== 0xFF) return null;
+flow.set('snap', msg.payload); flow.set('snapT', Date.now());
+return null;`;
+const snapVerFn = `
+const s = flow.get('snap');
+if (!s || Date.now() - (flow.get('snapT') || 0) > 120000) { msg.statusCode = 404; msg.payload = ''; msg.headers = { 'cache-control': 'no-store' }; return msg; }
+msg.statusCode = 200; msg.payload = s; msg.headers = { 'content-type': 'image/jpeg', 'cache-control': 'no-store' };
+return msg;`;
+
 const flow = {
   id: Z, label: 'Kapı Kamerası', info: 'iHost Cast için sürekli açık kapı kamerası. Kaynak: kapi-kamera\\\\',
   nodes: [
@@ -48,6 +61,11 @@ const flow = {
     n('fn3', { type: 'function', name: 'webrtc izin', func: webrtcFn, outputs: 2, x: 370, y: 220, wires: [['kkreq3'], ['kkout']] }),
     n('req3', { type: 'http request', name: 'go2rtc webrtc', method: 'use', ret: 'txt', paytoqs: 'ignore', url: '', tls: '', persist: false, x: 560, y: 220, wires: [['kkfn4']] }),
     n('fn4', { type: 'function', name: 'webrtc yanıt', func: "msg.headers = { 'content-type': 'application/json', 'cache-control': 'no-store' }; if (msg.statusCode >= 300) { msg.payload = String(msg.payload || 'hata'); } return msg;", outputs: 1, x: 750, y: 220, wires: [['kkout']] }),
+    n('snapinj', { type: 'inject', name: 'her 10 sn', props: [], repeat: '10', crontab: '', once: true, onceDelay: '15', topic: '', x: 140, y: 300, wires: [['kksnapreq']] }),
+    n('snapreq', { type: 'http request', name: 'go2rtc son kare', method: 'GET', ret: 'bin', paytoqs: 'ignore', url: 'http://127.0.0.1:1984/api/frame.jpeg?src=kapi', tls: '', persist: false, x: 350, y: 300, wires: [['kksnapfn']] }),
+    n('snapfn', { type: 'function', name: 'kareyi sakla', func: snapAlFn, outputs: 1, x: 560, y: 300, wires: [[]] }),
+    n('snapin', { type: 'http in', name: 'GET /kapi/snap', url: '/kapi/snap', method: 'get', x: 140, y: 360, wires: [['kksnapver']] }),
+    n('snapver', { type: 'function', name: 'kareyi ver', func: snapVerFn, outputs: 1, x: 350, y: 360, wires: [['kkout']] }),
     n('out', { type: 'http response', name: '', statusCode: '', headers: {}, x: 920, y: 100, wires: [] }),
   ],
 };

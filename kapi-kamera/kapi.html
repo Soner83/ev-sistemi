@@ -19,6 +19,8 @@
 // yeni bağlantı ilk kareyi verince değiştirilir. WebRTC hiç olmazsa HLS'e düşer.
 var SRC = (location.search.match(/[?&]src=([a-z0-9_]+)/) || [])[1] || 'kapi';
 var v = document.getElementById('v'), d = document.getElementById('d');
+// Anlık kare: ilk canlı kare gelene kadar son durağan kare poster olarak görünür (yalnız kapı kamerası)
+if (SRC === 'kapi') v.poster = '/kapi/snap?_=' + Date.now();
 var pc = null, yeniPc = null, mod = 'webrtc', webrtcHata = 0, sonZaman = -1, takili = 0, baglaniyor = false;
 
 function oynat(el) { el.muted = true; var p = el.play(); if (p && p.catch) p.catch(function () {}); }

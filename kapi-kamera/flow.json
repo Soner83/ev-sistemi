@@ -27,7 +27,7 @@
    "fieldType": "msg",
    "format": "html",
    "syntax": "plain",
-   "template": "<!doctype html>\n<html lang=\"tr\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>Kapı Kamerası</title>\n<style>\n  html,body{margin:0;height:100%;background:#000;overflow:hidden}\n  video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;background:#000}\n  #d{position:absolute;left:6px;bottom:4px;font:11px sans-serif;color:#fff8;pointer-events:none;z-index:2}\n</style>\n</head>\n<body>\n<video id=\"v\" muted autoplay playsinline disablepictureinpicture></video>\n<div id=\"d\">Kapı</div>\n<script>\n// 2026-12-05: Kapı kamerası WebRTC ile (go2rtc, gecikme ~0,5 sn). HLS 3-4 sn geride kalıyor ve yeniden\n// başlarken 1-2 sn siyah ekran veriyordu. Yeniden bağlanırken eski görüntü ekranda kalır (siyah yok);\n// yeni bağlantı ilk kareyi verince değiştirilir. WebRTC hiç olmazsa HLS'e düşer.\nvar SRC = (location.search.match(/[?&]src=([a-z0-9_]+)/) || [])[1] || 'kapi';\nvar v = document.getElementById('v'), d = document.getElementById('d');\nvar pc = null, yeniPc = null, mod = 'webrtc', webrtcHata = 0, sonZaman = -1, takili = 0, baglaniyor = false;\n\nfunction oynat(el) { el.muted = true; var p = el.play(); if (p && p.catch) p.catch(function () {}); }\n\nfunction webrtcBaglan() {\n  if (baglaniyor) return; baglaniyor = true;\n  var p = new RTCPeerConnection({ iceServers: [] }); yeniPc = p;\n  p.addTransceiver('video', { direction: 'recvonly' });\n  var bitti = false, zaman = setTimeout(function () { if (!bitti) hata('zaman aşımı'); }, 16000);\n  function hata(neden) {\n    if (bitti) return; bitti = true; clearTimeout(zaman); baglaniyor = false;\n    try { p.close(); } catch (e) {}\n    if (yeniPc === p) yeniPc = null;\n    if (!pc) d.textContent = 'Kapı · yeniden bağlanıyor';\n    if (++webrtcHata >= 3 && !pc) hlsBasla(); else setTimeout(webrtcBaglan, 2000);\n  }\n  p.ontrack = function (e) {\n    var s = e.streams && e.streams[0] ? e.streams[0] : new MediaStream([e.track]);\n    // İlk kare gelince göster (eski görüntü o ana kadar ekranda kalır)\n    var gecici = document.createElement('video'); gecici.muted = true; gecici.playsInline = true; gecici.srcObject = s;\n    var goster = function () {\n      if (bitti) return; bitti = true; clearTimeout(zaman); baglaniyor = false;\n      var eski = pc; pc = p; yeniPc = null; webrtcHata = 0;\n      v.srcObject = s; oynat(v); sonZaman = -1; takili = 0;\n      d.textContent = 'Kapı';\n      if (eski && eski !== p) setTimeout(function () { try { eski.close(); } catch (e) {} }, 300);\n      gecici.srcObject = null;\n    };\n    if ('requestVideoFrameCallback' in gecici) { gecici.requestVideoFrameCallback(goster); oynat(gecici); }\n    else { gecici.onloadeddata = goster; oynat(gecici); }\n  };\n  var kopmaT = null;\n  p.onconnectionstatechange = function () {\n    if (p.connectionState !== 'disconnected' && kopmaT) { clearTimeout(kopmaT); kopmaT = null; }\n    if ((p.connectionState === 'failed' || p.connectionState === 'closed') && pc === p) { pc = null; webrtcBaglan(); }\n    else if (p.connectionState === 'disconnected' && pc === p && !kopmaT) {\n      kopmaT = setTimeout(function () {\n        kopmaT = null;\n        if (pc === p && p.connectionState === 'disconnected') webrtcBaglan();\n      }, 3000);\n    }\n  };\n  p.createOffer().then(function (o) { return p.setLocalDescription(o); }).then(function () {\n    // ICE adaylarının toplanmasını bekle (en çok 1,5 sn)\n    return new Promise(function (r) {\n      if (p.iceGatheringState === 'complete') return r();\n      var t = setTimeout(r, 1500);\n      p.onicegatheringstatechange = function () { if (p.iceGatheringState === 'complete') { clearTimeout(t); r(); } };\n    });\n  }).then(function () {\n    return fetch('/kapi/api/webrtc?src=' + SRC, { method: 'POST', headers: { 'content-type': 'application/json' },\n      body: JSON.stringify({ type: 'offer', sdp: p.localDescription.sdp }) });\n  }).then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.text(); })\n    .then(function (t) {\n      var sdp; try { var j = JSON.parse(t); sdp = j.sdp; } catch (e) { sdp = t; }\n      if (!sdp || sdp.indexOf('v=0') < 0) throw new Error('cevap yok');\n      return p.setRemoteDescription({ type: 'answer', sdp: sdp });\n    }).catch(function (e) { hata(e.message); });\n}\n\n// --- Yedek: HLS (eski yöntem)\nvar hls = null;\nfunction hlsBasla() {\n  mod = 'hls'; d.textContent = 'Kapı';\n  var s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js';\n  s.onload = hlsYeniden; document.head.appendChild(s);\n}\nfunction hlsYeniden() {\n  if (hls) { try { hls.destroy(); } catch (e) {} hls = null; }\n  var u = '/kapi/api/stream.m3u8?src=' + SRC + '&mp4&_=' + Date.now();\n  v.srcObject = null;\n  if (window.Hls && Hls.isSupported()) {\n    hls = new Hls({ liveSyncDurationCount: 2, maxBufferLength: 10 });\n    hls.on(Hls.Events.ERROR, function (e, x) { if (x.fatal) setTimeout(hlsYeniden, 3000); });\n    hls.loadSource(u); hls.attachMedia(v);\n  } else v.src = u;\n  oynat(v); sonZaman = -1; takili = 0;\n}\n\n// Bekçi: 2 sn'de bir bak; görüntü 4 sn ilerlemezse arkada yeniden bağlan (ekrandaki görüntü kalır)\nsetInterval(function () {\n  if (document.hidden) return;\n  if (v.paused) oynat(v);\n  if (v.currentTime === sonZaman) {\n    if (++takili >= 2) { takili = 0; if (mod === 'webrtc') webrtcBaglan(); else hlsYeniden(); }\n  } else { takili = 0; sonZaman = v.currentTime; }\n  if (mod === 'hls' && v.buffered.length) { var son = v.buffered.end(v.buffered.length - 1); if (son - v.currentTime > 4) v.currentTime = son - 0.5; }\n}, 2000);\n\ndocument.addEventListener('visibilitychange', function () { if (!document.hidden && mod === 'webrtc' && !pc) webrtcBaglan(); });\nv.addEventListener('pause', function () { setTimeout(function () { oynat(v); }, 500); });\nif (window.RTCPeerConnection) webrtcBaglan(); else hlsBasla();\n</script>\n</body>\n</html>\n",
+   "template": "<!doctype html>\n<html lang=\"tr\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>Kapı Kamerası</title>\n<style>\n  html,body{margin:0;height:100%;background:#000;overflow:hidden}\n  video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;background:#000}\n  #d{position:absolute;left:6px;bottom:4px;font:11px sans-serif;color:#fff8;pointer-events:none;z-index:2}\n</style>\n</head>\n<body>\n<video id=\"v\" muted autoplay playsinline disablepictureinpicture></video>\n<div id=\"d\">Kapı</div>\n<script>\n// 2026-12-05: Kapı kamerası WebRTC ile (go2rtc, gecikme ~0,5 sn). HLS 3-4 sn geride kalıyor ve yeniden\n// başlarken 1-2 sn siyah ekran veriyordu. Yeniden bağlanırken eski görüntü ekranda kalır (siyah yok);\n// yeni bağlantı ilk kareyi verince değiştirilir. WebRTC hiç olmazsa HLS'e düşer.\nvar SRC = (location.search.match(/[?&]src=([a-z0-9_]+)/) || [])[1] || 'kapi';\nvar v = document.getElementById('v'), d = document.getElementById('d');\n// Anlık kare: ilk canlı kare gelene kadar son durağan kare poster olarak görünür (yalnız kapı kamerası)\nif (SRC === 'kapi') v.poster = '/kapi/snap?_=' + Date.now();\nvar pc = null, yeniPc = null, mod = 'webrtc', webrtcHata = 0, sonZaman = -1, takili = 0, baglaniyor = false;\n\nfunction oynat(el) { el.muted = true; var p = el.play(); if (p && p.catch) p.catch(function () {}); }\n\nfunction webrtcBaglan() {\n  if (baglaniyor) return; baglaniyor = true;\n  var p = new RTCPeerConnection({ iceServers: [] }); yeniPc = p;\n  p.addTransceiver('video', { direction: 'recvonly' });\n  var bitti = false, zaman = setTimeout(function () { if (!bitti) hata('zaman aşımı'); }, 16000);\n  function hata(neden) {\n    if (bitti) return; bitti = true; clearTimeout(zaman); baglaniyor = false;\n    try { p.close(); } catch (e) {}\n    if (yeniPc === p) yeniPc = null;\n    if (!pc) d.textContent = 'Kapı · yeniden bağlanıyor';\n    if (++webrtcHata >= 3 && !pc) hlsBasla(); else setTimeout(webrtcBaglan, 2000);\n  }\n  p.ontrack = function (e) {\n    var s = e.streams && e.streams[0] ? e.streams[0] : new MediaStream([e.track]);\n    // İlk kare gelince göster (eski görüntü o ana kadar ekranda kalır)\n    var gecici = document.createElement('video'); gecici.muted = true; gecici.playsInline = true; gecici.srcObject = s;\n    var goster = function () {\n      if (bitti) return; bitti = true; clearTimeout(zaman); baglaniyor = false;\n      var eski = pc; pc = p; yeniPc = null; webrtcHata = 0;\n      v.srcObject = s; oynat(v); sonZaman = -1; takili = 0;\n      d.textContent = 'Kapı';\n      if (eski && eski !== p) setTimeout(function () { try { eski.close(); } catch (e) {} }, 300);\n      gecici.srcObject = null;\n    };\n    if ('requestVideoFrameCallback' in gecici) { gecici.requestVideoFrameCallback(goster); oynat(gecici); }\n    else { gecici.onloadeddata = goster; oynat(gecici); }\n  };\n  var kopmaT = null;\n  p.onconnectionstatechange = function () {\n    if (p.connectionState !== 'disconnected' && kopmaT) { clearTimeout(kopmaT); kopmaT = null; }\n    if ((p.connectionState === 'failed' || p.connectionState === 'closed') && pc === p) { pc = null; webrtcBaglan(); }\n    else if (p.connectionState === 'disconnected' && pc === p && !kopmaT) {\n      kopmaT = setTimeout(function () {\n        kopmaT = null;\n        if (pc === p && p.connectionState === 'disconnected') webrtcBaglan();\n      }, 3000);\n    }\n  };\n  p.createOffer().then(function (o) { return p.setLocalDescription(o); }).then(function () {\n    // ICE adaylarının toplanmasını bekle (en çok 1,5 sn)\n    return new Promise(function (r) {\n      if (p.iceGatheringState === 'complete') return r();\n      var t = setTimeout(r, 1500);\n      p.onicegatheringstatechange = function () { if (p.iceGatheringState === 'complete') { clearTimeout(t); r(); } };\n    });\n  }).then(function () {\n    return fetch('/kapi/api/webrtc?src=' + SRC, { method: 'POST', headers: { 'content-type': 'application/json' },\n      body: JSON.stringify({ type: 'offer', sdp: p.localDescription.sdp }) });\n  }).then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.text(); })\n    .then(function (t) {\n      var sdp; try { var j = JSON.parse(t); sdp = j.sdp; } catch (e) { sdp = t; }\n      if (!sdp || sdp.indexOf('v=0') < 0) throw new Error('cevap yok');\n      return p.setRemoteDescription({ type: 'answer', sdp: sdp });\n    }).catch(function (e) { hata(e.message); });\n}\n\n// --- Yedek: HLS (eski yöntem)\nvar hls = null;\nfunction hlsBasla() {\n  mod = 'hls'; d.textContent = 'Kapı';\n  var s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js';\n  s.onload = hlsYeniden; document.head.appendChild(s);\n}\nfunction hlsYeniden() {\n  if (hls) { try { hls.destroy(); } catch (e) {} hls = null; }\n  var u = '/kapi/api/stream.m3u8?src=' + SRC + '&mp4&_=' + Date.now();\n  v.srcObject = null;\n  if (window.Hls && Hls.isSupported()) {\n    hls = new Hls({ liveSyncDurationCount: 2, maxBufferLength: 10 });\n    hls.on(Hls.Events.ERROR, function (e, x) { if (x.fatal) setTimeout(hlsYeniden, 3000); });\n    hls.loadSource(u); hls.attachMedia(v);\n  } else v.src = u;\n  oynat(v); sonZaman = -1; takili = 0;\n}\n\n// Bekçi: 2 sn'de bir bak; görüntü 4 sn ilerlemezse arkada yeniden bağlan (ekrandaki görüntü kalır)\nsetInterval(function () {\n  if (document.hidden) return;\n  if (v.paused) oynat(v);\n  if (v.currentTime === sonZaman) {\n    if (++takili >= 2) { takili = 0; if (mod === 'webrtc') webrtcBaglan(); else hlsYeniden(); }\n  } else { takili = 0; sonZaman = v.currentTime; }\n  if (mod === 'hls' && v.buffered.length) { var son = v.buffered.end(v.buffered.length - 1); if (son - v.currentTime > 4) v.currentTime = son - 0.5; }\n}, 2000);\n\ndocument.addEventListener('visibilitychange', function () { if (!document.hidden && mod === 'webrtc' && !pc) webrtcBaglan(); });\nv.addEventListener('pause', function () { setTimeout(function () { oynat(v); }, 500); });\nif (window.RTCPeerConnection) webrtcBaglan(); else hlsBasla();\n</script>\n</body>\n</html>\n",
    "output": "str",
    "x": 330,
    "y": 60,
@@ -188,6 +188,87 @@
    "outputs": 1,
    "x": 750,
    "y": 220,
+   "wires": [
+    [
+     "kkout"
+    ]
+   ]
+  },
+  {
+   "id": "kksnapinj",
+   "z": "f2fb92d63f9422f0",
+   "type": "inject",
+   "name": "her 10 sn",
+   "props": [],
+   "repeat": "10",
+   "crontab": "",
+   "once": true,
+   "onceDelay": "15",
+   "topic": "",
+   "x": 140,
+   "y": 300,
+   "wires": [
+    [
+     "kksnapreq"
+    ]
+   ]
+  },
+  {
+   "id": "kksnapreq",
+   "z": "f2fb92d63f9422f0",
+   "type": "http request",
+   "name": "go2rtc son kare",
+   "method": "GET",
+   "ret": "bin",
+   "paytoqs": "ignore",
+   "url": "http://127.0.0.1:1984/api/frame.jpeg?src=kapi",
+   "tls": "",
+   "persist": false,
+   "x": 350,
+   "y": 300,
+   "wires": [
+    [
+     "kksnapfn"
+    ]
+   ]
+  },
+  {
+   "id": "kksnapfn",
+   "z": "f2fb92d63f9422f0",
+   "type": "function",
+   "name": "kareyi sakla",
+   "func": "\nif (msg.statusCode !== 200 || !Buffer.isBuffer(msg.payload) || msg.payload.length < 2000 || msg.payload[0] !== 0xFF) return null;\nflow.set('snap', msg.payload); flow.set('snapT', Date.now());\nreturn null;",
+   "outputs": 1,
+   "x": 560,
+   "y": 300,
+   "wires": [
+    []
+   ]
+  },
+  {
+   "id": "kksnapin",
+   "z": "f2fb92d63f9422f0",
+   "type": "http in",
+   "name": "GET /kapi/snap",
+   "url": "/kapi/snap",
+   "method": "get",
+   "x": 140,
+   "y": 360,
+   "wires": [
+    [
+     "kksnapver"
+    ]
+   ]
+  },
+  {
+   "id": "kksnapver",
+   "z": "f2fb92d63f9422f0",
+   "type": "function",
+   "name": "kareyi ver",
+   "func": "\nconst s = flow.get('snap');\nif (!s || Date.now() - (flow.get('snapT') || 0) > 120000) { msg.statusCode = 404; msg.payload = ''; msg.headers = { 'cache-control': 'no-store' }; return msg; }\nmsg.statusCode = 200; msg.payload = s; msg.headers = { 'content-type': 'image/jpeg', 'cache-control': 'no-store' };\nreturn msg;",
+   "outputs": 1,
+   "x": 350,
+   "y": 360,
    "wires": [
     [
      "kkout"
