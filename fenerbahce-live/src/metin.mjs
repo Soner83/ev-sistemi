@@ -51,8 +51,9 @@ export function anonsMetni(olay) {
     }
     default: anons = 'Fenerbahçe maçında yeni gelişme.';
   }
-  const lig = ligAdi(mac.lig);
-  tel = `${mac.ev || 'Fenerbahçe'} - ${mac.dep || ''}${mac.lig ? ` (${lig})` : ''}\n${anons}`;
+  const telAnons = anons.replace('Skor ' + sk, 'Skor ' + (Number(mac.skorEv) || 0) + '-' + (Number(mac.skorDep) || 0));
+  tel = `${mac.ev || 'Fenerbahçe'} - ${mac.dep || ''}
+${telAnons}`;
   if (olay.tip === 'SONUC_PUAN' && olay.sonrakiMac) tel += `\nSonraki maç: ${tarihTelegram(olay.sonrakiMac.tarih)}`;
   return { anons: [...anons].slice(0, 170).join(''), telegram: tel.split('\n').slice(0, 3).join('\n') };
 }

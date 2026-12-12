@@ -5,7 +5,7 @@ import { anonsMetni, skorOku, tarihOku } from '../src/metin.mjs';
 test('skoru Türkçe söyler ve Fenerbahçe golünü coşkulu duyurur', () => {
   assert.equal(skorOku(1, 0), 'bir sıfır');
   const x = anonsMetni({ tip: 'GOL_FB', oyuncu: 'Tadic', mac: { skorEv: 1, skorDep: 0, lig: 'tur.1' } });
-  assert.match(x.anons, /^GOOOL!/); assert.match(x.telegram, /Süper Lig/); assert.ok(x.anons.length <= 170);
+  assert.match(x.anons, /^GOOOL!/); assert.match(x.telegram, /Skor 1-0/); assert.doesNotMatch(x.telegram, /Süper Lig/); assert.ok(x.anons.length <= 170);
 });
 test('kart anonsunda oyuncu adı vardır', () => assert.match(anonsMetni({ tip: 'SARI', oyuncu: 'Oyuncu', mac: {} }).anons, /Oyuncu/));
 test('sonuç bilgisi puan ve sırayı içerir', () => {
