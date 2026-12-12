@@ -451,7 +451,7 @@ if (HARITA) (function () {
   const rz = document.createElement('div');
   rz.style.cssText = 'position:absolute;right:8px;bottom:6px;z-index:6;pointer-events:none;font:700 12px system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.4);padding:2px 8px;border-radius:10px;display:none';
   const ic = document.createElement('div'); // ev içi sıcaklık rozeti (termostat, ODA SICAKLIĞI)
-  ic.style.cssText = rz.style.cssText.replace('right:8px', 'left:8px').replace('display:none', 'display:none');
+  ic.style.cssText = rz.style.cssText; ic.style.right = 'auto'; ic.style.left = '8px';
   kap.append(c, rz, ic);
   async function icCek() {
     try { const j = await (await fetch('/panel/api/termostat', { cache: 'no-store' })).json(); if (j && j.sicaklik != null) { ic.textContent = '🏠 ' + Number(j.sicaklik).toFixed(1) + '°'; ic.style.display = ''; } } catch (e) { /* sessiz */ }
@@ -476,10 +476,10 @@ if (HARITA) (function () {
     x.clearRect(0, 0, W, H);
     const kar = (kod >= 71 && kod <= 77) || kod === 85 || kod === 86, yag = !kar && ((kod >= 51 && kod <= 67) || (kod >= 80 && kod <= 82) || kod >= 95);
     const sid = (kod === 65 || kod === 67 || kod === 82 || kod >= 95 || kod === 75) ? 1 : (kod === 63 || kod === 81 || kod === 73) ? 0.6 : 0.3;
-    if (!gun) { x.fillStyle = 'rgba(8,16,48,0.32)'; x.fillRect(0, 0, W, H); }
-    const gri = Math.min(bulut / 100, 1) * 0.2 + (yag || kar ? 0.1 : 0);
+    if (!gun) { x.fillStyle = 'rgba(8,16,48,0.16)'; x.fillRect(0, 0, W, H); }
+    const gri = Math.min(bulut / 100, 1) * 0.07 + (yag || kar ? 0.04 : 0);
     if (gri > 0.02) { x.fillStyle = 'rgba(90,100,115,' + gri + ')'; x.fillRect(0, 0, W, H); }
-    if (kod === 45 || kod === 48) { x.fillStyle = 'rgba(220,225,230,0.35)'; x.fillRect(0, 0, W, H); }
+    if (kod === 45 || kod === 48) { x.fillStyle = 'rgba(220,225,230,0.2)'; x.fillRect(0, 0, W, H); }
     const t = performance.now() / 1000, nb = Math.round(bulut / 100 * 6);
     for (let i = 0; i < nb; i++) {
       const bx = ((i * 0.37 + t * 0.006 * (1 + i % 3)) % 1.4 - 0.2) * W, by = (0.1 + (i * 0.23) % 0.6) * H, r = H * (0.10 + (i % 3) * 0.04);
