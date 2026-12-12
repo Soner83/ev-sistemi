@@ -124,7 +124,7 @@ try {
     if (c === true && onceki === false && gece && simdi - (penA[sn] || 0) >= 60000) {
       penA[sn] = simdi;
       const ad = String(d.name).replace(/^[^\p{L}\p{N}]+/u, '').trim().toLocaleUpperCase('tr-TR');
-      acilan.push(ad.replace(/^M\. /, 'mutfak ').replace(/^O\. /, 'oturma ').replace(/^(YEMEK|OTURMA) O\. /, '$1 odası ').toLocaleLowerCase('tr-TR'));
+      acilan.push(ad.replace(/^M\. /, 'mutfak ').replace(/^O\. /, 'birinci oturma ').replace(/^OTURMA O\. /, 'ikinci oturma ').replace(/^YEMEK O\. /, 'yemek odası ').toLocaleLowerCase('tr-TR'));
     }
   }
   context.set('pen', pen); context.set('penA', penA);
