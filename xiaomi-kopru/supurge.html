@@ -480,11 +480,11 @@ if (HARITA) (function () {
     const gri = Math.min(bulut / 100, 1) * 0.07 + (yag || kar ? 0.04 : 0);
     if (gri > 0.02) { x.fillStyle = 'rgba(90,100,115,' + gri + ')'; x.fillRect(0, 0, W, H); }
     if (kod === 45 || kod === 48) { x.fillStyle = 'rgba(220,225,230,0.2)'; x.fillRect(0, 0, W, H); }
-    const t = performance.now() / 1000, nb = Math.round(bulut / 100 * 6);
+    const t = performance.now() / 1000, nb = Math.max(bulut > 15 ? 2 : 0, Math.round(bulut / 100 * 9));
     for (let i = 0; i < nb; i++) {
-      const bx = ((i * 0.37 + t * 0.006 * (1 + i % 3)) % 1.4 - 0.2) * W, by = (0.1 + (i * 0.23) % 0.6) * H, r = H * (0.10 + (i % 3) * 0.04);
+      const bx = ((i * 0.37 + t * 0.006 * (1 + i % 3)) % 1.4 - 0.2) * W, by = (0.1 + (i * 0.23) % 0.6) * H, r = H * (0.12 + (i % 3) * 0.05);
       const g = x.createRadialGradient(bx, by, 0, bx, by, r * 2);
-      g.addColorStop(0, 'rgba(' + (gun ? '255,255,255' : '150,160,185') + ',0.2)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+      g.addColorStop(0, 'rgba(' + (gun ? '255,255,255' : '170,180,205') + ',0.55)'); g.addColorStop(0.5, 'rgba(' + (gun ? '240,244,250' : '150,160,185') + ',0.3)'); g.addColorStop(1, 'rgba(255,255,255,0)');
       x.fillStyle = g; x.fillRect(bx - r * 2, by - r * 2, r * 4, r * 4);
     }
     if (gun && kod <= 1) { const g = x.createRadialGradient(W * 0.9, 0, 0, W * 0.9, 0, H * 0.8); g.addColorStop(0, 'rgba(255,236,160,0.4)'); g.addColorStop(1, 'rgba(255,236,160,0)'); x.fillStyle = g; x.fillRect(0, 0, W, H); }
