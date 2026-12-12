@@ -43,24 +43,38 @@
     '@keyframes fb-lt{to{opacity:1;transform:translateY(0)}}';
 
   // ---------- Maç skoru rozeti (yalnız ekran koruyucuda; maç canlıyken) ----------
-  var ROZET_CSS = '.fb-skor{position:fixed;top:1.4vh;left:50%;transform:translateX(-50%);z-index:2147483000;display:flex;align-items:center;gap:.7em;white-space:nowrap;background:rgba(8,22,52,.92);border:2px solid #FFD400;border-radius:999px;padding:.5vh 1.4vw;font-family:"Arial Black",Impact,"Segoe UI",system-ui,sans-serif;font-weight:900;font-size:2.2vw;font-size:min(2.2vw,3.2vh);color:#fff;box-shadow:0 .6vh 2vh rgba(0,0,0,.5);pointer-events:none}.fb-skor b{color:#FFD400;font-size:1.25em;letter-spacing:.06em}.fb-skor i{font-style:normal;color:#FFD400;font-size:.7em;opacity:.9}';
+  var ROZET_CSS = '.fb-skor{position:fixed;top:1.4vh;left:50%;transform:translateX(-50%);z-index:2147483000;display:flex;flex-direction:column;align-items:center;gap:.3em;white-space:nowrap;background:rgba(8,22,52,.92);border:2px solid #FFD400;border-radius:1.6vh;padding:.7vh 1.2vw;box-sizing:border-box;font-family:"Arial Black",Impact,"Segoe UI",system-ui,sans-serif;font-weight:900;font-size:2.2vw;font-size:min(2.2vw,3.2vh);color:#fff;box-shadow:0 .6vh 2vh rgba(0,0,0,.5);pointer-events:none}.fb-skor i{font-style:normal;color:#FFD400;font-size:.8em;letter-spacing:.08em}.fb-skor div{display:flex;align-items:center;gap:.7em}.fb-skor b{color:#FFD400;font-size:1.25em;letter-spacing:.06em}';
   var rozet = null, rozetMetin = null;
+  function rozetKonumla() {
+    // hava kutusunun hemen üstüne, aynı genişlikte (kutu yoksa üst ortada kalır)
+    try {
+      if (!rozet || typeof document.getElementById !== 'function' || !rozet.style) return;
+      var h = document.getElementById('hava');
+      if (!h || !h.getBoundingClientRect) return;
+      var r = h.getBoundingClientRect(), vh = window.innerHeight || 0;
+      if (!r.width || !vh) return;
+      rozet.style.left = r.left + 'px'; rozet.style.width = r.width + 'px'; rozet.style.transform = 'none';
+      rozet.style.top = 'auto'; rozet.style.bottom = Math.round(vh - r.top + 8) + 'px';
+    } catch (e) { /* konumlama yedeği: üst orta */ }
+  }
   function rozetGuncelle(mac) {
     if (!mac || (mac.durum !== 'CANLI' && mac.durum !== 'DEVRE')) {
       if (rozet && rozet.parentNode) rozet.parentNode.removeChild(rozet);
       rozet = null; rozetMetin = null; return;
     }
     var yazi = buyuk(mac.ev) + '|' + (Number(mac.skorEv) || 0) + '-' + (Number(mac.skorDep) || 0) + '|' + buyuk(mac.dep) + '|' + (mac.durum === 'DEVRE' ? 'DEVRE' : String(mac.dakika || ''));
-    if (rozet && rozetMetin === yazi) return;
+    if (rozet && rozetMetin === yazi) { rozetKonumla(); return; }
     if (rozet && rozet.parentNode) rozet.parentNode.removeChild(rozet);
     rozet = el('div', 'fb-skor', document.body);
     el('style', null, rozet, ROZET_CSS);
-    el('span', null, rozet, buyuk(mac.ev));
-    el('b', null, rozet, (Number(mac.skorEv) || 0) + ' - ' + (Number(mac.skorDep) || 0));
-    el('span', null, rozet, buyuk(mac.dep));
     var dk = mac.durum === 'DEVRE' ? 'DEVRE ARASI' : (mac.dakika ? String(mac.dakika).replace(/'?$/, "'") : '');
     if (dk) el('i', null, rozet, dk);
+    var satir = el('div', null, rozet);
+    el('span', null, satir, buyuk(mac.ev));
+    el('b', null, satir, (Number(mac.skorEv) || 0) + ' - ' + (Number(mac.skorDep) || 0));
+    el('span', null, satir, buyuk(mac.dep));
     rozetMetin = yazi;
+    rozetKonumla();
   }
   var KENDI_SAYFA = !!(window.location && /^\/fb(\/|$)/.test(window.location.pathname || ''));
 
