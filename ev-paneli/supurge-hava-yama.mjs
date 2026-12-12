@@ -1,0 +1,14 @@
+import fs from 'node:fs';
+const kok='C:/Users/soner/Desktop/CLAUDECODE/';
+const H={'x-otomasyon-token':fs.readFileSync(kok+'xiaomi-kopru/gizli/nodered-otomasyon-token.txt','utf8').trim(),'content-type':'application/json','Node-RED-API-Version':'v1'};
+const B='http://192.168.1.112:1880', Z='e1f424c481c90ca1';
+const f=await (await fetch(B+'/flow/'+Z,{headers:H})).json();
+fs.writeFileSync(kok+'ev-paneli/yedek/flow-xiaomi-supurge-hava-oncesi-20261212.json',JSON.stringify(f));
+const n=f.nodes.find(n=>n.name==='süpürge sayfası');
+const eski=fs.readFileSync(kok+'xiaomi-kopru/supurge.html','utf8');
+const eskiGit=(await import('node:child_process')).execSync('git show HEAD:xiaomi-kopru/supurge.html',{cwd:kok,maxBuffer:1e8}).toString('utf8');
+const canli=JSON.parse(n.func.replace(/^msg\.payload = /,'').replace(/;\nreturn msg;$/,''));
+console.log('canlı==git', canli===eskiGit, canli.length, eskiGit.length);
+if (canli!==eskiGit && process.argv[2]!=='zorla') process.exit(1);
+n.func='msg.payload = '+JSON.stringify(eski)+';\nreturn msg;';
+console.log('PUT',(await fetch(B+'/flow/'+Z,{method:'PUT',headers:H,body:JSON.stringify(f)})).status);
