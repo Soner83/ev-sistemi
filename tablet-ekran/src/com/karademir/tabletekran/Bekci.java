@@ -166,6 +166,7 @@ public class Bekci extends AccessibilityService {
     if (kapaniyor || ortu == null) return;
     kapaniyor = true; deneme = 0; kapanisBas = SystemClock.elapsedRealtime();
     try { lp.flags |= WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE; wm.updateViewLayout(ortu, lp); } catch (Exception x) { iz("dokunulmaz yapilamadi " + x); }
+    try { if (w != null) { w.onPause(); w.loadUrl("about:blank"); } } catch (Exception x) { }
     h.postDelayed(dokunAdim, 100);
   }
 
@@ -175,16 +176,18 @@ public class Bekci extends AccessibilityService {
     AccessibilityNodeInfo k = castKok();
     AccessibilityNodeInfo t = k == null ? null : tarihDugum(k, 0);
     if (k != null && t == null) { kaldir("cast koruyucusu kapandi, " + ge + " ms, " + deneme + " dokunus"); return; }
-    if (ge > 3000) { kaldir("zaman asimi, cast " + (k == null ? "gorunmuyor" : "koruyucu hala acik")); return; }
-    if (deneme == 0 || (ge > deneme * 700L && deneme < 4)) {
+    if (ge > 9000) { kaldir("zaman asimi, cast " + (k == null ? "gorunmuyor" : "koruyucu hala acik")); return; }
+    if (deneme == 0 || (ge > deneme * 800L && deneme < 10)) {
       deneme++;
       float x, y;
+      if (deneme == 4 || deneme == 8) { try { performGlobalAction(GLOBAL_ACTION_BACK); } catch (Exception xb) { } }
       if (t != null) { Rect r = new Rect(); t.getBoundsInScreen(r); x = r.centerX(); y = r.centerY(); }
       else { android.util.DisplayMetrics m = getResources().getDisplayMetrics(); x = m.widthPixels / 2f; y = m.heightPixels / 2f; }
+      x += (deneme % 3 - 1) * 30; y += (deneme % 2) * 20;
       Path p = new Path(); p.moveTo(x, y);
       final int no = deneme;
       try {
-        boolean ok = dispatchGesture(new GestureDescription.Builder().addStroke(new GestureDescription.StrokeDescription(p, 0, 50)).build(),
+        boolean ok = dispatchGesture(new GestureDescription.Builder().addStroke(new GestureDescription.StrokeDescription(p, 0, deneme % 2 == 1 ? 50 : 140)).build(),
           new GestureResultCallback() {
             @Override public void onCompleted(GestureDescription g) { iz("dokunus " + no + " tamam"); }
             @Override public void onCancelled(GestureDescription g) { iz("dokunus " + no + " iptal"); }
