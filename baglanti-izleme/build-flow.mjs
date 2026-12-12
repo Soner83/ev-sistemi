@@ -115,7 +115,7 @@ try {
   if (!Array.isArray(liste)) return null;
   const t = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date()).split(':');
   const dk = Number(t[0]) * 60 + Number(t[1]);
-  const gece = dk >= 18 * 60 + 9 || dk < 8 * 60;
+  const gece = dk >= 18 * 60 || dk < 8 * 60;
   const pen = context.get('pen') || {}, penA = context.get('penA') || {}, acilan = [];
   for (const d of liste) {
     if (d.display_category !== 'contactSensor' || !/pencere/i.test(d.name || '') || d.online === false) continue;
