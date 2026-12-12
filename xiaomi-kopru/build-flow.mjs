@@ -244,7 +244,7 @@ try {
       const changed = h.kind === 'illum' ? Math.abs(v - (old || 0)) >= Math.max(20, (old || 0) * 0.2) : v !== old;
       if (!changed) continue;
       const r = await report(st.reg[h.key], toState(h, v));
-      info.sonBildirim = { sensor: h.name, deger: v, ihost: r.status, yanit: JSON.stringify(r.json).slice(0, 200) };
+      info.sonBildirim = { sensor: h.name, deger: v, ihost: r.status, yanit: JSON.stringify(r.json).slice(0, 200) }; if (h.key === 'hub:alarm') { try { const ag = JSON.stringify({ metin: v ? 'Alarm kuruldu.' : 'Alarm iptal edildi.', hedef: 'hepsi' }); const aq = http.request({ hostname: '127.0.0.1', port: 1880, path: '/anons/api/gonder', method: 'POST', timeout: 20000, headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(ag) } }, (ar) => ar.resume()); aq.on('error', () => {}); aq.on('timeout', () => aq.destroy()); aq.end(ag); } catch (e) {} } // alarm kuruldu/iptal anonsu (2026-12-12)
       st.val[h.key] = v; writeJson(STATE_FILE, st);
     }
   }
