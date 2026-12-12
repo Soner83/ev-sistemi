@@ -87,3 +87,16 @@ test('genel oynatma fonksiyonunu dışa açar', () => {
 test('kaynakta bozuk Türkçe kodlama karakterleri bulunmaz', () => {
   assert.doesNotMatch(source, /Ã|Ä/);
 });
+
+test('canlı maçta skor rozeti eklenir, maç bitince kaldırılır', async () => {
+  const mac = { ev: 'Fenerbahçe', dep: 'Trabzonspor', skorEv: 1, skorDep: 0, dakika: "34'", durum: 'CANLI' };
+  const h = harness([{ id: null, mac }, { id: null, mac: { ...mac, skorEv: 2 } }, { id: null, mac: null }]);
+  await h.tick(2000);
+  assert.equal(h.body.children.length, 1);
+  assert.equal(h.body.children[0].className, 'fb-skor');
+  assert.equal(h.body.children[0].children.length > 2, true);
+  await h.tick(2000);
+  assert.equal(h.body.children.length, 1);
+  await h.tick(2000);
+  assert.equal(h.body.children.length, 0);
+});

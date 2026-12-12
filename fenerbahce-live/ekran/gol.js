@@ -42,6 +42,28 @@
     '@keyframes fb-shine{from{background-position:130% 0,0 0}to{background-position:-30% 0,0 0}}' +
     '@keyframes fb-lt{to{opacity:1;transform:translateY(0)}}';
 
+  // ---------- Maç skoru rozeti (yalnız ekran koruyucuda; maç canlıyken) ----------
+  var ROZET_CSS = '.fb-skor{position:fixed;top:1.4vh;left:50%;transform:translateX(-50%);z-index:2147483000;display:flex;align-items:center;gap:.7em;white-space:nowrap;background:rgba(8,22,52,.92);border:2px solid #FFD400;border-radius:999px;padding:.5vh 1.4vw;font-family:"Arial Black",Impact,"Segoe UI",system-ui,sans-serif;font-weight:900;font-size:2.2vw;font-size:min(2.2vw,3.2vh);color:#fff;box-shadow:0 .6vh 2vh rgba(0,0,0,.5);pointer-events:none}.fb-skor b{color:#FFD400;font-size:1.25em;letter-spacing:.06em}.fb-skor i{font-style:normal;color:#FFD400;font-size:.7em;opacity:.9}';
+  var rozet = null, rozetMetin = null;
+  function rozetGuncelle(mac) {
+    if (!mac || (mac.durum !== 'CANLI' && mac.durum !== 'DEVRE')) {
+      if (rozet && rozet.parentNode) rozet.parentNode.removeChild(rozet);
+      rozet = null; rozetMetin = null; return;
+    }
+    var yazi = buyuk(mac.ev) + '|' + (Number(mac.skorEv) || 0) + '-' + (Number(mac.skorDep) || 0) + '|' + buyuk(mac.dep) + '|' + (mac.durum === 'DEVRE' ? 'DEVRE' : String(mac.dakika || ''));
+    if (rozet && rozetMetin === yazi) return;
+    if (rozet && rozet.parentNode) rozet.parentNode.removeChild(rozet);
+    rozet = el('div', 'fb-skor', document.body);
+    el('style', null, rozet, ROZET_CSS);
+    el('span', null, rozet, buyuk(mac.ev));
+    el('b', null, rozet, (Number(mac.skorEv) || 0) + ' - ' + (Number(mac.skorDep) || 0));
+    el('span', null, rozet, buyuk(mac.dep));
+    var dk = mac.durum === 'DEVRE' ? 'DEVRE ARASI' : (mac.dakika ? String(mac.dakika).replace(/'?$/, "'") : '');
+    if (dk) el('i', null, rozet, dk);
+    rozetMetin = yazi;
+  }
+  var KENDI_SAYFA = !!(window.location && /^\/fb(\/|$)/.test(window.location.pathname || ''));
+
   // ---------- Canvas sahnesi ----------
   function sahne(canvas, ctx, W, H, dpr) {
     var gw = Math.min(W * 0.8, H * 1.1), gh = gw * 0.42, cx = W / 2, top = H * 0.34;
@@ -284,6 +306,7 @@
     fetch('/fb/api/gol', { method: 'GET', signal: controller ? controller.signal : undefined })
       .then(function (response) { if (!response.ok) throw new Error('HTTP'); return response.json(); })
       .then(function (data) {
+        if (!KENDI_SAYFA && data) rozetGuncelle(data.mac);
         if (playing || !data || data.id === null || data.id === undefined) return;
         var id = String(data.id);
         if (!initialized) { initialized = true; previousId = id; return; }
