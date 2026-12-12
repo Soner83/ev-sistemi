@@ -23,7 +23,7 @@
    "timeout": 0,
    "x": 380,
    "y": 80,
-   "func": "\nconst DIR = '/data/baglanti', DOSYA = DIR + '/kayit.json';\nfunction oku() { try { return JSON.parse(fs.readFileSync(DOSYA, 'utf8')); } catch (e) { return { olaylar: [], son: {} }; } }\nfunction yaz(k) { try { fs.mkdirSync(DIR, { recursive: true }); k.olaylar = k.olaylar.slice(-3000); fs.writeFileSync(DOSYA, JSON.stringify(k)); } catch (e) { node.warn('yazılamadı ' + e.message); } }\n\nconst simdi = Date.now();\nconst k = context.get('k') || oku();\nconst olay = (o) => { o.t = simdi; k.olaylar.push(o); };\n// internet: Google adresinin çözümlenmesi\nconst net = await new Promise((ok) => { const z = setTimeout(() => ok(false), 6000); dns.resolve4('www.google.com', (e) => { clearTimeout(z); ok(!e); }); });\nif (k.son.__internet === undefined) k.son.__internet = true;\nif (net !== k.son.__internet) { olay({ ad: 'İNTERNET', durum: net ? 'geldi' : 'koptu' }); k.son.__internet = net; }\n// cihazlar (Ev Paneli API'si, salt okuma)\nlet liste = null;\ntry {\n  liste = await new Promise((ok, red) => {\n    const r = http.get({ hostname: '127.0.0.1', port: 1880, path: '/panel/api/devices', timeout: 15000 }, (res) => { let b = ''; res.on('data', (d) => b += d); res.on('end', () => { try { const j = JSON.parse(b); ok((j.data && j.data.device_list) || j.device_list || j); } catch (e) { red(e); } }); });\n    r.on('timeout', () => r.destroy(new Error('zaman aşımı'))); r.on('error', red);\n  });\n} catch (e) { if (k.son.__ihost !== false) olay({ ad: 'İHOST', durum: 'koptu', hata: String(e.message).slice(0, 60) }); k.son.__ihost = false; }\nif (Array.isArray(liste)) {\n  if (k.son.__ihost === false) olay({ ad: 'İHOST', durum: 'geldi' });\n  k.son.__ihost = true;\n  for (const d of liste) {\n    const sn = d.serial_number, on = d.online !== false, ad = String(d.name || sn).trim();\n    const rssi = d.state && d.state.rssi ? d.state.rssi.rssi : null;\n    const once = k.son[sn];\n    if (once && once.on !== on) olay({ ad, sn, durum: on ? 'geldi' : 'koptu', rssi: rssi != null ? rssi : once.rssi, sure: on && once.t ? Math.round((simdi - once.t) / 1000) : undefined });\n    if (!once || once.on !== on) k.son[sn] = Object.assign({}, once ? { uy: once.uy, ign: once.ign, pilUy: once.pilUy, sonUyari: once.sonUyari } : {}, { on, t: simdi, ad, rssi });\n    else { if (rssi != null) k.son[sn].rssi = rssi; k.son[sn].ad = ad; }\n  }\n}\n// ---- PENCERE AÇILDI anonsu: akşam 18:00–23:00 (İstanbul), kapalı→açık geçişinde adını söyler; aynı pencere için 2 dk'da bir (2026-12-12) ----\nif (Array.isArray(liste)) {\n  const hs = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Istanbul', hour: '2-digit', hourCycle: 'h23' }).format(new Date()));\n  const pen = k.pen || (k.pen = {}), penA = k.penAnons || (k.penAnons = {}), acilan = [];\n  for (const d of liste) {\n    if (d.display_category !== 'contactSensor' || !/pencere/i.test(d.name || '') || d.online === false) continue;\n    const c = d.state && d.state.contact ? d.state.contact.contact : undefined; if (typeof c !== 'boolean') continue;\n    const sn = d.serial_number, onceki = pen[sn]; pen[sn] = c;\n    if (c === true && onceki === false && hs >= 18 && hs < 23 && simdi - (penA[sn] || 0) >= 120000) {\n      penA[sn] = simdi;\n      acilan.push(String(d.name).replace(/^[^\\p{L}\\p{N}]+/u, '').trim().replace(/(YEMEK|OTURMA) O\\./i, '$1 odası').replace(/\\b([A-ZÇĞİÖŞÜ])\\.\\s*/g, '$1 ').toLocaleLowerCase('tr-TR'));\n    }\n  }\n  if (acilan.length) {\n    try { const g = JSON.stringify({ metin: acilan.map((a) => a + ' açıldı.').join(' '), hedef: 'hepsi' });\n      await new Promise((ok) => { const q = http.request({ hostname: '127.0.0.1', port: 1880, path: '/anons/api/gonder', method: 'POST', timeout: 20000, headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(g) } }, (r) => { r.resume(); r.on('end', ok); }); q.on('error', ok); q.on('timeout', () => { q.destroy(); ok(); }); q.end(g); }); } catch (e) {}\n  }\n}\n// ---- UYARILAR (hoparlör anonsu + Cast Sahne Günlüğü; telefona/dışarıya bir şey gitmez) ----\n// Kural: pilli sensör (state.battery veya PENCERE/HAREKET) 90 dk, diğer cihazlar 10 dk sürekli çevrimdışı kalırsa (tekrar aralığı 6 sa / 2 sa), pili ≤%20 olursa, internet 3 dk kesilirse uyarı. Düzelince günlüğe \"düzeldi\" yazılır (anons yok).\n// İlk görüldüğünde zaten çevrimdışı olan cihaz (ör. SONOFF KAMERASI) \"beklenen\" sayılır, çevrimiçi olana kadar uyarılmaz.\n// Node-RED açıldıktan sonraki ilk 5 dk uyarı yok (iHost açılışında cihazlar kısa süre kopuk görünür).\n// Anons: yalnız 08:00–23:00 (İstanbul), en çok 30 dk'da bir; gece olanlar sabah tek anonsta söylenir.\n{\n  const UYARI = '/data/tema/uyari.json';\n  if (!context.get('ilk')) context.set('ilk', simdi);\n  const hazir = simdi - context.get('ilk') >= 5 * 60000;\n  const temiz = (s) => String(s || '').replace(/^[^\\p{L}\\p{N}]+/u, '').trim();\n  const bu = k.uyari || (k.uyari = { bekle: [], sonAnons: 0 });\n  const yeni = [], logla = [];\n  const uy = (ad, tur, konus) => { logla.push({ zaman: simdi, ad: temiz(ad).toLocaleUpperCase('tr-TR') + ' ' + tur, duzeldi: false }); if (konus) yeni.push(konus); };\n  const duz = (ad, tur) => logla.push({ zaman: simdi, ad: temiz(ad).toLocaleUpperCase('tr-TR') + ' ' + tur, duzeldi: true });\n  if (Array.isArray(liste)) for (const d of liste) {\n    const s = k.son[d.serial_number]; if (!s || d.display_category === 'bridge') continue;\n    const ad = temiz(d.name || d.serial_number), kisa = ad.toLocaleLowerCase('tr-TR');\n    if (s.on && s.ign) s.ign = false;\n    if (!s.on && s.ign === undefined && !hazir) s.ign = true; // açılışta zaten çevrimdışı olan = beklenen (çevrimiçi olunca uyarı yeniden devreye girer)\n    const pilli = Boolean((d.state && d.state.battery != null) || /pencere|hareket/i.test(ad));\n    const esik = (pilli ? 90 : 10) * 60000;\n    const tekrar = (pilli ? 6 : 2) * 3600000;\n    if (!s.on && !s.ign && !s.uy && hazir && simdi - s.t >= esik && (!s.sonUyari || simdi - s.sonUyari >= tekrar)) { s.uy = true; s.sonUyari = simdi; uy(ad, 'koptu', kisa + ' pasif oldu'); }\n    if (s.on && s.uy) { s.uy = false; duz(ad, 'geri geldi'); }\n    const pil = d.state && d.state.battery ? d.state.battery.battery : null;\n    if (pil != null && s.on) {\n      if (pil <= 20 && !s.pilUy) { s.pilUy = true; uy(ad, 'pil %' + pil, kisa + ' pili yüzde ' + pil + ' kaldı'); }\n      else if (pil > 30 && s.pilUy) s.pilUy = false;\n    }\n  }\n  if (!net) { if (!bu.netT) bu.netT = simdi; if (!bu.netUy && hazir && simdi - bu.netT >= 3 * 60000) { bu.netUy = true; uy('İNTERNET', 'kesildi'); } }\n  else { if (bu.netUy) duz('İNTERNET', 'geri geldi · ' + Math.round((simdi - bu.netT) / 60000) + ' dk'); bu.netT = 0; bu.netUy = false; }\n  // günlük (Cast Sahne Günlüğü okur: /data/tema/uyari.json, son 30)\n  if (logla.length) { let g = { olaylar: [] }; try { g = JSON.parse(fs.readFileSync(UYARI, 'utf8')); } catch (e) {} g.olaylar = logla.reverse().concat(g.olaylar || []).slice(0, 30); try { fs.mkdirSync('/data/tema', { recursive: true }); fs.writeFileSync(UYARI, JSON.stringify(g)); } catch (e) { node.warn(e.message); } }\n  // anons\n  const saat = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Istanbul', hour: '2-digit', hourCycle: 'h23' }).format(new Date()));\n  bu.bekle = (bu.bekle || []).concat(yeni).slice(-6);\n  if (bu.bekle.length && saat >= 8 && saat < 23 && simdi - (bu.sonAnons || 0) >= 30 * 60000) {\n    const metin = 'Dikkat. ' + bu.bekle.slice(0, 3).join('. ') + (bu.bekle.length > 3 ? '. Ve ' + (bu.bekle.length - 3) + ' uyarı daha.' : '.');\n    bu.bekle = []; bu.sonAnons = simdi;\n    try { const g = JSON.stringify({ metin: metin.slice(0, 180), hedef: 'hepsi' });\n      await new Promise((ok) => { const q = http.request({ hostname: '127.0.0.1', port: 1880, path: '/anons/api/gonder', method: 'POST', timeout: 20000, headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(g) } }, (r) => { r.resume(); r.on('end', ok); }); q.on('error', ok); q.on('timeout', () => { q.destroy(); ok(); }); q.end(g); }); } catch (e) {}\n  }\n}\nk.sonKontrol = simdi;\ncontext.set('k', k);\nyaz(k);\nnode.status({ fill: net ? 'green' : 'red', shape: 'dot', text: new Date().toLocaleTimeString('tr-TR') + ' · ' + k.olaylar.length + ' olay' });\nreturn null;",
+   "func": "\nconst DIR = '/data/baglanti', DOSYA = DIR + '/kayit.json';\nfunction oku() { try { return JSON.parse(fs.readFileSync(DOSYA, 'utf8')); } catch (e) { return { olaylar: [], son: {} }; } }\nfunction yaz(k) { try { fs.mkdirSync(DIR, { recursive: true }); k.olaylar = k.olaylar.slice(-3000); fs.writeFileSync(DOSYA, JSON.stringify(k)); } catch (e) { node.warn('yazılamadı ' + e.message); } }\n\nconst simdi = Date.now();\nconst k = context.get('k') || oku();\nconst olay = (o) => { o.t = simdi; k.olaylar.push(o); };\n// internet: Google adresinin çözümlenmesi\nconst net = await new Promise((ok) => { const z = setTimeout(() => ok(false), 6000); dns.resolve4('www.google.com', (e) => { clearTimeout(z); ok(!e); }); });\nif (k.son.__internet === undefined) k.son.__internet = true;\nif (net !== k.son.__internet) { olay({ ad: 'İNTERNET', durum: net ? 'geldi' : 'koptu' }); k.son.__internet = net; }\n// cihazlar (Ev Paneli API'si, salt okuma)\nlet liste = null;\ntry {\n  liste = await new Promise((ok, red) => {\n    const r = http.get({ hostname: '127.0.0.1', port: 1880, path: '/panel/api/devices', timeout: 15000 }, (res) => { let b = ''; res.on('data', (d) => b += d); res.on('end', () => { try { const j = JSON.parse(b); ok((j.data && j.data.device_list) || j.device_list || j); } catch (e) { red(e); } }); });\n    r.on('timeout', () => r.destroy(new Error('zaman aşımı'))); r.on('error', red);\n  });\n} catch (e) { if (k.son.__ihost !== false) olay({ ad: 'İHOST', durum: 'koptu', hata: String(e.message).slice(0, 60) }); k.son.__ihost = false; }\nif (Array.isArray(liste)) {\n  if (k.son.__ihost === false) olay({ ad: 'İHOST', durum: 'geldi' });\n  k.son.__ihost = true;\n  for (const d of liste) {\n    const sn = d.serial_number, on = d.online !== false, ad = String(d.name || sn).trim();\n    const rssi = d.state && d.state.rssi ? d.state.rssi.rssi : null;\n    const once = k.son[sn];\n    if (once && once.on !== on) olay({ ad, sn, durum: on ? 'geldi' : 'koptu', rssi: rssi != null ? rssi : once.rssi, sure: on && once.t ? Math.round((simdi - once.t) / 1000) : undefined });\n    if (!once || once.on !== on) k.son[sn] = Object.assign({}, once ? { uy: once.uy, ign: once.ign, pilUy: once.pilUy, sonUyari: once.sonUyari } : {}, { on, t: simdi, ad, rssi });\n    else { if (rssi != null) k.son[sn].rssi = rssi; k.son[sn].ad = ad; }\n  }\n}\n// ---- UYARILAR (hoparlör anonsu + Cast Sahne Günlüğü; telefona/dışarıya bir şey gitmez) ----\n// Kural: pilli sensör (state.battery veya PENCERE/HAREKET) 90 dk, diğer cihazlar 10 dk sürekli çevrimdışı kalırsa (tekrar aralığı 6 sa / 2 sa), pili ≤%20 olursa, internet 3 dk kesilirse uyarı. Düzelince günlüğe \"düzeldi\" yazılır (anons yok).\n// İlk görüldüğünde zaten çevrimdışı olan cihaz (ör. SONOFF KAMERASI) \"beklenen\" sayılır, çevrimiçi olana kadar uyarılmaz.\n// Node-RED açıldıktan sonraki ilk 5 dk uyarı yok (iHost açılışında cihazlar kısa süre kopuk görünür).\n// Anons: yalnız 08:00–23:00 (İstanbul), en çok 30 dk'da bir; gece olanlar sabah tek anonsta söylenir.\n{\n  const UYARI = '/data/tema/uyari.json';\n  if (!context.get('ilk')) context.set('ilk', simdi);\n  const hazir = simdi - context.get('ilk') >= 5 * 60000;\n  const temiz = (s) => String(s || '').replace(/^[^\\p{L}\\p{N}]+/u, '').trim();\n  const bu = k.uyari || (k.uyari = { bekle: [], sonAnons: 0 });\n  const yeni = [], logla = [];\n  const uy = (ad, tur, konus) => { logla.push({ zaman: simdi, ad: temiz(ad).toLocaleUpperCase('tr-TR') + ' ' + tur, duzeldi: false }); if (konus) yeni.push(konus); };\n  const duz = (ad, tur) => logla.push({ zaman: simdi, ad: temiz(ad).toLocaleUpperCase('tr-TR') + ' ' + tur, duzeldi: true });\n  if (Array.isArray(liste)) for (const d of liste) {\n    const s = k.son[d.serial_number]; if (!s || d.display_category === 'bridge') continue;\n    const ad = temiz(d.name || d.serial_number), kisa = ad.toLocaleLowerCase('tr-TR');\n    if (s.on && s.ign) s.ign = false;\n    if (!s.on && s.ign === undefined && !hazir) s.ign = true; // açılışta zaten çevrimdışı olan = beklenen (çevrimiçi olunca uyarı yeniden devreye girer)\n    const pilli = Boolean((d.state && d.state.battery != null) || /pencere|hareket/i.test(ad));\n    const esik = (pilli ? 90 : 10) * 60000;\n    const tekrar = (pilli ? 6 : 2) * 3600000;\n    if (!s.on && !s.ign && !s.uy && hazir && simdi - s.t >= esik && (!s.sonUyari || simdi - s.sonUyari >= tekrar)) { s.uy = true; s.sonUyari = simdi; uy(ad, 'koptu', kisa + ' pasif oldu'); }\n    if (s.on && s.uy) { s.uy = false; duz(ad, 'geri geldi'); }\n    const pil = d.state && d.state.battery ? d.state.battery.battery : null;\n    if (pil != null && s.on) {\n      if (pil <= 20 && !s.pilUy) { s.pilUy = true; uy(ad, 'pil %' + pil, kisa + ' pili yüzde ' + pil + ' kaldı'); }\n      else if (pil > 30 && s.pilUy) s.pilUy = false;\n    }\n  }\n  if (!net) { if (!bu.netT) bu.netT = simdi; if (!bu.netUy && hazir && simdi - bu.netT >= 3 * 60000) { bu.netUy = true; uy('İNTERNET', 'kesildi'); } }\n  else { if (bu.netUy) duz('İNTERNET', 'geri geldi · ' + Math.round((simdi - bu.netT) / 60000) + ' dk'); bu.netT = 0; bu.netUy = false; }\n  // günlük (Cast Sahne Günlüğü okur: /data/tema/uyari.json, son 30)\n  if (logla.length) { let g = { olaylar: [] }; try { g = JSON.parse(fs.readFileSync(UYARI, 'utf8')); } catch (e) {} g.olaylar = logla.reverse().concat(g.olaylar || []).slice(0, 30); try { fs.mkdirSync('/data/tema', { recursive: true }); fs.writeFileSync(UYARI, JSON.stringify(g)); } catch (e) { node.warn(e.message); } }\n  // anons\n  const saat = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Istanbul', hour: '2-digit', hourCycle: 'h23' }).format(new Date()));\n  bu.bekle = (bu.bekle || []).concat(yeni).slice(-6);\n  if (bu.bekle.length && saat >= 8 && saat < 23 && simdi - (bu.sonAnons || 0) >= 30 * 60000) {\n    const metin = 'Dikkat. ' + bu.bekle.slice(0, 3).join('. ') + (bu.bekle.length > 3 ? '. Ve ' + (bu.bekle.length - 3) + ' uyarı daha.' : '.');\n    bu.bekle = []; bu.sonAnons = simdi;\n    try { const g = JSON.stringify({ metin: metin.slice(0, 180), hedef: 'hepsi' });\n      await new Promise((ok) => { const q = http.request({ hostname: '127.0.0.1', port: 1880, path: '/anons/api/gonder', method: 'POST', timeout: 20000, headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(g) } }, (r) => { r.resume(); r.on('end', ok); }); q.on('error', ok); q.on('timeout', () => { q.destroy(); ok(); }); q.end(g); }); } catch (e) {}\n  }\n}\nk.sonKontrol = simdi;\ncontext.set('k', k);\nyaz(k);\nnode.status({ fill: net ? 'green' : 'red', shape: 'dot', text: new Date().toLocaleTimeString('tr-TR') + ' · ' + k.olaylar.length + ' olay' });\nreturn null;",
    "id": "bgiz000000000001",
    "z": "cc04ed3a585ca49f"
   },
@@ -47,6 +47,50 @@
    "z": "cc04ed3a585ca49f"
   },
   {
+   "type": "function",
+   "name": "pencere anonsu",
+   "libs": [
+    {
+     "var": "http",
+     "module": "http"
+    },
+    {
+     "var": "dns",
+     "module": "dns"
+    },
+    {
+     "var": "fs",
+     "module": "fs"
+    }
+   ],
+   "outputs": 0,
+   "timeout": 0,
+   "x": 380,
+   "y": 120,
+   "func": "\nconst simdi = Date.now();\nif (simdi - (context.get('mesgul') || 0) < 20000) return null;\ncontext.set('mesgul', simdi);\ntry {\n  const liste = await new Promise((ok, red) => {\n    const r = http.get({ hostname: '127.0.0.1', port: 1880, path: '/panel/api/devices', timeout: 8000 }, (res) => { let b = ''; res.on('data', (d) => b += d); res.on('end', () => { try { const j = JSON.parse(b); ok((j.data && j.data.device_list) || j.device_list || j); } catch (e) { red(e); } }); });\n    r.on('timeout', () => r.destroy(new Error('zaman aşımı'))); r.on('error', red);\n  });\n  if (!Array.isArray(liste)) return null;\n  const t = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date()).split(':');\n  const dk = Number(t[0]) * 60 + Number(t[1]);\n  const gece = dk >= 18 * 60 + 9 || dk < 8 * 60;\n  const pen = context.get('pen') || {}, penA = context.get('penA') || {}, acilan = [];\n  for (const d of liste) {\n    if (d.display_category !== 'contactSensor' || !/pencere/i.test(d.name || '') || d.online === false) continue;\n    const c = d.state && d.state.contact ? d.state.contact.contact : undefined; if (typeof c !== 'boolean') continue;\n    const sn = d.serial_number, onceki = pen[sn]; pen[sn] = c;\n    if (c === true && onceki === false && gece && simdi - (penA[sn] || 0) >= 60000) {\n      penA[sn] = simdi;\n      const ad = String(d.name).replace(/^[^\\p{L}\\p{N}]+/u, '').trim().toLocaleUpperCase('tr-TR');\n      acilan.push(ad.replace(/^M\\. /, 'mutfak ').replace(/^O\\. /, 'oturma ').replace(/^(YEMEK|OTURMA) O\\. /, '$1 odası ').toLocaleLowerCase('tr-TR'));\n    }\n  }\n  context.set('pen', pen); context.set('penA', penA);\n  if (acilan.length) {\n    const g = JSON.stringify({ metin: acilan.map((x) => x + ' açıldı.').join(' '), hedef: 'hepsi' });\n    await new Promise((ok) => { const q = http.request({ hostname: '127.0.0.1', port: 1880, path: '/anons/api/gonder', method: 'POST', timeout: 20000, headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(g) } }, (r) => { r.resume(); r.on('end', ok); }); q.on('error', ok); q.on('timeout', () => { q.destroy(); ok(); }); q.end(g); });\n  }\n  node.status({ fill: 'green', shape: 'dot', text: new Date().toLocaleTimeString('tr-TR') + (gece ? ' · dinliyor' : ' · gündüz') });\n} catch (e) { node.status({ fill: 'red', shape: 'dot', text: String(e.message).slice(0, 40) }); }\ncontext.set('mesgul', 0);\nreturn null;",
+   "id": "bgiz000000000003",
+   "z": "cc04ed3a585ca49f"
+  },
+  {
+   "type": "inject",
+   "name": "3 sn",
+   "props": [],
+   "repeat": "3",
+   "crontab": "",
+   "once": true,
+   "onceDelay": "25",
+   "topic": "",
+   "x": 150,
+   "y": 120,
+   "wires": [
+    [
+     "bgiz000000000003"
+    ]
+   ],
+   "id": "bgiz000000000004",
+   "z": "cc04ed3a585ca49f"
+  },
+  {
    "type": "http response",
    "name": "json",
    "statusCode": "",
@@ -56,7 +100,7 @@
    "x": 640,
    "y": 160,
    "wires": [],
-   "id": "bgiz000000000003",
+   "id": "bgiz000000000005",
    "z": "cc04ed3a585ca49f"
   },
   {
@@ -81,11 +125,11 @@
    "y": 160,
    "wires": [
     [
-     "bgiz000000000003"
+     "bgiz000000000005"
     ]
    ],
    "func": "\nconst DIR = '/data/baglanti', DOSYA = DIR + '/kayit.json';\nfunction oku() { try { return JSON.parse(fs.readFileSync(DOSYA, 'utf8')); } catch (e) { return { olaylar: [], son: {} }; } }\nfunction yaz(k) { try { fs.mkdirSync(DIR, { recursive: true }); k.olaylar = k.olaylar.slice(-3000); fs.writeFileSync(DOSYA, JSON.stringify(k)); } catch (e) { node.warn('yazılamadı ' + e.message); } }\n\nconst k = oku();\nconst saat = Math.min(24 * 30, Math.max(1, Number(msg.req.query.saat) || 24));\nconst sinir = Date.now() - saat * 3600000;\nconst l = k.olaylar.filter((o) => o.t >= sinir).reverse();\nconst ozet = {};\nfor (const o of l) if (o.durum === 'koptu') ozet[o.ad] = (ozet[o.ad] || 0) + 1;\nconst cevrimdisi = Object.values(k.son).filter((x) => x && typeof x === 'object' && x.on === false).map((x) => ({ ad: x.ad, beri: x.t, rssi: x.rssi }));\nmsg.payload = { saat, sonKontrol: k.sonKontrol || null, kopmaSayisi: ozet, suAnCevrimdisi: cevrimdisi, olaylar: l };\nreturn msg;",
-   "id": "bgiz000000000004",
+   "id": "bgiz000000000006",
    "z": "cc04ed3a585ca49f"
   },
   {
@@ -99,10 +143,10 @@
    "y": 160,
    "wires": [
     [
-     "bgiz000000000004"
+     "bgiz000000000006"
     ]
    ],
-   "id": "bgiz000000000005",
+   "id": "bgiz000000000007",
    "z": "cc04ed3a585ca49f"
   },
   {
@@ -116,7 +160,7 @@
    "x": 640,
    "y": 220,
    "wires": [],
-   "id": "bgiz000000000006",
+   "id": "bgiz000000000008",
    "z": "cc04ed3a585ca49f"
   },
   {
@@ -127,11 +171,11 @@
    "y": 220,
    "wires": [
     [
-     "bgiz000000000006"
+     "bgiz000000000008"
     ]
    ],
    "func": "msg.payload = \"<!doctype html><html lang=\\\"tr\\\"><head><meta charset=\\\"utf-8\\\"><meta name=\\\"viewport\\\" content=\\\"width=device-width,initial-scale=1\\\">\\n<title>Bağlantı İzleme</title>\\n<style>body{font-family:\\\"Segoe UI\\\",Roboto,sans-serif;background:#16212e;color:#eef;margin:0;padding:14px}h1{font-size:20px;margin:0 0 6px}\\n.k{opacity:.75;font-size:13px;margin-bottom:12px}table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:6px 8px;border-bottom:1px solid #2c3b50;text-align:left}\\n.koptu{color:#ff8a8a}.geldi{color:#7dffc0}.oz span{display:inline-block;background:#2a3a50;border-radius:8px;padding:3px 8px;margin:2px;font-size:13px}select{font-size:14px}</style></head>\\n<body><h1>Bağlantı İzleme</h1><div class=\\\"k\\\" id=\\\"k\\\">yükleniyor…</div>\\n<div>Son <select id=\\\"s\\\"><option>6</option><option selected>24</option><option>72</option><option>168</option></select> saat</div>\\n<p class=\\\"oz\\\" id=\\\"oz\\\"></p><table><thead><tr><th>Zaman</th><th>Cihaz</th><th>Durum</th><th>Sinyal</th></tr></thead><tbody id=\\\"t\\\"></tbody></table>\\n<script>\\nconst z = (t) => new Date(t).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });\\nasync function yukle() {\\n  const j = await (await fetch('/izleme/api/kayit?saat=' + s.value, { cache: 'no-store' })).json();\\n  k.textContent = 'Son kontrol: ' + (j.sonKontrol ? z(j.sonKontrol) : '—') + ' · şu an çevrimdışı: ' + (j.suAnCevrimdisi.map((x) => x.ad).join(', ') || 'yok');\\n  oz.innerHTML = Object.entries(j.kopmaSayisi).sort((a, b) => b[1] - a[1]).map(([a, n]) => '<span>' + a + ': ' + n + ' kopma</span>').join('') || 'Bu sürede kopma yok.';\\n  t.innerHTML = j.olaylar.map((o) => '<tr><td>' + z(o.t) + '</td><td>' + o.ad + '</td><td class=\\\"' + (o.durum === 'koptu' ? 'koptu' : 'geldi') + '\\\">' + o.durum + (o.sure ? ' (' + Math.max(1, Math.round(o.sure / 60)) + ' dk sonra)' : '') + '</td><td>' + (o.rssi != null ? o.rssi + ' dBm' : '') + '</td></tr>').join('');\\n}\\ns.onchange = yukle; yukle(); setInterval(yukle, 30000);\\n</script></body></html>\\n\";\nreturn msg;",
-   "id": "bgiz000000000007",
+   "id": "bgiz000000000009",
    "z": "cc04ed3a585ca49f"
   },
   {
@@ -145,10 +189,10 @@
    "y": 220,
    "wires": [
     [
-     "bgiz000000000007"
+     "bgiz000000000009"
     ]
    ],
-   "id": "bgiz000000000008",
+   "id": "bgiz000000000010",
    "z": "cc04ed3a585ca49f"
   }
  ],

@@ -50,24 +50,6 @@ if (Array.isArray(liste)) {
     else { if (rssi != null) k.son[sn].rssi = rssi; k.son[sn].ad = ad; }
   }
 }
-// ---- PENCERE AÇILDI anonsu: akşam 18:00–23:00 (İstanbul), kapalı→açık geçişinde adını söyler; aynı pencere için 2 dk'da bir (2026-12-12) ----
-if (Array.isArray(liste)) {
-  const hs = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Istanbul', hour: '2-digit', hourCycle: 'h23' }).format(new Date()));
-  const pen = k.pen || (k.pen = {}), penA = k.penAnons || (k.penAnons = {}), acilan = [];
-  for (const d of liste) {
-    if (d.display_category !== 'contactSensor' || !/pencere/i.test(d.name || '') || d.online === false) continue;
-    const c = d.state && d.state.contact ? d.state.contact.contact : undefined; if (typeof c !== 'boolean') continue;
-    const sn = d.serial_number, onceki = pen[sn]; pen[sn] = c;
-    if (c === true && onceki === false && hs >= 18 && hs < 23 && simdi - (penA[sn] || 0) >= 120000) {
-      penA[sn] = simdi;
-      acilan.push(String(d.name).replace(/^[^\p{L}\p{N}]+/u, '').trim().replace(/(YEMEK|OTURMA) O\./i, '$1 odası').replace(/\b([A-ZÇĞİÖŞÜ])\.\s*/g, '$1 ').toLocaleLowerCase('tr-TR'));
-    }
-  }
-  if (acilan.length) {
-    try { const g = JSON.stringify({ metin: acilan.map((a) => a + ' açıldı.').join(' '), hedef: 'hepsi' });
-      await new Promise((ok) => { const q = http.request({ hostname: '127.0.0.1', port: 1880, path: '/anons/api/gonder', method: 'POST', timeout: 20000, headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(g) } }, (r) => { r.resume(); r.on('end', ok); }); q.on('error', ok); q.on('timeout', () => { q.destroy(); ok(); }); q.end(g); }); } catch (e) {}
-  }
-}
 // ---- UYARILAR (hoparlör anonsu + Cast Sahne Günlüğü; telefona/dışarıya bir şey gitmez) ----
 // Kural: pilli sensör (state.battery veya PENCERE/HAREKET) 90 dk, diğer cihazlar 10 dk sürekli çevrimdışı kalırsa (tekrar aralığı 6 sa / 2 sa), pili ≤%20 olursa, internet 3 dk kesilirse uyarı. Düzelince günlüğe "düzeldi" yazılır (anons yok).
 // İlk görüldüğünde zaten çevrimdışı olan cihaz (ör. SONOFF KAMERASI) "beklenen" sayılır, çevrimiçi olana kadar uyarılmaz.
@@ -118,6 +100,43 @@ yaz(k);
 node.status({ fill: net ? 'green' : 'red', shape: 'dot', text: new Date().toLocaleTimeString('tr-TR') + ' · ' + k.olaylar.length + ' olay' });
 return null;` });
   add({ type: 'inject', name: 'dakikada bir', props: [], repeat: '60', crontab: '', once: true, onceDelay: '20', topic: '', x: 150, y: 80, wires: [[fn]] });
+}
+// 1b) Pencere açıldı anonsu: 3 sn'de bir, anında. Saat 18:09–08:00 (İstanbul). Kapalı→açık geçişinde adını söyler (2026-12-12)
+{
+  const fn = add({ type: 'function', name: 'pencere anonsu', libs: LIBS, outputs: 0, timeout: 0, x: 380, y: 120, func: String.raw`
+const simdi = Date.now();
+if (simdi - (context.get('mesgul') || 0) < 20000) return null;
+context.set('mesgul', simdi);
+try {
+  const liste = await new Promise((ok, red) => {
+    const r = http.get({ hostname: '127.0.0.1', port: 1880, path: '/panel/api/devices', timeout: 8000 }, (res) => { let b = ''; res.on('data', (d) => b += d); res.on('end', () => { try { const j = JSON.parse(b); ok((j.data && j.data.device_list) || j.device_list || j); } catch (e) { red(e); } }); });
+    r.on('timeout', () => r.destroy(new Error('zaman aşımı'))); r.on('error', red);
+  });
+  if (!Array.isArray(liste)) return null;
+  const t = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date()).split(':');
+  const dk = Number(t[0]) * 60 + Number(t[1]);
+  const gece = dk >= 18 * 60 + 9 || dk < 8 * 60;
+  const pen = context.get('pen') || {}, penA = context.get('penA') || {}, acilan = [];
+  for (const d of liste) {
+    if (d.display_category !== 'contactSensor' || !/pencere/i.test(d.name || '') || d.online === false) continue;
+    const c = d.state && d.state.contact ? d.state.contact.contact : undefined; if (typeof c !== 'boolean') continue;
+    const sn = d.serial_number, onceki = pen[sn]; pen[sn] = c;
+    if (c === true && onceki === false && gece && simdi - (penA[sn] || 0) >= 60000) {
+      penA[sn] = simdi;
+      const ad = String(d.name).replace(/^[^\p{L}\p{N}]+/u, '').trim().toLocaleUpperCase('tr-TR');
+      acilan.push(ad.replace(/^M\. /, 'mutfak ').replace(/^O\. /, 'oturma ').replace(/^(YEMEK|OTURMA) O\. /, '$1 odası ').toLocaleLowerCase('tr-TR'));
+    }
+  }
+  context.set('pen', pen); context.set('penA', penA);
+  if (acilan.length) {
+    const g = JSON.stringify({ metin: acilan.map((x) => x + ' açıldı.').join(' '), hedef: 'hepsi' });
+    await new Promise((ok) => { const q = http.request({ hostname: '127.0.0.1', port: 1880, path: '/anons/api/gonder', method: 'POST', timeout: 20000, headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(g) } }, (r) => { r.resume(); r.on('end', ok); }); q.on('error', ok); q.on('timeout', () => { q.destroy(); ok(); }); q.end(g); });
+  }
+  node.status({ fill: 'green', shape: 'dot', text: new Date().toLocaleTimeString('tr-TR') + (gece ? ' · dinliyor' : ' · gündüz') });
+} catch (e) { node.status({ fill: 'red', shape: 'dot', text: String(e.message).slice(0, 40) }); }
+context.set('mesgul', 0);
+return null;` });
+  add({ type: 'inject', name: '3 sn', props: [], repeat: '3', crontab: '', once: true, onceDelay: '25', topic: '', x: 150, y: 120, wires: [[fn]] });
 }
 // 2) Kayıt API'si
 {
