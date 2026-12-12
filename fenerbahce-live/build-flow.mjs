@@ -21,12 +21,13 @@ function packageModule(file, name = file.replace(/-([a-z])/g, (_, c) => c.toUppe
 const SIMULATED_STEPS = JSON.stringify(adimlar());
 const COMMON = `
 const path = { join: (...p) => { const s = p.join('/').split(String.fromCharCode(92)).join('/'); return (s.startsWith('/') ? '/' : '') + s.split('/').filter(Boolean).join('/'); }, dirname: p => p.slice(0, p.lastIndexOf('/')) || '.' };
-${[['ayar','ayar'], ['metin','metin'], ['bildirim','bildirim'], ['kaynak-espn','kaynakEspn'], ['motor','motor']].map(([f,n]) => packageModule(f,n)).join('\n')}
+${[['ayar','ayar'], ['metin','metin'], ['bildirim','bildirim'], ['kaynak-espn','kaynakEspn'], ['motor','motor'], ['tahmin','tahmin']].map(([f,n]) => packageModule(f,n)).join('\n')}
 const { VARSAYILAN, izinli } = ayar;
 const { anonsMetni } = metin;
 const { olustur: bildirimOlustur } = bildirim;
 const { kaynak, takimProgrami, canliMac, puanDurumu } = kaynakEspn;
 const { farkla, maclariPenceresi } = motor;
+const { tahminiTablo } = tahmin;
 const fbFetch = (url, options = {}, redirects = 0) => new Promise((resolve, reject) => {
   let target; try { target = new URL(url); } catch (e) { reject(e); return; }
   const client = target.protocol === 'https:' ? https : http;
@@ -70,7 +71,7 @@ try {
   if (lock && now - lock < 300000) return null;
   flow.set('mesgul', now);
   fbLockAcquired = true;
-  const ayarFile = path.join(FB_DIR, 'ayar.json'), durumFile = path.join(FB_DIR, 'durum.json'), programFile = path.join(FB_DIR, 'program.json');
+  const ayarFile = path.join(FB_DIR, 'ayar.json'), durumFile = path.join(FB_DIR, 'durum.json'), programFile = path.join(FB_DIR, 'program.json'), temelFile = path.join(FB_DIR, 'temel.json');
   fs.mkdirSync(FB_DIR, { recursive: true });
   let ayar = fbRead(ayarFile, null);
   if (!ayar) { ayar = { ...VARSAYILAN, sesli: false }; fbWrite(ayarFile, ayar); }
@@ -83,12 +84,16 @@ try {
     let program = fbRead(programFile, null);
     if (!program || now - (d.sonProgram || 0) > 21600000) { program = await takimProgrami(436); fbWrite(programFile, program); d.sonProgram = now; }
     flow.set('fbProgram', program);
-    let tablo = flow.get('fbTablo') || {};
-    if (!d.sonTablo || now - d.sonTablo >= 1800000) {
+    let temel = fbRead(temelFile, {});
+    const aktif = Object.keys(d.onceki).length > 0, temelVar = Object.keys(temel).length > 0;
+    if (!aktif && d.temelBekle) d.sonTablo = 0;
+    d.temelBekle = aktif;
+    let tablo = temel;
+    if (!temelVar || (!aktif && (!d.sonTablo || now - d.sonTablo >= 1800000))) {
       const ligler = [...new Set(program.map(m => m.lig).filter(Boolean))];
-      const yeni = { ...tablo }; let degisti = false;
+      const yeni = { ...temel }; let degisti = false;
       for (const lig of ligler) { try { yeni[lig] = await puanDurumu(lig); degisti = true; } catch (tabloHatasi) { node.warn('Puan durumu alinamadi (' + lig + '): ' + String(tabloHatasi.message || tabloHatasi)); } }
-      if (degisti) { tablo = yeni; flow.set('fbTablo', tablo); d.sonTablo = now; }
+      if (degisti) { temel = yeni; tablo = yeni; fbWrite(temelFile, temel); flow.set('fbTablo', temel); d.sonTablo = now; }
     }
     const windows = maclariPenceresi(program, now), sent = new Set(d.gonderilenler);
     for (const mac of windows.hatirlatma) {
@@ -103,7 +108,7 @@ try {
       for (const e of diff.olaylar) {
         fbSend(e, izinli(ayar, e.tip, new Date(now + (180 + new Date(now).getTimezoneOffset()) * 60000)), notifier, ayar);
         if (e.tip === 'MAC_BITTI' && !sent.has('SONUC_PUAN|' + id)) {
-          const table = await puanDurumu(mac.lig), fb = table.find(p => String(p.takimId) === '436'), leader = table.find(p => Number(p.sira) === 1), next = program.find(m => m.durum === 'PLANLI' && Date.parse(m.tarih) > now) || null;
+          const table = Object.keys(temel).length && temel[mac.lig] ? tahminiTablo(temel[mac.lig], live) : await puanDurumu(mac.lig), fb = table.find(p => String(p.takimId) === '436'), leader = table.find(p => Number(p.sira) === 1), next = program.find(m => m.durum === 'PLANLI' && Date.parse(m.tarih) > now) || null;
           if (fb && leader) { flow.set('fbPuan', { lig: mac.lig, fb, lider: leader }); const result = { anahtar: 'SONUC_PUAN|' + id, tip: 'SONUC_PUAN', mac: live, puan: fb, lider: leader, sonrakiMac: next }; fbSend(result, izinli(ayar, result.tip, new Date(now + (180 + new Date(now).getTimezoneOffset()) * 60000)), notifier, ayar); sent.add(result.anahtar); }
         }
       }
@@ -115,6 +120,9 @@ try {
     d.hata = { sayi: 0, sonraki: 0, mesaj: '' };
     const upcoming = program.filter(m => m.durum === 'PLANLI' && Date.parse(m.tarih) >= now), past = program.filter(m => Date.parse(m.tarih) < now);
     const ligAdlari = { 'tur.1': 'Süper Lig', 'uefa.europa': 'Avrupa Ligi', 'uefa.champions': 'Şampiyonlar Ligi', 'uefa.europa.conf': 'Konferans Ligi' };
+    const gosterilen = { ...temel };
+    for (const m of Object.values(d.onceki)) if (gosterilen[m.lig]) gosterilen[m.lig] = tahminiTablo(gosterilen[m.lig], m);
+    tablo = gosterilen;
     flow.set('fbDurum', { program: { sonraki: upcoming.slice(0, 5), onceki: past.slice(-5) }, canli: Object.values(d.onceki).filter(m => ['CANLI','DEVRE'].includes(m.durum)), puan: flow.get('fbPuan') || null, tablo, ligAdlari, ayar, hata: d.hata, guncelleme: new Date().toISOString() });
     fbWrite(durumFile, d);
   } catch (e) {
