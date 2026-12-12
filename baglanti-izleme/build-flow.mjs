@@ -72,7 +72,7 @@ if (Array.isArray(liste)) {
     const pilli = Boolean((d.state && d.state.battery != null) || /pencere|hareket/i.test(ad));
     const esik = (pilli ? 90 : 10) * 60000;
     const tekrar = (pilli ? 6 : 2) * 3600000;
-    if (!s.on && !s.ign && !s.uy && hazir && simdi - s.t >= esik && (!s.sonUyari || simdi - s.sonUyari >= tekrar)) { s.uy = true; s.sonUyari = simdi; uy(ad, 'koptu', kisa + (pilli ? ' doksan' : ' on') + ' dakikadır bağlantıda değil'); }
+    if (!s.on && !s.ign && !s.uy && hazir && simdi - s.t >= esik && (!s.sonUyari || simdi - s.sonUyari >= tekrar)) { s.uy = true; s.sonUyari = simdi; uy(ad, 'koptu', kisa + ' pasif oldu'); // "çevrimdışı" Nest TTS'de yanlış okunuyor ("emrin"); "pasif oldu" net anlaşılıyor (2026-12-12) }
     if (s.on && s.uy) { s.uy = false; duz(ad, 'geri geldi'); }
     const pil = d.state && d.state.battery ? d.state.battery.battery : null;
     if (pil != null && s.on) {
