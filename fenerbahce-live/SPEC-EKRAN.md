@@ -1,4 +1,4 @@
-# FENERBAHÇE LIVE — yönetim ekranı (SPEC-EKRAN)
+# FENERBAHÇE CANLI — yönetim ekranı (SPEC-EKRAN)
 
 Görev: (1) `fenerbahce-live\ekran\fb.html` (tek dosya, satır içi CSS+JS, **dış bağımlılık/CDN/yazı tipi indirme yok**), (2) `build-flow.mjs`'i güncelle: ekranı `GET /fb` ucundan sun, durum verisini genişlet. **Canlıya istek atma, deploy etme, `gizli\` klasörüne dokunma.** `test/flow.test.mjs`, `test/entegrasyon.test.mjs`, `test/simulator.mjs`, `test/durum.test.mjs` Claude'un, değiştirme (yalnız kendi eklediğin yeni test dosyaları serbest).
 
@@ -13,7 +13,7 @@ Görev: (1) `fenerbahce-live\ekran\fb.html` (tek dosya, satır içi CSS+JS, **d�
 Marka: **lacivert, sarı, koyu zemin**; premium, sakin, bol boşluk. Renkler: zemin `#060E24`→`#0A1A3F` hafif dikey gradyan; kart `#0F2352` (üstte ince `rgba(255,212,0,.12)` çizgi), vurgu sarı `#FFD400`, ikincil metin `#9FB0D6`, ana metin `#F4F7FF`; galibiyet `#2ECC71`, beraberlik `#F5A623`, mağlubiyet `#FF5A5F`. Yazı tipi: sistem (`system-ui, "Segoe UI", Roboto`), büyük skor rakamları ince-kalın kontrastlı. Köşe yarıçapı 18–22 px, yumuşak gölge. **Emoji kullanma**; simgeler satır içi SVG. Duyarlı: telefon (dik, tek sütun), tablet (iki sütun), TV/geniş ekran (üç sütun). Dokunma hedefleri ≥ 44 px. Karanlık-yalnız tasarım.
 
 Bölümler (üstten aşağı):
-1. **Başlık**: "FENERBAHÇE LIVE" (sarı vurgulu), sağda durum çipi: "Canlı bağlı" (yeşil nokta) / "Kaynak hatası" (kırmızı, `hata.mesaj` küçük) / "Son güncelleme 12:41" (İstanbul saati). Sarı-lacivert ince çubuk motifi (Fenerbahçe formasını anımsatan, abartısız).
+1. **Başlık**: "FENERBAHÇE CANLI" (sarı vurgulu), sağda durum çipi: "Canlı bağlı" (yeşil nokta) / "Kaynak hatası" (kırmızı, `hata.mesaj` küçük) / "Son güncelleme 12:41" (İstanbul saati). Sarı-lacivert ince çubuk motifi (Fenerbahçe formasını anımsatan, abartısız).
 2. **Maç kartı (büyük)**: canlı maç varsa: ev - skor - deplasman (FB tarafı vurgulu), dakika, durum etiketi (CANLI nabız animasyonu / DEVRE ARASI), lig adı. Canlı yoksa sıradaki maç: takımlar, lig, tarih+saat (İstanbul), **geri sayım** (gün saat dk, saniyede bir güncellenir). Maç yoksa "Yaklaşan maç yok".
 3. **Puan durumu**: lig seçici sekmeler (Süper Lig, Şampiyonlar Ligi... `tablo` anahtarlarından); tablo: Sıra, Takım, O, G, B, M, Av, P; **Fenerbahçe satırı sarı vurgulu** ve her zaman görünür (tablo uzunsa ilk 6 + FB çevresi/ya da kaydırılabilir kutu içinde FB satırına otomatik kaydır); lider satırı ince altın işaret. Üstte özet: "Fenerbahçe · 5. sıra · 24 puan · Liderle fark 11".
 4. **Son maçlar / Gelecek maçlar**: iki liste (5'er): tarih (İstanbul), lig rozeti, rakip, ev/dep, sonuç skoru + G/B/M rozeti (son maçlar için FB perspektifinden).

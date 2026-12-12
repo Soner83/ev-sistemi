@@ -1,4 +1,4 @@
-# FENERBAHÇE LIVE — kod sözleşmesi (SPEC)
+# FENERBAHÇE CANLI — kod sözleşmesi (SPEC)
 
 Hedef: Node.js (v26) ES modülleri, **bağımlılık yok** (yalnız yerleşik `fetch`, `fs`, `path`, `node:test`). Hepsi `C:\Users\soner\Desktop\CLAUDECODE\fenerbahce-live\src\` altında. Sonra Node-RED işlev düğümüne gömülecek, bu yüzden: saf fonksiyonlar, küçük dosyalar, global durum yok (durum parametre/dosya ile).
 

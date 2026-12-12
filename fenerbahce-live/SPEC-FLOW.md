@@ -1,9 +1,9 @@
-# FENERBAHÇE LIVE — Node-RED sekmesi derleyicisi (SPEC-FLOW)
+# FENERBAHÇE CANLI — Node-RED sekmesi derleyicisi (SPEC-FLOW)
 
 Görev: `fenerbahce-live\build-flow.mjs` yaz. `node build-flow.mjs` → `fenerbahce-live\flow.json` üretir (Node-RED akış dizisi: 1 `tab` + düğümler). **Deploy etme, canlıya hiçbir istek atma, `gizli\` klasörüne dokunma.** Mevcut örnek: `..\google-anons\build-flow.mjs` (aynı kalıp: LIBS, `String.raw` işlev gövdeleri, `writeFileSync`).
 
 ## Sabitler
-- Sekme: `id: "fb7a1e0000000000"`, `label: "FENERBAHÇE LIVE"`. Bütün düğüm id'leri `fb7a1e` ile başlar (16 karakter). `z` = sekme id.
+- Sekme: `id: "fb7a1e0000000000"`, `label: "FENERBAHÇE CANLI"`. Bütün düğüm id'leri `fb7a1e` ile başlar (16 karakter). `z` = sekme id.
 - Düğüm kütüphaneleri (`libs`): `fs`, `http`, `https`.
 - Veri klasörü iHost'ta: `/data/fenerbahce-live/` → `ayar.json`, `durum.json`, `program.json`; sırlar `/data/fenerbahce-live/gizli/telegram-token.txt` ve `telegram-chat-id.txt` (iHost'ta bunlar kurulum ucuyla yazılır).
 - Anons ucu: `http://127.0.0.1:1880/anons/api/gonder` (mevcut akış; sadece çağrılır, değiştirilmez).
