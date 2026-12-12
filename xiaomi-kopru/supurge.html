@@ -449,7 +449,7 @@ if (HARITA) (function () {
   const kap = $('harita'), c = document.createElement('canvas'), x = c.getContext('2d');
   c.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:5;border-radius:12px';
   const rz = document.createElement('div');
-  rz.style.cssText = 'position:absolute;right:8px;bottom:6px;z-index:6;pointer-events:none;font:700 12px system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.4);padding:2px 8px;border-radius:10px;display:none';
+  rz.style.cssText = 'position:absolute;right:8px;bottom:6px;z-index:6;pointer-events:none;font:800 22px system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:4px 12px;border-radius:16px;display:none;box-shadow:0 2px 10px rgba(0,0,0,.45);text-shadow:0 1px 2px #000';
   const ic = document.createElement('div'); // ev içi sıcaklık rozeti (termostat, ODA SICAKLIĞI)
   ic.style.cssText = rz.style.cssText; ic.style.right = 'auto'; ic.style.left = '8px';
   kap.append(c, rz, ic);
@@ -476,23 +476,24 @@ if (HARITA) (function () {
     x.clearRect(0, 0, W, H);
     const kar = (kod >= 71 && kod <= 77) || kod === 85 || kod === 86, yag = !kar && ((kod >= 51 && kod <= 67) || (kod >= 80 && kod <= 82) || kod >= 95);
     const sid = (kod === 65 || kod === 67 || kod === 82 || kod >= 95 || kod === 75) ? 1 : (kod === 63 || kod === 81 || kod === 73) ? 0.6 : 0.3;
-    if (!gun) { x.fillStyle = 'rgba(8,16,48,0.16)'; x.fillRect(0, 0, W, H); }
-    const gri = Math.min(bulut / 100, 1) * 0.07 + (yag || kar ? 0.04 : 0);
+    if (!gun) { x.fillStyle = 'rgba(8,16,48,0.30)'; x.fillRect(0, 0, W, H); }
+    const gri = Math.min(bulut / 100, 1) * 0.16 + (yag || kar ? 0.04 : 0);
     if (gri > 0.02) { x.fillStyle = 'rgba(90,100,115,' + gri + ')'; x.fillRect(0, 0, W, H); }
     if (kod === 45 || kod === 48) { x.fillStyle = 'rgba(220,225,230,0.2)'; x.fillRect(0, 0, W, H); }
-    const t = performance.now() / 1000, nb = Math.max(bulut > 15 ? 2 : 0, Math.round(bulut / 100 * 9));
+    const t = performance.now() / 1000, nb = Math.max(bulut > 15 ? 2 : 0, Math.round(bulut / 100 * 14)+2);
     for (let i = 0; i < nb; i++) {
-      const bx = ((i * 0.37 + t * 0.006 * (1 + i % 3)) % 1.4 - 0.2) * W, by = (0.1 + (i * 0.23) % 0.6) * H, r = H * (0.12 + (i % 3) * 0.05);
+      const bx = ((i * 0.37 + t * 0.006 * (1 + i % 3)) % 1.4 - 0.2) * W, by = (0.1 + (i * 0.23) % 0.6) * H, r = H * (0.16 + (i % 3) * 0.07);
       const g = x.createRadialGradient(bx, by, 0, bx, by, r * 2);
-      g.addColorStop(0, 'rgba(' + (gun ? '255,255,255' : '170,180,205') + ',0.55)'); g.addColorStop(0.5, 'rgba(' + (gun ? '240,244,250' : '150,160,185') + ',0.3)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+      g.addColorStop(0, 'rgba(' + (gun ? '255,255,255' : '170,180,205') + ',0.9)'); g.addColorStop(0.5, 'rgba(' + (gun ? '240,244,250' : '150,160,185') + ',0.55)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+      x.fillStyle = 'rgba(30,40,60,0.18)'; x.beginPath(); x.ellipse(bx + r * 0.5, by + r * 1.3, r * 1.6, r * 0.45, 0, 0, 6.3); x.fill();
       x.fillStyle = g; x.fillRect(bx - r * 2, by - r * 2, r * 4, r * 4);
     }
-    if (gun && kod <= 1) { const g = x.createRadialGradient(W * 0.9, 0, 0, W * 0.9, 0, H * 0.8); g.addColorStop(0, 'rgba(255,236,160,0.4)'); g.addColorStop(1, 'rgba(255,236,160,0)'); x.fillStyle = g; x.fillRect(0, 0, W, H); }
-    const hedef = yag ? Math.round(60 + 160 * sid) : kar ? Math.round(50 + 100 * sid) : 0;
+    if (gun && kod <= 1) { const g = x.createRadialGradient(W * 0.9, 0, 0, W * 0.9, 0, H * 0.8); g.addColorStop(0, 'rgba(255,230,120,0.75)'); g.addColorStop(1, 'rgba(255,236,160,0)'); x.fillStyle = g; x.fillRect(0, 0, W, H); }
+    const hedef = yag ? Math.round(120 + 280 * sid) : kar ? Math.round(90 + 180 * sid) : 0;
     while (P.length < hedef) P.push({ x: Math.random() * W, y: Math.random() * H, h: 0.6 + Math.random() * 0.8 });
     if (P.length > hedef) P.length = hedef;
     const r = Math.max(1, W / 450), w = Math.min(ruzgar || 0, 40) / 40;
-    x.strokeStyle = 'rgba(175,205,240,0.65)'; x.fillStyle = 'rgba(255,255,255,0.9)'; x.lineWidth = r;
+    x.strokeStyle = 'rgba(190,220,255,0.95)'; x.fillStyle = 'rgba(255,255,255,0.9)'; x.lineWidth = r * 1.6;
     for (const p of P) {
       if (yag) { const v = 14 * r * p.h; x.beginPath(); x.moveTo(p.x, p.y); x.lineTo(p.x - w * 4 * r, p.y + v); x.stroke(); p.y += v * 0.9; p.x -= w * 3 * r; }
       else { x.beginPath(); x.arc(p.x, p.y, 1.5 * r * p.h, 0, 6.3); x.fill(); p.y += 1.6 * r * p.h; p.x += Math.sin((p.y + p.h * 99) / (30 * r)) * 0.6 * r - w * r; }
