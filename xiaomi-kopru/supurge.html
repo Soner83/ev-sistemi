@@ -450,7 +450,13 @@ if (HARITA) (function () {
   c.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:5;border-radius:12px';
   const rz = document.createElement('div');
   rz.style.cssText = 'position:absolute;right:8px;bottom:6px;z-index:6;pointer-events:none;font:700 12px system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.4);padding:2px 8px;border-radius:10px;display:none';
-  kap.append(c, rz);
+  const ic = document.createElement('div'); // ev içi sıcaklık rozeti (termostat, ODA SICAKLIĞI)
+  ic.style.cssText = rz.style.cssText.replace('right:8px', 'left:8px').replace('display:none', 'display:none');
+  kap.append(c, rz, ic);
+  async function icCek() {
+    try { const j = await (await fetch('/panel/api/termostat', { cache: 'no-store' })).json(); if (j && j.sicaklik != null) { ic.textContent = '🏠 ' + Number(j.sicaklik).toFixed(1) + '°'; ic.style.display = ''; } } catch (e) { /* sessiz */ }
+  }
+  icCek(); setInterval(icCek, 60 * 1000);
   let V = null, P = [], sim = 0, raf = 0;
   const ad = (k, g) => k === 0 ? (g ? '☀️' : '🌙') : k <= 2 ? (g ? '🌤️' : '☁️') : k === 3 ? '☁️' : (k === 45 || k === 48) ? '🌫️' : k >= 95 ? '⛈️' : ((k >= 71 && k <= 77) || k === 85 || k === 86) ? '❄️' : '🌧️';
   async function cek() {

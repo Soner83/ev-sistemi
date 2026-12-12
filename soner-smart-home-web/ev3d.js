@@ -287,73 +287,12 @@ export class Ev3D {
     if (/\/cast\b/.test(location.pathname)) gl.clearColor(0, 0, 0, 0); else gl.clearColor(0.059, 0.09, 0.125, 1);
 
     this._olaylar();
-    try { this._havaKur(); } catch (e) { /* hava efekti isteğe bağlı */ }
     new ResizeObserver(() => this._boyut()).observe(kap);
     this._boyut();
     this.katSec(this.katId, true);
   }
 
   get kat() { return this.plan.katlar.find(k => k.id === this.katId); }
-
-  // ---- Canlı hava (Open-Meteo): yağmur, kar, bulut, sis, şimşek, gece/gündüz ----
-  _havaKur() {
-    const c = document.createElement('canvas'); c.className = 'ev3d-hava';
-    c.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2';
-    this.tuval.after(c); this.hc = c; this.hx = c.getContext('2d');
-    this.hv = { kod: 0, bulut: 0, gun: 1, sic: null, ruzgar: 0 }; this.hp = [];
-    const rozet = document.createElement('div'); rozet.className = 'ev3d-havarozet';
-    rozet.style.cssText = 'position:absolute;right:8px;bottom:8px;z-index:3;pointer-events:none;font:600 12px system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.35);padding:3px 8px;border-radius:10px;display:none';
-    this.kap.append(rozet); this.hrozet = rozet;
-    const cek = async () => {
-      try {
-        const j = await (await fetch('https://api.open-meteo.com/v1/forecast?latitude=40.9&longitude=29.3&current=temperature_2m,weather_code,cloud_cover,is_day,wind_speed_10m&timezone=Europe%2FIstanbul', { cache: 'no-store' })).json();
-        const k = j.current; this.hv = { kod: k.weather_code, bulut: k.cloud_cover, gun: k.is_day, sic: k.temperature_2m, ruzgar: k.wind_speed_10m };
-        rozet.textContent = `${this._havaAd(k.weather_code)} ${Math.round(k.temperature_2m)}°`; rozet.style.display = '';
-        this._havaDongu();
-      } catch (e) { /* internet yoksa sessiz */ }
-    };
-    cek(); this._havaZ = setInterval(cek, 10 * 60 * 1000);
-  }
-  _havaAd(k) {
-    if (k === 0) return this.hv.gun ? '☀️' : '🌙'; if (k <= 2) return this.hv.gun ? '🌤️' : '☁️'; if (k === 3) return '☁️';
-    if (k === 45 || k === 48) return '🌫️'; if (k >= 95) return '⛈️'; if ((k >= 71 && k <= 77) || k === 85 || k === 86) return '❄️'; return '🌧️';
-  }
-  _havaDongu() {
-    if (this._havaR) return;
-    const dongu = () => {
-      this._havaR = requestAnimationFrame(dongu);
-      if (document.hidden) return;
-      const c = this.hc, x = this.hx, W = c.width = this.tuval.width, H = c.height = this.tuval.height;
-      const { kod, bulut, gun, ruzgar } = this.hv;
-      x.clearRect(0, 0, W, H);
-      const kar = (kod >= 71 && kod <= 77) || kod === 85 || kod === 86, yagmur = !kar && ((kod >= 51 && kod <= 67) || (kod >= 80 && kod <= 82) || kod >= 95);
-      const siddet = (kod === 65 || kod === 67 || kod === 82 || kod >= 95 || kod === 75) ? 1 : (kod === 63 || kod === 81 || kod === 73) ? 0.6 : 0.3;
-      if (!gun) { x.fillStyle = 'rgba(8,16,48,0.38)'; x.fillRect(0, 0, W, H); }
-      const gri = Math.min(bulut / 100, 1) * 0.28 + (yagmur || kar ? 0.12 : 0);
-      if (gri > 0.02) { x.fillStyle = `rgba(90,100,115,${gri})`; x.fillRect(0, 0, W, H); }
-      if (kod === 45 || kod === 48) { x.fillStyle = 'rgba(220,225,230,0.38)'; x.fillRect(0, 0, W, H); }
-      const t = performance.now() / 1000, nb = Math.round(bulut / 100 * 7);
-      for (let i = 0; i < nb; i++) {
-        const bx = ((i * 0.37 + t * 0.006 * (1 + i % 3)) % 1.4 - 0.2) * W, by = (0.08 + (i * 0.23) % 0.5) * H, r = H * (0.10 + (i % 3) * 0.04);
-        const g = x.createRadialGradient(bx, by, 0, bx, by, r * 2);
-        g.addColorStop(0, `rgba(${gun ? '255,255,255' : '150,160,185'},0.22)`); g.addColorStop(1, 'rgba(255,255,255,0)');
-        x.fillStyle = g; x.fillRect(bx - r * 2, by - r * 2, r * 4, r * 4);
-      }
-      if (gun && kod <= 1) { const g = x.createRadialGradient(W * 0.85, 0, 0, W * 0.85, 0, H * 0.7); g.addColorStop(0, 'rgba(255,236,160,0.45)'); g.addColorStop(1, 'rgba(255,236,160,0)'); x.fillStyle = g; x.fillRect(0, 0, W, H); }
-      const hedef = yagmur ? Math.round(120 + 380 * siddet) : kar ? Math.round(100 + 200 * siddet) : 0;
-      while (this.hp.length < hedef) this.hp.push({ x: Math.random() * W, y: Math.random() * H, h: 0.6 + Math.random() * 0.8 });
-      if (this.hp.length > hedef) this.hp.length = hedef;
-      const r = Math.max(1, W / 900), rz = Math.min(ruzgar || 0, 40) / 40;
-      x.strokeStyle = 'rgba(175,205,240,0.6)'; x.fillStyle = 'rgba(255,255,255,0.85)'; x.lineWidth = r;
-      for (const p of this.hp) {
-        if (yagmur) { const v = 22 * r * p.h; x.beginPath(); x.moveTo(p.x, p.y); x.lineTo(p.x - rz * 6 * r, p.y + v); x.stroke(); p.y += v * 0.9; p.x -= rz * 5 * r; }
-        else { x.beginPath(); x.arc(p.x, p.y, 1.6 * r * p.h, 0, 6.3); x.fill(); p.y += 2.2 * r * p.h; p.x += Math.sin((p.y + p.h * 99) / (40 * r)) * 0.8 * r - rz * 2 * r; }
-        if (p.y > H) { p.y = -10; p.x = Math.random() * W; } if (p.x < -20) p.x = W + 10; if (p.x > W + 20) p.x = -10;
-      }
-      if (kod >= 95) { this._sim = (this._sim || 0) - 1; if (this._sim < -240 && Math.random() < 0.01) this._sim = 6; if (this._sim > 0) { x.fillStyle = `rgba(255,255,255,${0.15 + 0.08 * this._sim})`; x.fillRect(0, 0, W, H); } }
-    };
-    this._havaR = requestAnimationFrame(dongu);
-  }
 
   katSec(id, anlik = false) {
     this.katId = id;
