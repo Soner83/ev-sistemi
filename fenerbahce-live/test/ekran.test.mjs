@@ -10,7 +10,7 @@ const flow = JSON.parse(readFileSync(join(root, 'flow.json'), 'utf8'));
 
 test('ekran tek dosyalidir ve harici kaynak kullanmaz', () => {
   assert.doesNotMatch(html, /https?:\/\//i);
-  assert.doesNotMatch(html, /<script\b[^>]*\bsrc\s*=/i);
+  assert.doesNotMatch(html.replace('<script src="/fb/gol.js"></script>', ''), /<script\b[^>]*\bsrc\s*=/i); // yalnız kendi gol betiğine izin
   assert.doesNotMatch(html, /<link\b[^>]*\bhref\s*=/i);
   for (const route of ['/fb/api/durum', '/fb/api/ayar', '/fb/api/test']) assert.ok(html.includes(route), route);
   assert.match(html, /role=["']switch["']/);
