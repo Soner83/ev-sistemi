@@ -1,4 +1,4 @@
-# FENERBAHÇE LIVE — Analiz ve Plan (2026-12-12)
+# FENERBAHÇE CANLI — Analiz ve Plan (2026-12-12)
 
 Durum: **yalnız inceleme yapıldı.** Canlıya hiçbir şey yazılmadı, deploy yok, yeniden başlatma yok, API anahtarı alınmadı. Onay bekleniyor.
 
@@ -39,7 +39,7 @@ Veri kaynağı **bağdaştırıcı (adapter) katmanı** arkasında olur: tek fon
 - Telegram botu: güvenilir, ama bot oluşturma + sohbet kimliği gerekir.
 - Pushover: tek seferlik ücret.
 
-## 5. Mimari (yeni, bağımsız sekme: "FENERBAHÇE LIVE")
+## 5. Mimari (yeni, bağımsız sekme: "FENERBAHÇE CANLI")
 ```
 [zamanlayıcı 6 sa] -> kaynak.maclar -> program (flow context + dosya yedeği)
 [dakikada 1 kontrol] -> maça 15 dk var? -> hatırlatma anonsu
