@@ -43,7 +43,7 @@
     '@keyframes fb-lt{to{opacity:1;transform:translateY(0)}}';
 
   // ---------- Maç skoru rozeti (yalnız ekran koruyucuda; maç canlıyken) ----------
-  var ROZET_CSS = '.fb-skor{position:fixed;top:1.4vh;left:50%;transform:translateX(-50%);z-index:2147483000;display:flex;flex-direction:column;align-items:center;gap:.3em;white-space:nowrap;background:rgba(8,22,52,.92);border:2px solid #FFD400;border-radius:1.6vh;padding:.7vh 1.2vw;box-sizing:border-box;font-family:"Arial Black",Impact,"Segoe UI",system-ui,sans-serif;font-weight:900;font-size:2.2vw;font-size:min(2.2vw,3.2vh);color:#fff;box-shadow:0 .6vh 2vh rgba(0,0,0,.5);pointer-events:none}.fb-skor i{font-style:normal;color:#FFD400;font-size:.8em;letter-spacing:.08em}.fb-skor div{display:flex;align-items:center;gap:.7em}.fb-skor b{color:#FFD400;font-size:1.25em;letter-spacing:.06em}';
+  var ROZET_CSS = '.fb-skor{position:fixed;top:1.4vh;left:50%;transform:translateX(-50%);z-index:2147483000;display:flex;flex-direction:row;align-items:center;gap:.8em;white-space:nowrap;background:rgba(8,22,52,.92);border:2px solid #FFD400;border-radius:1.6vh;padding:.8vh 1.2vw;box-sizing:border-box;font-family:"Arial Black",Impact,"Segoe UI",system-ui,sans-serif;font-weight:900;font-size:2.2vw;font-size:min(2.2vw,3.2vh);color:#fff;box-shadow:0 .6vh 2vh rgba(0,0,0,.5);pointer-events:none}.fb-skor .t{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:.9em;letter-spacing:.02em}.fb-skor .e{text-align:right}.fb-skor .m{display:flex;flex-direction:column;align-items:center;flex:0 0 auto}.fb-skor .m i{font-style:normal;color:#FFD400;font-size:.8em;letter-spacing:.06em;line-height:1.1}.fb-skor .m b{color:#FFD400;font-size:1.9em;line-height:1.05;letter-spacing:.05em}';
   var rozet = null, rozetMetin = null;
   function rozetKonumla() {
     // hava kutusunun hemen üstüne, aynı genişlikte (kutu yoksa üst ortada kalır)
@@ -67,12 +67,12 @@
     if (rozet && rozet.parentNode) rozet.parentNode.removeChild(rozet);
     rozet = el('div', 'fb-skor', document.body);
     el('style', null, rozet, ROZET_CSS);
-    var dk = mac.durum === 'DEVRE' ? 'DEVRE ARASI' : (mac.dakika ? String(mac.dakika).replace(/'?$/, "'") : '');
-    if (dk) el('i', null, rozet, dk);
-    var satir = el('div', null, rozet);
-    el('span', null, satir, buyuk(mac.ev));
-    el('b', null, satir, (Number(mac.skorEv) || 0) + ' - ' + (Number(mac.skorDep) || 0));
-    el('span', null, satir, buyuk(mac.dep));
+    var dk = mac.durum === 'DEVRE' ? 'DEVRE' : (mac.dakika ? String(mac.dakika).replace(/'?$/, "'") : '');
+    el('span', 't e', rozet, buyuk(mac.ev));
+    var orta = el('div', 'm', rozet);
+    if (dk) el('i', null, orta, dk);
+    el('b', null, orta, (Number(mac.skorEv) || 0) + ' - ' + (Number(mac.skorDep) || 0));
+    el('span', 't', rozet, buyuk(mac.dep));
     rozetMetin = yazi;
     rozetKonumla();
   }
