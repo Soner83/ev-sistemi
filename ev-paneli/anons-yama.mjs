@@ -3,7 +3,7 @@ const kok='C:/Users/soner/Desktop/CLAUDECODE/';
 const H={'x-otomasyon-token':fs.readFileSync(kok+'xiaomi-kopru/gizli/nodered-otomasyon-token.txt','utf8').trim(),'content-type':'application/json','Node-RED-API-Version':'v1'};
 const X='e487c6f806414576',B='http://192.168.1.112:1880';
 const f=await (await fetch(B+'/flow/'+X,{headers:H})).json();
-fs.writeFileSync(kok+'ev-paneli/yedek/flow-google-anons-dugme2-oncesi-20261212.json',JSON.stringify(f,null,1));
+fs.writeFileSync(kok+'ev-paneli/yedek/flow-google-anons-dugme3-oncesi-20261212.json',JSON.stringify(f,null,1));
 const html=fs.readFileSync(kok+'google-anons/kart.html','utf8');
 const tel=html.replace('<html lang="tr">','<html lang="tr" class="tel">');
 const a=f.nodes.find(x=>x.name==='kart sayfası'),b=f.nodes.find(x=>x.name==='telefon sayfası');
