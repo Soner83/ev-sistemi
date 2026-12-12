@@ -1,0 +1,13 @@
+import fs from 'node:fs';
+const kok='C:/Users/soner/Desktop/CLAUDECODE/';
+const H={'x-otomasyon-token':fs.readFileSync(kok+'xiaomi-kopru/gizli/nodered-otomasyon-token.txt','utf8').trim(),'content-type':'application/json','Node-RED-API-Version':'v1'};
+const X='e487c6f806414576',B='http://192.168.1.112:1880';
+const f=await (await fetch(B+'/flow/'+X,{headers:H})).json();
+fs.writeFileSync(kok+'ev-paneli/yedek/flow-google-anons-dugme-oncesi-20261212.json',JSON.stringify(f,null,1));
+const html=fs.readFileSync(kok+'google-anons/kart.html','utf8');
+const tel=html.replace('<html lang="tr">','<html lang="tr" class="tel">');
+const a=f.nodes.find(x=>x.name==='kart sayfası'),b=f.nodes.find(x=>x.name==='telefon sayfası');
+a.func='msg.payload = '+JSON.stringify(html)+';\nreturn msg;';
+b.func='msg.payload = '+JSON.stringify(tel)+';\nreturn msg;';
+const r=await fetch(B+'/flow/'+X,{method:'PUT',headers:H,body:JSON.stringify(f)});console.log(r.status);
+const t=await (await fetch(B+'/anons/kart')).text();console.log(t.includes('width:46px;height:42px'));
